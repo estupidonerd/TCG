@@ -43,7 +43,7 @@ export function CodesForm({ packTypes }: { packTypes: PackType[] }) {
         result.packTypeName,
         result.maxUses,
         result.onePerUser ? "si" : "no",
-        result.expiresAt ?? "",
+        result.expiresDay ?? "",
       ]),
     );
     downloadTextFile(`${toSafeFilename(result.batchLabel)}.csv`, csv);
@@ -102,7 +102,10 @@ export function CodesForm({ packTypes }: { packTypes: PackType[] }) {
           <input type="text" name="batch_label" className={fieldInputClass} />
         </FormField>
 
-        <FormField label="Fecha de vencimiento" hint="Opcional.">
+        <FormField
+          label="Fecha de vencimiento (hora de Colombia)"
+          hint="Opcional. El código sirve todo ese día, hasta las 23:59."
+        >
           <input type="date" name="expires_at" className={fieldInputClass} />
         </FormField>
 

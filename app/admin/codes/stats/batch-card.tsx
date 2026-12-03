@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { toCsv } from "@/lib/utils/csv";
 import { downloadTextFile, toSafeFilename } from "@/lib/utils/download-file";
+import { formatColombiaDay } from "@/lib/utils/colombia-time";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { CodeBatchStats } from "@/lib/supabase/types";
 import {
@@ -218,9 +219,7 @@ export function BatchCard({ batch: initialBatch }: { batch: CodeBatchStats }) {
         </span>
         <span>
           Vence:{" "}
-          {batch.expires_at
-            ? new Date(batch.expires_at).toLocaleDateString("es-AR")
-            : "—"}
+          {batch.expires_at ? `${formatColombiaDay(batch.expires_at)} (hora de Colombia)` : "—"}
         </span>
       </div>
 
