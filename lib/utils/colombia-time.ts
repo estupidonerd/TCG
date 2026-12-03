@@ -1,6 +1,7 @@
-// Las fechas de las portadas de temporada se escriben y se muestran en hora de
-// Colombia (America/Bogota), que es la hora que manda en el proyecto. Siempre se
-// calcula con esa zona, nunca con la del navegador ni la del servidor.
+// Las fechas de las portadas de temporada y el vencimiento de los códigos se
+// escriben y se muestran en hora de Colombia (America/Bogota), que es la hora
+// que manda en el proyecto. Siempre se calcula con esa zona, nunca con la del
+// navegador ni la del servidor.
 //
 // Los campos son de DÍA (<input type="date">, texto "2026-12-24"):
 //   - el inicio cuenta desde las 00:00 de ese día;

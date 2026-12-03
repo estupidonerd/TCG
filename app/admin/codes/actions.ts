@@ -3,6 +3,7 @@
 import { requireAdmin } from "@/lib/admin/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { generateUniqueCodes } from "@/lib/admin/generate-codes";
+import { colombiaDayEndIso } from "@/lib/utils/colombia-time";
 import type { CodeBatchStats } from "@/lib/supabase/types";
 
 const MAX_QUANTITY = 2000;
@@ -12,7 +13,8 @@ export type GenerateCodesResult = {
   packTypeName: string;
   maxUses: number;
   onePerUser: boolean;
-  expiresAt: string | null;
+  // El DÍA de vencimiento elegido ("AAAA-MM-DD", hora de Colombia), o null.
+  expiresDay: string | null;
   codes: string[];
 };
 
@@ -31,7 +33,12 @@ export async function generateCodeBatch(
   const maxUses = Number(formData.get("max_uses") ?? 1);
   const onePerUser = formData.get("one_per_user") === "on";
   const batchLabelInput = String(formData.get("batch_label") ?? "").trim();
-  const expiresAt = String(formData.get("expires_at") ?? "").trim();
+  // Llega como día ("AAAA-MM-DD"). Regla del proyecto: el código sirve ese día
+  // completo, así que vence a las 23:59:59.999 de Colombia, nunca a las 00:00
+  // UTC (que son las 19:00 del día anterior en Bogotá).
+  const expiresDay = String(formData.get("expires_at") ?? "").trim() || null;
+  const expiresAt = expiresDay ? colombiaDayEndIso(expiresDay) : null;
+  if (expiresDay && !expiresAt) throw new Error("La fecha de vencimiento no es válida.");
 
   if (!packTypeId) throw new Error("Elige un tipo de sobre.");
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) {
@@ -61,7 +68,7 @@ export async function generateCodeBatch(
     uses_count: 0,
     one_per_user: onePerUser,
     batch_label: batchLabel,
-    expires_at: expiresAt || null,
+    expires_at: expiresAt,
     is_active: true,
   }));
 
@@ -79,7 +86,7 @@ export async function generateCodeBatch(
     packTypeName: packType.name,
     maxUses,
     onePerUser,
-    expiresAt: expiresAt || null,
+    expiresDay,
     codes,
   };
 }
