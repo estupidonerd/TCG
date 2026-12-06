@@ -68,6 +68,14 @@ export function LoginPanel({
         <DiscordLoginButton next={next} />
         <TwitchLoginButton next={next} />
       </div>
+
+      <p
+        className={`text-xs font-light ${textColor ? shadow : "text-marca-noche/60"}`}
+        style={colorStyle}
+      >
+        Entra siempre con el mismo método que usaste la primera vez. Si usas otro con un correo
+        distinto, se crea una cuenta nueva y vacía.
+      </p>
     </div>
   );
 }

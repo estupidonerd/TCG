@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { BlockedUsersSection } from "./blocked-users-section";
+import { AccountCard } from "@/components/account/account-card";
 import type { PublicProfile } from "@/lib/supabase/types";
 
 export default async function AjustesPage() {
@@ -32,6 +33,7 @@ export default async function AjustesPage() {
   return (
     <main className="mx-auto flex min-h-svh max-w-2xl flex-col gap-6 px-4 py-8 sm:px-6">
       <h1 className="text-3xl sm:text-4xl">Ajustes</h1>
+      <AccountCard user={user!} />
       <BlockedUsersSection initialBlockedUsers={blockedUsers} />
     </main>
   );
