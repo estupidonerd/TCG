@@ -31,6 +31,7 @@ function rpcArgs(adminId: string, input: GiftFormInput, dryRun: boolean) {
     p_message: input.message,
     p_pack_type_id: input.packTypeId || null,
     p_cards: input.cards,
+    p_packs: input.packs,
     p_audience: input.audience,
     p_emails: input.audience === "emails" ? parseEmails(input.emailsText) : null,
     p_dry_run: dryRun,
@@ -70,7 +71,7 @@ export async function listGiftBatches(): Promise<GiftBatchRow[]> {
   const { data: batches, error } = await admin
     .from("gift_batches")
     .select(
-      "id, title, message, audience, recipients_count, created_at, gift_batch_cards(quantity, cards(name))",
+      "id, title, message, audience, recipients_count, created_at, gift_batch_cards(quantity, cards(name)), gift_batch_packs(quantity, pack_types(name))",
     )
     .order("created_at", { ascending: false })
     .limit(MAX_BATCHES);
@@ -95,6 +96,12 @@ export async function listGiftBatches(): Promise<GiftBatchRow[]> {
       }[])
         .map((c) => ({ name: c.cards?.name ?? "—", quantity: c.quantity }))
         .sort((x, y) => x.name.localeCompare(y.name, "es"));
+      const packs = ((b.gift_batch_packs ?? []) as unknown as {
+        quantity: number;
+        pack_types: { name: string } | null;
+      }[])
+        .map((c) => ({ name: c.pack_types?.name ?? "—", quantity: c.quantity }))
+        .sort((x, y) => x.name.localeCompare(y.name, "es"));
       return {
         id: b.id as string,
         title: b.title as string,
@@ -103,6 +110,7 @@ export async function listGiftBatches(): Promise<GiftBatchRow[]> {
         recipients_count: b.recipients_count as number,
         created_at: b.created_at as string,
         cards,
+        packs,
         opened,
         cancelled,
         pending: Math.max(0, (b.recipients_count as number) - opened - cancelled),

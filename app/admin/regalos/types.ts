@@ -4,6 +4,8 @@ import type { Rarity } from "@/lib/supabase/types";
 // archivo aparte porque un archivo "use server" solo puede exportar funciones.
 export type GiftCardInput = { card_id: string; quantity: number };
 
+export type GiftPackInput = { pack_type_id: string; quantity: number };
+
 export type GiftAudience = "emails" | "all";
 
 export type GiftFormInput = {
@@ -11,6 +13,8 @@ export type GiftFormInput = {
   message: string;
   packTypeId: string | null;
   cards: GiftCardInput[];
+  // Sobres que se sortean al abrir (cada uno de 1 a 5).
+  packs: GiftPackInput[];
   audience: GiftAudience;
   // Texto tal como lo pegó el admin; el servidor lo separa en correos.
   emailsText: string;
@@ -21,6 +25,8 @@ export type GiftReview = {
   not_found: string[];
   cards: { card_id: string; name: string; rarity: Rarity; quantity: number }[];
   total_copies: number;
+  packs: { pack_type_id: string; name: string; cards_count: number; quantity: number }[];
+  total_packs: number;
 };
 
 export type GiftSendResult = {
@@ -37,6 +43,7 @@ export type GiftBatchRow = {
   recipients_count: number;
   created_at: string;
   cards: { name: string; quantity: number }[];
+  packs: { name: string; quantity: number }[];
   opened: number;
   cancelled: number;
   pending: number;

@@ -12,10 +12,27 @@ import type {
   CardTemplate,
   Genre,
   GiftPending,
+  GiftReveal,
   MyGifts,
   OpenGiftResult,
+  RedeemedCard,
   Trait,
 } from "@/lib/supabase/types";
+
+// open_gift devuelve 'reveals'; si por alguna razón no viniera (la base con
+// una versión anterior de la función), se arma una sola revelación con los
+// campos de siempre, que están en el nivel superior.
+function revealsOf(data: OpenGiftResult): GiftReveal[] {
+  if (Array.isArray(data.reveals) && data.reveals.length > 0) return data.reveals;
+  const legacy = data as unknown as {
+    pack_type_name: string;
+    pack_image_url: string | null;
+    skin: GiftReveal["skin"];
+    trade_default: GiftReveal["trade_default"];
+    cards: RedeemedCard[];
+  };
+  return [{ kind: "fixed", ...legacy }];
+}
 
 export function RegalosView({
   gifts,
@@ -39,6 +56,8 @@ export function RegalosView({
   const [openingId, setOpeningId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(loadError);
   const [result, setResult] = useState<OpenGiftResult | null>(null);
+  // Qué revelación se está viendo, cuando el regalo trae varios sobres.
+  const [step, setStep] = useState(0);
 
   const handleOpen = async (gift: GiftPending) => {
     if (openingId) return; // evita abrir dos veces con un doble toque
@@ -55,23 +74,37 @@ export function RegalosView({
       refresh();
       return;
     }
+    setStep(0);
     setResult(data as OpenGiftResult);
   };
 
   if (result) {
+    // Las revelaciones se reproducen una tras otra con la animación de siempre.
+    const reveals = revealsOf(result);
+    const current = reveals[Math.min(step, reveals.length - 1)];
+    const isLast = step >= reveals.length - 1;
     return (
       <PackOpening
-        cards={result.cards}
+        // key: cada revelación arranca la animación desde el sobre cerrado.
+        key={step}
+        cards={current.cards}
         cardBackUrl={cardBackUrl}
         cardTemplate={cardTemplate}
         genresById={genresById}
         traitsById={traitsById}
-        packImageUrl={result.pack_image_url}
-        tradeDefault={result.trade_default}
-        message={result.message}
-        resetLabel="Volver a mis regalos"
+        packImageUrl={current.pack_image_url}
+        tradeDefault={current.trade_default}
+        message={step === 0 ? result.message : null}
+        caption={reveals.length > 1 ? `Sobre ${step + 1} de ${reveals.length}` : null}
+        showCollectionLink={isLast}
+        resetLabel={isLast ? "Volver a mis regalos" : "Siguiente sobre"}
         onReset={() => {
+          if (!isLast) {
+            setStep(step + 1);
+            return;
+          }
           setResult(null);
+          setStep(0);
           router.refresh();
           refresh();
         }}
@@ -152,6 +185,19 @@ export function RegalosView({
                   <p className="text-sm font-light italic text-marca-noche/80">“{gift.message}”</p>
                 )}
                 <ul className="flex flex-col gap-1 text-sm">
+                  {(gift.packs ?? []).map((pack) => (
+                    <li key={pack.pack_type_id} className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-marca-noche">
+                        {pack.name}
+                        {pack.quantity > 1 && (
+                          <span className="font-normal text-marca-noche/60"> ×{pack.quantity}</span>
+                        )}
+                      </span>
+                      <span className="shrink-0 text-xs text-marca-noche/60">
+                        {pack.quantity === 1 ? "Sobre" : "Sobres"}
+                      </span>
+                    </li>
+                  ))}
                   {gift.cards.map((card) => (
                     <li key={card.card_id} className="flex items-center justify-between gap-2">
                       <span className="font-semibold text-marca-noche">
