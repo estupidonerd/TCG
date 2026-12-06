@@ -5,11 +5,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useUser } from "@/components/providers/user-provider";
 import { useVoteStatus } from "@/components/providers/vote-status-provider";
+import { useGiftStatus } from "@/components/providers/gift-status-provider";
 import { createClient } from "@/lib/supabase/client";
 
 export function UserMenu() {
   const { user, profile, loading } = useUser();
   const { isOpen: voteOpen, hasVoted } = useVoteStatus();
+  const { pendingCount: giftCount } = useGiftStatus();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -53,7 +55,7 @@ export function UserMenu() {
     null;
 
   const initial = displayName.charAt(0).toUpperCase();
-  const voteDot = voteOpen && !hasVoted;
+  const voteDot = (voteOpen && !hasVoted) || giftCount > 0;
 
   const handleCopy = async () => {
     if (!profile?.player_code) return;
@@ -133,6 +135,22 @@ export function UserMenu() {
             className="mt-3 block w-full rounded border border-black/10 bg-white px-3 py-2 text-center text-sm font-semibold text-marca-noche transition-colors hover:bg-black/[.03]"
           >
             Ajustes
+          </Link>
+
+          <Link
+            href="/regalos"
+            onClick={() => setOpen(false)}
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded border border-black/10 bg-white px-3 py-2 text-center text-sm font-semibold text-marca-noche transition-colors hover:bg-black/[.03]"
+          >
+            Regalos
+            {giftCount > 0 && (
+              <span
+                className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-marca-rojo px-1.5 text-[10px] font-bold text-white"
+                aria-label={`${giftCount} ${giftCount === 1 ? "regalo sin abrir" : "regalos sin abrir"}`}
+              >
+                {giftCount}
+              </span>
+            )}
           </Link>
 
           {voteOpen && (

@@ -7,6 +7,8 @@ import { getAccessState } from "@/lib/access/get-access-state";
 import { UserProvider } from "@/components/providers/user-provider";
 import { PackOpeningProvider } from "@/components/providers/pack-opening-provider";
 import { VoteStatusProvider } from "@/components/providers/vote-status-provider";
+import { GiftStatusProvider } from "@/components/providers/gift-status-provider";
+import { GiftNotice } from "@/components/gifts/gift-notice";
 import { VotePrompt } from "@/components/votes/vote-prompt";
 import { isVoteOpen } from "@/lib/config/vote";
 import { SiteHeader } from "@/components/nav/site-header";
@@ -133,17 +135,20 @@ export default async function RootLayout({
         <UserProvider initialUser={user}>
           <PackOpeningProvider>
             <VoteStatusProvider value={voteStatus}>
-              {showChrome && user && accessState.access_mode === "notice" && (
-                <PlayerNoticeBar
-                  title={accessState.notice_title}
-                  body={accessState.notice_body}
-                  returnText={accessState.notice_return_text}
-                />
-              )}
-              {showChrome && <SiteHeader />}
-              {children}
-              {showChrome && <FeedbackButton />}
-              {showChrome && <VotePrompt />}
+              <GiftStatusProvider>
+                {showChrome && user && accessState.access_mode === "notice" && (
+                  <PlayerNoticeBar
+                    title={accessState.notice_title}
+                    body={accessState.notice_body}
+                    returnText={accessState.notice_return_text}
+                  />
+                )}
+                {showChrome && <SiteHeader />}
+                {showChrome && <GiftNotice />}
+                {children}
+                {showChrome && <FeedbackButton />}
+                {showChrome && <VotePrompt />}
+              </GiftStatusProvider>
             </VoteStatusProvider>
           </PackOpeningProvider>
         </UserProvider>
