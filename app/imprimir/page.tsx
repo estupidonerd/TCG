@@ -11,10 +11,6 @@ export type OwnedPrintableCard = {
   set_id: string;
   sort_order: number;
   image_front_url: string | null;
-  // La carta tiene archivo de impresión propio. Si no, se imprime con la
-  // imagen web ("calidad web"). Es un booleano a propósito: la ruta del
-  // archivo (bucket privado) no viaja al navegador.
-  has_print_file: boolean;
   power: number | null;
   score: number | null;
   use_card_name_as_display: boolean;
@@ -60,7 +56,7 @@ export default async function ImprimirPage({
       supabase
         .from("cards")
         .select(
-          "id, slug, name, set_id, sort_order, image_front_url, print_front_url, genre_id, trait_id, power, score, use_card_name_as_display, display_line_1, display_line_2, display_line_3, apply_art_template, name_shadow_intensity, name_font_size, name_line_height",
+          "id, slug, name, set_id, sort_order, image_front_url, genre_id, trait_id, power, score, use_card_name_as_display, display_line_1, display_line_2, display_line_3, apply_art_template, name_shadow_intensity, name_font_size, name_line_height",
         )
         .in("id", ownedIds)
         .eq("is_active", true),
@@ -68,13 +64,11 @@ export default async function ImprimirPage({
       getCardArtContext(supabase),
     ]);
     cardTemplate = cardArt.cardTemplate;
-    const withArt = ((cardsData ?? []) as (Omit<OwnedPrintableCard, "has_print_file"> & {
+    const withArt = ((cardsData ?? []) as (OwnedPrintableCard & {
       genre_id: string | null;
       trait_id: string | null;
-      print_front_url: string | null;
-    })[]).map(({ print_front_url, ...c }) => ({
+    })[]).map((c) => ({
       ...c,
-      has_print_file: Boolean(print_front_url?.trim()),
       genre: c.genre_id ? (cardArt.genresById.get(c.genre_id) ?? null) : null,
       trait: c.trait_id ? (cardArt.traitsById.get(c.trait_id) ?? null) : null,
     }));

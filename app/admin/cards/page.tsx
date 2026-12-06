@@ -25,7 +25,7 @@ export default async function AdminCardsPage({
 
   let query = supabase
     .from("cards")
-    .select("id, set_id, slug, name, rarity, image_front_url, print_front_url, is_active, sort_order")
+    .select("id, set_id, slug, name, rarity, image_front_url, is_active, sort_order")
     .order("name", { ascending: true });
 
   if (setFilter) query = query.eq("set_id", setFilter);
@@ -141,11 +141,6 @@ export default async function AdminCardsPage({
                 {setsById.get(card.set_id)?.name ?? "—"} · {RARITY_LABELS[card.rarity]}
                 {!card.is_active && " · inactiva"}
               </span>
-              {!card.print_front_url && (
-                <span className="mt-1 w-fit rounded-full bg-marca-amarillo/30 px-2 py-0.5 text-[11px] font-semibold text-marca-noche">
-                  Sin archivo de impresión
-                </span>
-              )}
             </div>
           </Link>
         ))}

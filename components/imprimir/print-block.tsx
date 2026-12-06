@@ -110,13 +110,11 @@ export function PrintBlock({
   backUrl,
   cardTemplate,
   label,
-  lowRes,
 }: {
   card: PrintCardAsset;
   backUrl: string | null;
   cardTemplate: CardTemplate | null;
   label: string;
-  lowRes: boolean;
 }) {
   return (
     <div className="flex flex-col items-center">
@@ -188,7 +186,6 @@ export function PrintBlock({
         style={{ width: `${CARD_W_MM}mm` }}
       >
         {label}
-        {lowRes ? " (baja resolución)" : ""}
       </span>
     </div>
   );

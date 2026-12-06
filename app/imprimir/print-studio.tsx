@@ -185,14 +185,6 @@ export function PrintStudio({
                       ?
                     </div>
                   )}
-                  {!card.has_print_file && (
-                    <span
-                      title="Esta carta se imprimirá con la imagen web, que tiene menor resolución."
-                      className="absolute bottom-1 left-1 rounded bg-marca-noche/85 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-marca-claro"
-                    >
-                      Calidad web
-                    </span>
-                  )}
                   {isSelected && (
                     <span className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-marca-violeta text-xs font-bold text-white">
                       ✓
