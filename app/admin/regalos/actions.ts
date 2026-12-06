@@ -1,0 +1,164 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { requireAdmin } from "@/lib/admin/require-admin";
+import { createAdminClient } from "@/lib/supabase/admin";
+import type {
+  GiftBatchDetail,
+  GiftBatchRow,
+  GiftFormInput,
+  GiftPendingPlayer,
+  GiftReview,
+  GiftSendResult,
+} from "./types";
+
+const MAX_LISTED_PENDING = 200;
+const MAX_BATCHES = 30;
+
+// Separa por espacios, comas, punto y coma o saltos de línea. La función de
+// Postgres vuelve a recortar, pasar a minúsculas y quitar duplicados.
+function parseEmails(text: string): string[] {
+  return text
+    .split(/[\s,;]+/)
+    .map((e) => e.trim())
+    .filter(Boolean);
+}
+
+function rpcArgs(adminId: string, input: GiftFormInput, dryRun: boolean) {
+  return {
+    p_admin_id: adminId,
+    p_title: input.title,
+    p_message: input.message,
+    p_pack_type_id: input.packTypeId || null,
+    p_cards: input.cards,
+    p_audience: input.audience,
+    p_emails: input.audience === "emails" ? parseEmails(input.emailsText) : null,
+    p_dry_run: dryRun,
+  };
+}
+
+// "Revisar": simulacro, no escribe nada.
+export async function reviewGift(input: GiftFormInput): Promise<GiftReview> {
+  const { user } = await requireAdmin();
+  const admin = createAdminClient();
+  const { data, error } = await admin.rpc("create_gift_batch", rpcArgs(user.id, input, true));
+  if (error) throw new Error(error.message);
+  return data as GiftReview;
+}
+
+// "Enviar regalo": crea el lote y un regalo por destinatario. Para "todos"
+// exige la palabra TODOS también acá, no solo en el navegador.
+export async function sendGift(
+  input: GiftFormInput,
+  confirmWord: string,
+): Promise<GiftSendResult> {
+  const { user } = await requireAdmin();
+  if (input.audience === "all" && confirmWord.trim() !== "TODOS") {
+    throw new Error("Para enviar a todos los jugadores escribe la palabra TODOS.");
+  }
+  const admin = createAdminClient();
+  const { data, error } = await admin.rpc("create_gift_batch", rpcArgs(user.id, input, false));
+  if (error) throw new Error(error.message);
+  revalidatePath("/admin/regalos");
+  return data as GiftSendResult;
+}
+
+export async function listGiftBatches(): Promise<GiftBatchRow[]> {
+  await requireAdmin();
+  const admin = createAdminClient();
+
+  const { data: batches, error } = await admin
+    .from("gift_batches")
+    .select(
+      "id, title, message, audience, recipients_count, created_at, gift_batch_cards(quantity, cards(name))",
+    )
+    .order("created_at", { ascending: false })
+    .limit(MAX_BATCHES);
+  if (error) throw new Error(error.message);
+
+  const count = async (batchId: string, status: "opened" | "cancelled") => {
+    const { count: n, error: countError } = await admin
+      .from("gifts")
+      .select("id", { count: "exact", head: true })
+      .eq("batch_id", batchId)
+      .eq("status", status);
+    if (countError) throw new Error(countError.message);
+    return n ?? 0;
+  };
+
+  return Promise.all(
+    (batches ?? []).map(async (b) => {
+      const [opened, cancelled] = await Promise.all([count(b.id, "opened"), count(b.id, "cancelled")]);
+      const cards = ((b.gift_batch_cards ?? []) as unknown as {
+        quantity: number;
+        cards: { name: string } | null;
+      }[])
+        .map((c) => ({ name: c.cards?.name ?? "—", quantity: c.quantity }))
+        .sort((x, y) => x.name.localeCompare(y.name, "es"));
+      return {
+        id: b.id as string,
+        title: b.title as string,
+        message: (b.message as string | null) ?? null,
+        audience: b.audience as "all" | "emails",
+        recipients_count: b.recipients_count as number,
+        created_at: b.created_at as string,
+        cards,
+        opened,
+        cancelled,
+        pending: Math.max(0, (b.recipients_count as number) - opened - cancelled),
+      };
+    }),
+  );
+}
+
+// Quiénes todavía no abrieron el regalo (los primeros MAX_LISTED_PENDING).
+export async function getGiftBatchDetail(batchId: string): Promise<GiftBatchDetail> {
+  await requireAdmin();
+  const admin = createAdminClient();
+
+  const { data: gifts, error } = await admin
+    .from("gifts")
+    .select("user_id")
+    .eq("batch_id", batchId)
+    .eq("status", "pending")
+    .order("created_at", { ascending: true })
+    .limit(MAX_LISTED_PENDING + 1);
+  if (error) throw new Error(error.message);
+
+  const rows = gifts ?? [];
+  const truncated = rows.length > MAX_LISTED_PENDING;
+  const ids = rows.slice(0, MAX_LISTED_PENDING).map((g) => g.user_id as string);
+  if (ids.length === 0) return { pending_players: [], truncated: false };
+
+  const { data: profiles } = await admin
+    .from("profiles")
+    .select("id, display_name, player_code")
+    .in("id", ids);
+  const byId = new Map((profiles ?? []).map((p) => [p.id as string, p]));
+
+  const pending_players: GiftPendingPlayer[] = await Promise.all(
+    ids.map(async (id) => {
+      const { data } = await admin.auth.admin.getUserById(id);
+      const p = byId.get(id);
+      return {
+        user_id: id,
+        display_name: (p?.display_name as string | null) ?? null,
+        player_code: (p?.player_code as string | null) ?? null,
+        email: data?.user?.email ?? null,
+      };
+    }),
+  );
+  return { pending_players, truncated };
+}
+
+export async function cancelGiftBatch(batchId: string): Promise<number> {
+  const { user } = await requireAdmin();
+  const admin = createAdminClient();
+  const { data, error } = await admin.rpc("cancel_gift_batch", {
+    p_admin_id: user.id,
+    p_batch_id: batchId,
+  });
+  if (error) throw new Error(error.message);
+  revalidatePath("/admin/regalos");
+  return (data as number) ?? 0;
+}

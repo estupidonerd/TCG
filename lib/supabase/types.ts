@@ -221,6 +221,45 @@ export type RedeemResult = {
   cards: RedeemedCard[];
 };
 
+// Regalos de cartas (supabase/migrations/20260928000000_gifts.sql).
+export type GiftPending = {
+  id: string;
+  message: string | null;
+  created_at: string;
+  pack_type_name: string;
+  pack_image_url: string | null;
+  skin: PackSkin;
+};
+
+export type GiftOpenedCard = {
+  card_id: string;
+  slug: string;
+  name: string;
+  rarity: Rarity;
+  image_front_url: string | null;
+  quantity: number;
+};
+
+export type GiftOpened = {
+  id: string;
+  message: string | null;
+  opened_at: string;
+  cards: GiftOpenedCard[];
+};
+
+export type MyGifts = {
+  pending_count: number;
+  pending: GiftPending[];
+  opened: GiftOpened[];
+};
+
+// Lo que devuelve open_gift: la forma del sobre normal (sin redemption_id)
+// más el mensaje del regalo.
+export type OpenGiftResult = Omit<RedeemResult, "redemption_id"> & {
+  gift_id: string;
+  message: string | null;
+};
+
 export type CodeBatchStats = {
   batch_label: string;
   pack_type_id: string;

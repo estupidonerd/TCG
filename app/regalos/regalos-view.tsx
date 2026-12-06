@@ -1,0 +1,176 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+import { useGiftStatus } from "@/components/providers/gift-status-provider";
+import { PackOpening } from "@/components/canjear/pack-opening";
+import { EmptyState } from "@/components/ui/empty-state";
+import { formatColombiaDateTime } from "@/lib/utils/colombia-time";
+import { RARITY_LABELS } from "@/lib/supabase/types";
+import type {
+  CardTemplate,
+  Genre,
+  GiftPending,
+  MyGifts,
+  OpenGiftResult,
+  Trait,
+} from "@/lib/supabase/types";
+
+export function RegalosView({
+  gifts,
+  loadError,
+  cardBackUrl,
+  cardTemplate,
+  genres,
+  traits,
+}: {
+  gifts: MyGifts;
+  loadError: string | null;
+  cardBackUrl: string | null;
+  cardTemplate: CardTemplate | null;
+  genres: Genre[];
+  traits: Trait[];
+}) {
+  const router = useRouter();
+  const { refresh } = useGiftStatus();
+  const genresById = useMemo(() => new Map(genres.map((g) => [g.id, g])), [genres]);
+  const traitsById = useMemo(() => new Map(traits.map((t) => [t.id, t])), [traits]);
+  const [openingId, setOpeningId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(loadError);
+  const [result, setResult] = useState<OpenGiftResult | null>(null);
+
+  const handleOpen = async (gift: GiftPending) => {
+    if (openingId) return; // evita abrir dos veces con un doble toque
+    setError(null);
+    setOpeningId(gift.id);
+    const supabase = createClient();
+    const { data, error: rpcError } = await supabase.rpc("open_gift", { p_gift_id: gift.id });
+    setOpeningId(null);
+
+    if (rpcError) {
+      setError(rpcError.message);
+      // Si ya estaba abierto o anulado, la lista está desactualizada.
+      router.refresh();
+      refresh();
+      return;
+    }
+    setResult(data as OpenGiftResult);
+  };
+
+  if (result) {
+    return (
+      <PackOpening
+        cards={result.cards}
+        cardBackUrl={cardBackUrl}
+        cardTemplate={cardTemplate}
+        genresById={genresById}
+        traitsById={traitsById}
+        packImageUrl={result.pack_image_url}
+        tradeDefault={result.trade_default}
+        message={result.message}
+        resetLabel="Volver a mis regalos"
+        onReset={() => {
+          setResult(null);
+          router.refresh();
+          refresh();
+        }}
+      />
+    );
+  }
+
+  const noGifts = gifts.pending.length === 0 && gifts.opened.length === 0;
+
+  return (
+    <div className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-8 sm:px-6">
+      <h1 className="text-3xl sm:text-4xl">Regalos</h1>
+
+      {error && (
+        <p
+          role="alert"
+          className="rounded border border-marca-rojo/40 bg-marca-rojo/10 px-3 py-2 text-sm text-marca-rojo"
+        >
+          {error}
+        </p>
+      )}
+
+      {noGifts && !loadError && <EmptyState icon="🎁" message="Aún no tienes regalos." />}
+
+      {gifts.pending.length > 0 && (
+        <section className="flex flex-col gap-3" aria-labelledby="regalos-pendientes">
+          <h2 id="regalos-pendientes" className="text-xl">
+            Sin abrir ({gifts.pending.length})
+          </h2>
+          <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+            {gifts.pending.map((gift) => (
+              <li key={gift.id} className="flex flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleOpen(gift)}
+                  disabled={openingId !== null}
+                  aria-label={`Abrir regalo${gift.message ? `: ${gift.message}` : ""}`}
+                  className={`relative flex aspect-[3/4] w-full touch-manipulation select-none flex-col items-center justify-end overflow-hidden rounded-2xl text-white shadow-md transition-transform active:scale-95 disabled:opacity-60 ${
+                    gift.pack_image_url ? "" : "bg-gradient-to-br from-marca-violeta to-marca-rojo"
+                  }`}
+                >
+                  {gift.pack_image_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- imagen remota del sobre, sin necesidad de next/image
+                    <img
+                      src={gift.pack_image_url}
+                      alt=""
+                      className="absolute inset-0 h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span className="absolute inset-0 flex items-center justify-center text-6xl" aria-hidden="true">
+                      🎁
+                    </span>
+                  )}
+                  <span className="relative w-full bg-marca-noche/60 px-2 py-2 text-center text-xs font-bold uppercase tracking-wide backdrop-blur-sm">
+                    {openingId === gift.id ? "Abriendo…" : "Toca para abrir"}
+                  </span>
+                </button>
+                {gift.message && (
+                  <p className="text-sm font-light italic text-marca-noche/80">“{gift.message}”</p>
+                )}
+                <p className="text-xs text-marca-noche/50">{formatColombiaDateTime(gift.created_at)}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {gifts.opened.length > 0 && (
+        <section className="flex flex-col gap-3" aria-labelledby="regalos-abiertos">
+          <h2 id="regalos-abiertos" className="text-xl">
+            Regalos abiertos
+          </h2>
+          <ul className="flex flex-col gap-3">
+            {gifts.opened.map((gift) => (
+              <li key={gift.id} className="flex flex-col gap-2 rounded-lg border border-marca-noche/10 bg-white p-4">
+                <p className="text-xs text-marca-noche/50">{formatColombiaDateTime(gift.opened_at)}</p>
+                {gift.message && (
+                  <p className="text-sm font-light italic text-marca-noche/80">“{gift.message}”</p>
+                )}
+                <ul className="flex flex-col gap-1 text-sm">
+                  {gift.cards.map((card) => (
+                    <li key={card.card_id} className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-marca-noche">
+                        {card.name}
+                        {card.quantity > 1 && (
+                          <span className="font-normal text-marca-noche/60"> ×{card.quantity}</span>
+                        )}
+                      </span>
+                      <span className="shrink-0 text-xs text-marca-noche/60">
+                        {RARITY_LABELS[card.rarity]}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}

@@ -21,6 +21,8 @@ export function PackOpening({
   packImageUrl,
   tradeDefault,
   onReset,
+  resetLabel = "Canjear otro código",
+  message = null,
 }: {
   cards: RedeemedCard[];
   cardBackUrl: string | null;
@@ -30,6 +32,10 @@ export function PackOpening({
   packImageUrl: string | null;
   tradeDefault: TradeDefault;
   onReset: () => void;
+  // Opcionales (los usa /regalos): el texto del botón que vuelve atrás y el
+  // mensaje del regalo. Sin ellos se ve exactamente igual que en /canjear.
+  resetLabel?: string;
+  message?: string | null;
 }) {
   const router = useRouter();
   const reducedMotion = usePrefersReducedMotion();
@@ -82,6 +88,12 @@ export function PackOpening({
         >
           Saltear
         </button>
+      )}
+
+      {message && phase !== "cards" && (
+        <p className="max-w-sm text-center text-base font-light italic text-marca-claro/90">
+          “{message}”
+        </p>
       )}
 
       {/*
@@ -222,7 +234,7 @@ export function PackOpening({
               onClick={onReset}
               className="touch-manipulation rounded-xl border border-marca-claro/30 px-6 py-3 font-semibold text-marca-claro hover:bg-marca-claro/10"
             >
-              Canjear otro código
+              {resetLabel}
             </button>
           </div>
         </div>
