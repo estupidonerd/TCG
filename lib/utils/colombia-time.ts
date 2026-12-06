@@ -101,3 +101,17 @@ export function formatColombiaDay(iso: string | null): string {
     year: "numeric",
   });
 }
+
+// Para mostrar un instante con hora: "3 dic 2026, 14:05" (hora de Colombia).
+export function formatColombiaDateTime(iso: string | null): string {
+  if (!iso) return "";
+  return new Date(iso).toLocaleString("es-CO", {
+    timeZone: COLOMBIA_TIME_ZONE,
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: false,
+  });
+}
