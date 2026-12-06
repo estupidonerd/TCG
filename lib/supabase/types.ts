@@ -240,11 +240,19 @@ export type GiftOpenedCard = {
   quantity: number;
 };
 
+export type GiftOpenedPack = {
+  pack_type_id: string;
+  name: string;
+  quantity: number;
+};
+
 export type GiftOpened = {
   id: string;
   message: string | null;
   opened_at: string;
   cards: GiftOpenedCard[];
+  // Sobres que se sortearon al abrirlo (vacío en regalos solo de cartas).
+  packs: GiftOpenedPack[];
 };
 
 export type MyGifts = {
@@ -253,11 +261,19 @@ export type MyGifts = {
   opened: GiftOpened[];
 };
 
-// Lo que devuelve open_gift: la forma del sobre normal (sin redemption_id)
-// más el mensaje del regalo.
-export type OpenGiftResult = Omit<RedeemResult, "redemption_id"> & {
+// Una revelación de un regalo: la forma del sobre normal (sin redemption_id).
+// "pack" = un sobre sorteado al abrir; "fixed" = las cartas fijas del regalo.
+export type GiftReveal = Omit<RedeemResult, "redemption_id"> & {
+  kind: "pack" | "fixed";
+};
+
+// Lo que devuelve open_gift: el mensaje y la lista de revelaciones, que se
+// reproducen una tras otra. (El resultado también trae en el nivel superior
+// los campos de la primera revelación, solo por compatibilidad.)
+export type OpenGiftResult = {
   gift_id: string;
   message: string | null;
+  reveals: GiftReveal[];
 };
 
 export type CodeBatchStats = {

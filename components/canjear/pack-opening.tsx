@@ -23,6 +23,8 @@ export function PackOpening({
   onReset,
   resetLabel = "Canjear otro código",
   message = null,
+  caption = null,
+  showCollectionLink = true,
 }: {
   cards: RedeemedCard[];
   cardBackUrl: string | null;
@@ -36,6 +38,10 @@ export function PackOpening({
   // mensaje del regalo. Sin ellos se ve exactamente igual que en /canjear.
   resetLabel?: string;
   message?: string | null;
+  // También opcionales: un texto corto arriba (por ejemplo «Sobre 2 de 3») y
+  // poder ocultar «Ir a mi colección» cuando todavía quedan sobres por abrir.
+  caption?: string | null;
+  showCollectionLink?: boolean;
 }) {
   const router = useRouter();
   const reducedMotion = usePrefersReducedMotion();
@@ -88,6 +94,10 @@ export function PackOpening({
         >
           Saltear
         </button>
+      )}
+
+      {caption && (
+        <p className="text-xs font-bold uppercase tracking-widest text-marca-claro/60">{caption}</p>
       )}
 
       {message && phase !== "cards" && (
@@ -193,7 +203,9 @@ export function PackOpening({
 
       {phase === "summary" && (
         <div className="flex w-full flex-col items-center gap-4">
-          <h2 className="text-2xl">Obtuviste {cards.length} cartas</h2>
+          <h2 className="text-2xl">
+            Obtuviste {cards.length} {cards.length === 1 ? "carta" : "cartas"}
+          </h2>
           <ul className="flex w-full flex-col gap-2">
             {cards.map((card, index) => (
               <li
@@ -222,13 +234,15 @@ export function PackOpening({
             ))}
           </ul>
           <div className="flex flex-wrap justify-center gap-3">
-            <button
-              type="button"
-              onClick={() => router.push("/coleccion")}
-              className="touch-manipulation rounded-xl bg-marca-rojo px-6 py-3 font-bold text-marca-claro"
-            >
-              Ir a mi colección
-            </button>
+            {showCollectionLink && (
+              <button
+                type="button"
+                onClick={() => router.push("/coleccion")}
+                className="touch-manipulation rounded-xl bg-marca-rojo px-6 py-3 font-bold text-marca-claro"
+              >
+                Ir a mi colección
+              </button>
+            )}
             <button
               type="button"
               onClick={onReset}

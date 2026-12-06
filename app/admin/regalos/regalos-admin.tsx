@@ -7,6 +7,7 @@ import { ErrorMessage } from "@/components/admin/submit-button";
 import { formatColombiaDateTime } from "@/lib/utils/colombia-time";
 import { RARITY_LABELS } from "@/lib/supabase/types";
 import { GiftCardsField, type GiftPickableCard } from "./gift-cards-field";
+import { GiftPacksField } from "./gift-packs-field";
 import { cancelGiftBatch, getGiftBatchDetail, reviewGift, sendGift } from "./actions";
 import type {
   GiftAudience,
@@ -14,6 +15,7 @@ import type {
   GiftBatchRow,
   GiftCardInput,
   GiftFormInput,
+  GiftPackInput,
   GiftReview,
   GiftSendResult,
 } from "./types";
@@ -87,6 +89,7 @@ function NewGift({
   const [audience, setAudience] = useState<GiftAudience>("emails");
   const [emailsText, setEmailsText] = useState("");
   const [giftCards, setGiftCards] = useState<GiftCardInput[]>([]);
+  const [giftPacks, setGiftPacks] = useState<GiftPackInput[]>([]);
   const [packTypeId, setPackTypeId] = useState("");
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
@@ -107,6 +110,7 @@ function NewGift({
     message,
     packTypeId: packTypeId || null,
     cards: giftCards,
+    packs: giftPacks,
     audience,
     emailsText,
   };
@@ -119,6 +123,7 @@ function NewGift({
     setAudience("emails");
     setEmailsText("");
     setGiftCards([]);
+    setGiftPacks([]);
     setPackTypeId("");
     setTitle("");
     setMessage("");
@@ -134,7 +139,9 @@ function NewGift({
   const handleReview = () => {
     setError(null);
     if (!title.trim()) return setError("Escribe el título interno del regalo.");
-    if (giftCards.length === 0) return setError("Elige al menos una carta.");
+    if (giftCards.length === 0 && giftPacks.length === 0) {
+      return setError("Elige al menos una carta o un sobre.");
+    }
     if (audience === "emails" && !emailsText.trim()) return setError("Pega al menos un correo.");
 
     startTransition(async () => {
@@ -255,9 +262,16 @@ function NewGift({
 
       <fieldset className="flex flex-col gap-3 rounded-lg border border-marca-noche/10 p-4">
         <legend className="px-1 text-sm font-bold uppercase tracking-wide text-marca-noche/60">
-          Cartas
+          Cartas fijas
         </legend>
         <GiftCardsField cards={cards} value={giftCards} onChange={setGiftCards} />
+      </fieldset>
+
+      <fieldset className="flex flex-col gap-3 rounded-lg border border-marca-noche/10 p-4">
+        <legend className="px-1 text-sm font-bold uppercase tracking-wide text-marca-noche/60">
+          Sobres que se sortean
+        </legend>
+        <GiftPacksField packTypes={packTypes} value={giftPacks} onChange={setGiftPacks} />
       </fieldset>
 
       <fieldset className="flex flex-col gap-4 rounded-lg border border-marca-noche/10 p-4">
@@ -341,22 +355,48 @@ function NewGift({
             </div>
           )}
 
-          <div className="flex flex-col gap-1 text-sm">
-            <p className="font-semibold text-marca-noche">
-              Cartas ({review.cards.length}, {review.total_copies}{" "}
-              {review.total_copies === 1 ? "copia" : "copias"} por jugador):
-            </p>
-            <ul className="flex flex-col gap-1">
-              {review.cards.map((c) => (
-                <li key={c.card_id} className="flex justify-between gap-2">
-                  <span>
-                    {c.name} <span className="text-marca-noche/60">×{c.quantity}</span>
-                  </span>
-                  <span className="text-xs text-marca-noche/60">{RARITY_LABELS[c.rarity]}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+          {review.cards.length > 0 && (
+            <div className="flex flex-col gap-1 text-sm">
+              <p className="font-semibold text-marca-noche">
+                Cartas fijas ({review.cards.length}, {review.total_copies}{" "}
+                {review.total_copies === 1 ? "copia" : "copias"} por jugador):
+              </p>
+              <ul className="flex flex-col gap-1">
+                {review.cards.map((c) => (
+                  <li key={c.card_id} className="flex justify-between gap-2">
+                    <span>
+                      {c.name} <span className="text-marca-noche/60">×{c.quantity}</span>
+                    </span>
+                    <span className="text-xs text-marca-noche/60">{RARITY_LABELS[c.rarity]}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {review.packs.length > 0 && (
+            <div className="flex flex-col gap-1 text-sm">
+              <p className="font-semibold text-marca-noche">
+                Sobres que se sortean ({review.total_packs}{" "}
+                {review.total_packs === 1 ? "sobre" : "sobres"} por jugador):
+              </p>
+              <ul className="flex flex-col gap-1">
+                {review.packs.map((p) => (
+                  <li key={p.pack_type_id} className="flex justify-between gap-2">
+                    <span>
+                      {p.name} <span className="text-marca-noche/60">×{p.quantity}</span>
+                    </span>
+                    <span className="text-xs text-marca-noche/60">
+                      {p.cards_count} {p.cards_count === 1 ? "carta" : "cartas"} cada uno
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-xs text-marca-noche/60">
+                Las cartas de estos sobres se sortean cuando el jugador abre el regalo.
+              </p>
+            </div>
+          )}
 
           {reviewIsCurrent && review.recipients_count > 0 && (
             <div className="flex flex-col gap-3 border-t border-marca-noche/10 pt-3">
@@ -424,7 +464,10 @@ function SentGifts({ batches, error }: { batches: GiftBatchRow[]; error: string 
               {batch.audience === "all" && " · a todos los jugadores"}
             </span>
             <span className="text-xs text-marca-noche/60">
-              {batch.cards.map((c) => `${c.name} ×${c.quantity}`).join(", ")}
+              {[
+                ...batch.packs.map((p) => `${p.quantity === 1 ? "Sobre" : "Sobres"} ${p.name} ×${p.quantity}`),
+                ...batch.cards.map((c) => `${c.name} ×${c.quantity}`),
+              ].join(", ")}
             </span>
           </button>
           {openId === batch.id && <BatchDetail batch={batch} />}
