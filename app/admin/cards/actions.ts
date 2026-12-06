@@ -148,9 +148,43 @@ async function uploadIfPresent(
   return fullPath;
 }
 
+type AdminClient = ReturnType<typeof createAdminClient>;
+
+// El archivo de impresión es opcional; la imagen web es la única obligatoria.
+function hasNewFile(file: FormDataEntryValue | null): boolean {
+  return file instanceof File && file.size > 0;
+}
+
+// image_front_url guarda la URL pública (con ?v=...); el path dentro del
+// bucket es lo que va después de /card-images/.
+function pathFromPublicUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const marker = "/card-images/";
+  const index = url.indexOf(marker);
+  if (index === -1) return null;
+  const path = url.slice(index + marker.length).split("?")[0];
+  return path ? decodeURIComponent(path) : null;
+}
+
+// Borra archivos de Storage sin romper el guardado: si falla, solo queda un
+// archivo suelto, que es menos grave que perder el cambio de la carta.
+async function removeFromStorage(
+  admin: AdminClient,
+  bucket: "card-images" | "card-print",
+  paths: (string | null | undefined)[],
+) {
+  const clean = paths.filter((p): p is string => Boolean(p && p.trim()));
+  if (clean.length === 0) return;
+  const { error } = await admin.storage.from(bucket).remove(clean);
+  if (error) console.error(`No se pudo borrar de ${bucket}:`, error.message);
+}
+
 export async function createCard(formData: FormData) {
   await requireAdmin();
   const fields = parseCardFields(formData);
+  if (!hasNewFile(formData.get("image_front"))) {
+    throw new Error("La imagen web es obligatoria.");
+  }
   const admin = createAdminClient();
   const cardId = randomUUID();
 
@@ -165,7 +199,12 @@ export async function createCard(formData: FormData) {
     image_front_url: imageFront ?? null,
     print_front_url: printFront ?? null,
   });
-  if (error) throw new Error(error.message);
+  if (error) {
+    // La carta no se creó: no dejes los archivos recién subidos sin dueño.
+    await removeFromStorage(admin, "card-images", [pathFromPublicUrl(imageFront)]);
+    await removeFromStorage(admin, "card-print", [printFront]);
+    throw new Error(error.message);
+  }
 
   revalidatePath("/admin/cards");
   redirect("/admin/cards");
@@ -176,6 +215,23 @@ export async function updateCard(id: string, formData: FormData) {
   const fields = parseCardFields(formData);
   const admin = createAdminClient();
 
+  const { data: current, error: currentError } = await admin
+    .from("cards")
+    .select("image_front_url, print_front_url")
+    .eq("id", id)
+    .single();
+  if (currentError || !current) throw new Error("La carta no existe.");
+
+  const oldImageUrl = (current.image_front_url as string | null) ?? null;
+  const oldPrintPath = (current.print_front_url as string | null) ?? null;
+
+  // La imagen web es obligatoria: o viene una nueva, o la carta ya tiene una.
+  if (!hasNewFile(formData.get("image_front")) && !oldImageUrl?.trim()) {
+    throw new Error("La imagen web es obligatoria.");
+  }
+
+  const removePrint = formData.get("remove_print_front") === "1";
+
   const [imageFront, printFront] = await Promise.all([
     uploadIfPresent(admin, "card-images", `${id}/image-front`, formData.get("image_front"), SCREEN_MAX_BYTES),
     uploadIfPresent(admin, "card-print", `${id}/print-front`, formData.get("print_front"), PRINT_MAX_BYTES),
@@ -183,10 +239,35 @@ export async function updateCard(id: string, formData: FormData) {
 
   const update: Record<string, unknown> = { ...fields };
   if (imageFront !== undefined) update.image_front_url = imageFront;
+  // Un archivo nuevo manda sobre "quitar": reemplazar es quitar y poner.
   if (printFront !== undefined) update.print_front_url = printFront;
+  else if (removePrint) update.print_front_url = null;
 
   const { error } = await admin.from("cards").update(update).eq("id", id);
-  if (error) throw new Error(error.message);
+  if (error) {
+    // No se guardó: borra solo lo que acabamos de subir y no existía antes.
+    const newImagePath = pathFromPublicUrl(imageFront);
+    if (newImagePath && newImagePath !== pathFromPublicUrl(oldImageUrl)) {
+      await removeFromStorage(admin, "card-images", [newImagePath]);
+    }
+    if (printFront && printFront !== oldPrintPath) {
+      await removeFromStorage(admin, "card-print", [printFront]);
+    }
+    throw new Error(error.message);
+  }
+
+  // Ya guardado: ahora sí, borra los archivos anteriores que quedaron sin
+  // uso (la extensión depende del formato, así que reemplazar un .png por
+  // un .jpg dejaría el viejo huérfano). Si el path no cambió, el upsert ya
+  // lo reemplazó y no hay nada que borrar.
+  const newImagePath = pathFromPublicUrl(imageFront);
+  const oldImagePath = pathFromPublicUrl(oldImageUrl);
+  if (newImagePath && oldImagePath && newImagePath !== oldImagePath) {
+    await removeFromStorage(admin, "card-images", [oldImagePath]);
+  }
+  if (oldPrintPath && (removePrint || printFront !== undefined) && printFront !== oldPrintPath) {
+    await removeFromStorage(admin, "card-print", [oldPrintPath]);
+  }
 
   revalidatePath("/admin/cards");
   redirect("/admin/cards");
