@@ -81,7 +81,6 @@ export function PrintSheet({
                   backUrl={backUrl}
                   cardTemplate={cardTemplate}
                   label={card.name}
-                  lowRes={!card.isHighRes}
                 />
               ))}
             </div>
