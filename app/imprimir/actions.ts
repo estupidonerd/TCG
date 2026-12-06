@@ -118,7 +118,8 @@ export async function getPrintAssets(cardIds: string[]): Promise<PrintAssets> {
       };
 
       const printPath = card.print_front_url as string | null;
-      if (printPath) {
+      // Sin archivo de impresión (null o vacío) -> se imprime con la imagen web.
+      if (printPath && printPath.trim() !== "") {
         const signed = await admin.storage
           .from("card-print")
           .createSignedUrl(printPath, SIGNED_URL_TTL_SECONDS);

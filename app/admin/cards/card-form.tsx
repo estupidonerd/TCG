@@ -12,6 +12,13 @@ import { ImageUploadField } from "@/components/admin/image-upload-field";
 import { CardPickerField } from "@/components/admin/card-picker-field";
 import { CardArtOverlay } from "@/components/cards/card-art-overlay";
 import { slugify } from "@/lib/utils/slugify";
+import {
+  PRINT_MIN_HEIGHT_POSTAL,
+  PRINT_MIN_WIDTH_CARD,
+  PRINT_MIN_WIDTH_POSTAL,
+  readImageSize,
+  type ImageSize,
+} from "@/lib/utils/image-size";
 import { CHAPTER_INFO_MAX_LENGTH, RARITIES, RARITY_LABELS } from "@/lib/supabase/types";
 import type {
   BaseCardOption,
@@ -76,6 +83,17 @@ export function CardForm({
   const [printFrontPreview, setPrintFrontPreview] = useState<string | null>(
     initialPrintFrontPreviewUrl ?? null,
   );
+  // Archivo de impresión (opcional): "quitar" se aplica al guardar, así
+  // Cancelar no borra nada. printFileChosen = hay un archivo nuevo elegido.
+  const [removePrint, setRemovePrint] = useState(false);
+  // Cambia solo al quitar/deshacer, para reiniciar el campo de archivo (su
+  // miniatura y el archivo elegido) sin reiniciarlo cuando eliges uno nuevo.
+  const [printFieldKey, setPrintFieldKey] = useState(0);
+  const [printFileChosen, setPrintFileChosen] = useState(false);
+  // Dimensiones de la imagen web recién elegida (null = no se eligió ninguna).
+  const [webSize, setWebSize] = useState<ImageSize | null>(null);
+  const hasPrintFile =
+    printFileChosen || (Boolean(initialCard?.print_front_url) && !removePrint);
 
   const [useCardNameAsDisplay, setUseCardNameAsDisplay] = useState(
     initialCard?.use_card_name_as_display ?? true,
@@ -133,6 +151,14 @@ export function CardForm({
     event.preventDefault();
     setError(null);
     const formData = new FormData(event.currentTarget);
+
+    // La imagen web es la única obligatoria (el servidor lo vuelve a validar).
+    const webFile = formData.get("image_front");
+    const hasNewWeb = webFile instanceof File && webFile.size > 0;
+    if (!hasNewWeb && !initialCard?.image_front_url) {
+      setError("La imagen web es obligatoria.");
+      return;
+    }
 
     startTransition(async () => {
       try {
@@ -531,23 +557,86 @@ export function CardForm({
             <span className="font-semibold">/admin/ajustes</span>.
           </p>
           <div className="grid gap-4 sm:grid-cols-2">
-            <ImageUploadField
-              label="Frente (pantalla)"
-              name="image_front"
-              initialPreviewUrl={initialCard?.image_front_url ?? null}
-              onFileChange={(file) => {
-                if (file) setFrontPreview(URL.createObjectURL(file));
-              }}
-            />
-            <ImageUploadField
-              label="Frente (impresión, alta res)"
-              name="print_front"
-              initialPreviewUrl={initialPrintFrontPreviewUrl ?? null}
-              hint="No se muestra a jugadores."
-              onFileChange={(file) => {
-                if (file) setPrintFrontPreview(URL.createObjectURL(file));
-              }}
-            />
+            <div className="flex flex-col gap-2">
+              <ImageUploadField
+                label="Imagen web (obligatoria)"
+                name="image_front"
+                initialPreviewUrl={initialCard?.image_front_url ?? null}
+                hint="Es la que ven los jugadores en el juego."
+                onFileChange={(file) => {
+                  if (file) setFrontPreview(URL.createObjectURL(file));
+                  setWebSize(null);
+                  if (file) void readImageSize(file).then(setWebSize);
+                }}
+              />
+              {webSize && (
+                <div className="flex flex-col gap-1 text-xs" aria-live="polite">
+                  <span className="text-marca-noche/70">
+                    Tamaño: {webSize.width} × {webSize.height} px
+                  </span>
+                  {!hasPrintFile && webSize.width < PRINT_MIN_WIDTH_CARD && (
+                    <span className="font-semibold text-marca-rojo">
+                      Esta imagen es pequeña para imprimir una carta.
+                    </span>
+                  )}
+                  {!hasPrintFile &&
+                    (webSize.width < PRINT_MIN_WIDTH_POSTAL ||
+                      webSize.height < PRINT_MIN_HEIGHT_POSTAL) && (
+                      <span className="font-semibold text-marca-rojo">
+                        Esta imagen es pequeña para imprimir una postal.
+                      </span>
+                    )}
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <ImageUploadField
+                key={printFieldKey}
+                label="Archivo de impresión (opcional)"
+                name="print_front"
+                initialPreviewUrl={removePrint ? null : (initialPrintFrontPreviewUrl ?? null)}
+                hint="Opcional. Si no lo subes, se imprimirá con la imagen web, que tiene menor resolución. No se muestra a jugadores."
+                onFileChange={(file) => {
+                  setPrintFileChosen(Boolean(file));
+                  if (file) {
+                    setPrintFrontPreview(URL.createObjectURL(file));
+                    setRemovePrint(false);
+                  }
+                }}
+              />
+              <input type="hidden" name="remove_print_front" value={removePrint ? "1" : ""} />
+              {initialCard?.print_front_url && !removePrint && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRemovePrint(true);
+                    setPrintFieldKey((k) => k + 1);
+                    setPrintFileChosen(false);
+                    setPrintFrontPreview(null);
+                  }}
+                  className="self-start rounded border border-marca-rojo px-3 py-1.5 text-sm font-semibold text-marca-rojo hover:bg-marca-rojo/5"
+                >
+                  Quitar archivo de impresión
+                </button>
+              )}
+              {removePrint && (
+                <p className="text-xs text-marca-noche/70" role="status">
+                  El archivo de impresión se borrará al guardar los cambios.{" "}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRemovePrint(false);
+                      setPrintFieldKey((k) => k + 1);
+                      setPrintFrontPreview(initialPrintFrontPreviewUrl ?? null);
+                    }}
+                    className="font-semibold text-marca-violeta underline"
+                  >
+                    Deshacer
+                  </button>
+                </p>
+              )}
+            </div>
           </div>
         </fieldset>
 

@@ -11,9 +11,10 @@ type SortMode = "name" | "orden";
 export default async function AdminCardsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ set?: string; rarity?: string; q?: string; sort?: string }>;
+  searchParams: Promise<{ set?: string; rarity?: string; q?: string; sort?: string; print?: string }>;
 }) {
-  const { set: setFilter, rarity: rarityFilter, q, sort } = await searchParams;
+  const { set: setFilter, rarity: rarityFilter, q, sort, print: printFilter } = await searchParams;
+  const onlyWithoutPrint = printFilter === "sin";
   const sortMode: SortMode = sort === "orden" ? "orden" : "name";
   const supabase = await createClient();
 
@@ -24,11 +25,12 @@ export default async function AdminCardsPage({
 
   let query = supabase
     .from("cards")
-    .select("id, set_id, slug, name, rarity, image_front_url, is_active, sort_order")
+    .select("id, set_id, slug, name, rarity, image_front_url, print_front_url, is_active, sort_order")
     .order("name", { ascending: true });
 
   if (setFilter) query = query.eq("set_id", setFilter);
   if (rarityFilter) query = query.eq("rarity", rarityFilter);
+  if (onlyWithoutPrint) query = query.is("print_front_url", null);
   if (q?.trim()) query = query.ilike("name", `%${q.trim()}%`);
 
   const { data: cards } = await query;
@@ -99,6 +101,10 @@ export default async function AdminCardsPage({
             </option>
           ))}
         </select>
+        <select name="print" defaultValue={onlyWithoutPrint ? "sin" : ""} className={`${fieldInputClass} w-full sm:w-auto`}>
+          <option value="">Con o sin archivo de impresión</option>
+          <option value="sin">Sin archivo de impresión</option>
+        </select>
         <select name="sort" defaultValue={sortMode} className={`${fieldInputClass} w-full sm:w-auto`}>
           <option value="name">Ordenar por nombre</option>
           <option value="orden">Ordenar por número interno</option>
@@ -135,6 +141,11 @@ export default async function AdminCardsPage({
                 {setsById.get(card.set_id)?.name ?? "—"} · {RARITY_LABELS[card.rarity]}
                 {!card.is_active && " · inactiva"}
               </span>
+              {!card.print_front_url && (
+                <span className="mt-1 w-fit rounded-full bg-marca-amarillo/30 px-2 py-0.5 text-[11px] font-semibold text-marca-noche">
+                  Sin archivo de impresión
+                </span>
+              )}
             </div>
           </Link>
         ))}
