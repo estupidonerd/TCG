@@ -21,12 +21,7 @@ const SECTIONS = [
   {
     href: "/admin/codes",
     title: "Códigos",
-    description: "Generar lotes de códigos canjeables.",
-  },
-  {
-    href: "/admin/codes/stats",
-    title: "Estadísticas de códigos",
-    description: "Canjes por lote.",
+    description: "Crear lotes, ver canjes por lote y editar códigos.",
   },
   {
     href: "/admin/usuarios",

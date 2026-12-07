@@ -98,7 +98,15 @@ export type CodeDetail = {
   uses_count: number;
   max_uses: number;
   is_active: boolean;
+  one_per_user: boolean;
+  expires_at: string | null;
+  batch_label: string | null;
+  pack_type_id: string;
 };
+
+// Nombre con el que las estadísticas muestran los códigos sin etiqueta
+// (admin_code_batch_stats): para cargarlos hay que buscar batch_label nulo.
+const NO_LABEL = "(sin etiqueta)";
 
 // Todos los códigos del lote, aunque pasen de 1000 (Supabase entrega como
 // máximo 1000 por consulta): se pide página por página. Sirve para la lista de
@@ -109,8 +117,8 @@ export async function getBatchCodes(batchLabel: string): Promise<CodeDetail[]> {
   return fetchAllPages<CodeDetail>((from, to) =>
     admin
       .from("codes")
-      .select("id, code, uses_count, max_uses, is_active")
-      .eq("batch_label", batchLabel)
+      .select("id, code, uses_count, max_uses, is_active, one_per_user, expires_at, batch_label, pack_type_id")
+      .filter("batch_label", batchLabel === NO_LABEL ? "is" : "eq", batchLabel === NO_LABEL ? null : batchLabel)
       .order("created_at", { ascending: true })
       .order("id", { ascending: true })
       .range(from, to),
@@ -183,4 +191,81 @@ export async function getCodeBatchStats(): Promise<CodeBatchStats[]> {
     fully_redeemed_codes: Number(b.fully_redeemed_codes),
     active_codes: Number(b.active_codes),
   }));
+}
+
+// Edición de códigos ya creados (uno o muchos). Solo se envían los campos que
+// el admin quiere cambiar; los demás quedan intactos en cada código. La fecha
+// llega como DÍA ("AAAA-MM-DD") y se guarda como el final de ese día en hora de
+// Colombia (23:59:59.999 America/Bogota), igual que al crear; "" = sin
+// vencimiento. Lo hace admin_update_codes en la base, en una sola operación.
+export type CodeEditFields = {
+  max_uses?: number;
+  one_per_user?: boolean;
+  expires_day?: string; // "AAAA-MM-DD" o "" (sin vencimiento)
+  is_active?: boolean;
+  batch_label?: string; // "" = sin etiqueta
+  code?: string; // solo un código y nunca canjeado
+  pack_type_id?: string; // solo un código y nunca canjeado
+};
+
+export type UpdateCodesResult =
+  | { updated: number }
+  | { needsMergeConfirmation: { label: string; existingCount: number; movingCount: number } }
+  | { error: string };
+
+export async function updateCodes(
+  codeIds: string[],
+  fields: CodeEditFields,
+  allowMerge = false,
+): Promise<UpdateCodesResult> {
+  await requireAdmin();
+
+  const changes: Record<string, unknown> = {};
+  if (fields.max_uses !== undefined) changes.max_uses = fields.max_uses;
+  if (fields.one_per_user !== undefined) changes.one_per_user = fields.one_per_user;
+  if (fields.is_active !== undefined) changes.is_active = fields.is_active;
+  if (fields.batch_label !== undefined) changes.batch_label = fields.batch_label;
+  if (fields.code !== undefined) changes.code = fields.code;
+  if (fields.pack_type_id !== undefined) changes.pack_type_id = fields.pack_type_id;
+  if (fields.expires_day !== undefined) {
+    const day = fields.expires_day.trim();
+    if (day === "") {
+      changes.expires_at = null;
+    } else {
+      const iso = colombiaDayEndIso(day);
+      if (!iso) return { error: "La fecha de vencimiento no es válida." };
+      changes.expires_at = iso;
+    }
+  }
+  if (Object.keys(changes).length === 0) return { error: "Marca al menos un campo para cambiar." };
+
+  const admin = createAdminClient();
+  const { data, error } = await admin.rpc("admin_update_codes", {
+    p_code_ids: codeIds,
+    p_changes: changes,
+    p_allow_merge: allowMerge,
+  });
+  if (error) {
+    return {
+      error: error.code === "23505" ? "Ya existe otro código con ese texto. Elige uno distinto." : error.message,
+    };
+  }
+
+  const result = data as {
+    updated?: number;
+    needs_merge_confirmation?: boolean;
+    label?: string;
+    existing_count?: number;
+    moving_count?: number;
+  };
+  if (result.needs_merge_confirmation) {
+    return {
+      needsMergeConfirmation: {
+        label: result.label ?? "",
+        existingCount: result.existing_count ?? 0,
+        movingCount: result.moving_count ?? codeIds.length,
+      },
+    };
+  }
+  return { updated: result.updated ?? 0 };
 }
