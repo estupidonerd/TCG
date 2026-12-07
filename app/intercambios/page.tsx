@@ -28,6 +28,9 @@ export type TradeItemWithCard = TradeItem & { card: TradeCardLite | null };
 export type TradeWithDetails = Trade & {
   myRole: "sender" | "receiver";
   otherParty: PublicProfile | null;
+  // La otra cuenta fue eliminada: se muestra «Cuenta eliminada» y no hay
+  // botones de guardar contacto ni bloquear.
+  otherPartyDeleted: boolean;
   otherPartyIsContact: boolean;
   senderItems: TradeItemWithCard[];
   receiverItems: TradeItemWithCard[];
@@ -85,7 +88,9 @@ export default async function IntercambiosPage() {
 
   const otherPartyIds = Array.from(
     new Set(
-      typedTrades.map((t) => (t.sender_id === user!.id ? t.receiver_id : t.sender_id)),
+      typedTrades
+        .map((t) => (t.sender_id === user!.id ? t.receiver_id : t.sender_id))
+        .filter((id): id is string => id !== null),
     ),
   );
 
@@ -143,8 +148,9 @@ export default async function IntercambiosPage() {
     return {
       ...trade,
       myRole,
-      otherParty: profilesById.get(otherId) ?? null,
-      otherPartyIsContact: contactIds.has(otherId),
+      otherParty: otherId ? (profilesById.get(otherId) ?? null) : null,
+      otherPartyDeleted: otherId === null,
+      otherPartyIsContact: otherId ? contactIds.has(otherId) : false,
       senderItems: tradeItems.filter((i) => i.user_id === trade.sender_id).map(withCard),
       receiverItems: tradeItems.filter((i) => i.user_id === trade.receiver_id).map(withCard),
     };
