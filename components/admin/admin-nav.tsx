@@ -10,7 +10,6 @@ const LINKS = [
   { href: "/admin/cards", label: "Cartas" },
   { href: "/admin/packs", label: "Sobres" },
   { href: "/admin/codes", label: "Códigos" },
-  { href: "/admin/codes/stats", label: "Estadísticas" },
   { href: "/admin/usuarios", label: "Usuarios" },
   { href: "/admin/regalos", label: "Regalos" },
   { href: "/admin/feedback", label: "Feedback" },

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { toCsv } from "@/lib/utils/csv";
 import { downloadTextFile, toSafeFilename } from "@/lib/utils/download-file";
 import { formatColombiaDay } from "@/lib/utils/colombia-time";
@@ -13,12 +13,36 @@ import {
   setBatchActive,
   deleteBatch,
   type CodeDetail,
-} from "../actions";
+} from "./actions";
+import { CodeEditDialog } from "./code-edit-dialog";
 
 const PAGE_SIZE = 50;
 
-export function BatchCard({ batch: initialBatch }: { batch: CodeBatchStats }) {
+export function BatchCard({
+  batch: initialBatch,
+  packTypes,
+  selected,
+  onToggle,
+  onSelectWhole,
+  onEditWhole,
+  version,
+  onChanged,
+}: {
+  batch: CodeBatchStats;
+  packTypes: { id: string; name: string }[];
+  // Selección compartida por toda la página (ids de códigos).
+  selected: Set<string>;
+  onToggle: (id: string, on: boolean) => void;
+  onSelectWhole: (ids: string[]) => void;
+  onEditWhole: (ids: string[]) => void;
+  // Sube cada vez que se edita algo: la tarjeta vuelve a cargar sus códigos.
+  version: number;
+  onChanged: () => void;
+}) {
   const [batch, setBatch] = useState(initialBatch);
+  // Las cifras vienen del servidor: al recargar la página (router.refresh),
+  // se actualizan aquí también.
+  useEffect(() => setBatch(initialBatch), [initialBatch]);
   const [expanded, setExpanded] = useState(false);
   const [codes, setCodes] = useState<CodeDetail[] | null>(null);
   const [pending, startTransition] = useTransition();
@@ -32,6 +56,8 @@ export function BatchCard({ batch: initialBatch }: { batch: CodeBatchStats }) {
   // La lista en pantalla va de 50 en 50 (un lote puede tener hasta 2000
   // códigos); el CSV siempre lleva todos.
   const [page, setPage] = useState(0);
+  const [editing, setEditing] = useState<CodeDetail | null>(null);
+  const [selecting, setSelecting] = useState(false);
 
   const loadCodes = () => {
     if (codes) return codes;
@@ -48,6 +74,28 @@ export function BatchCard({ batch: initialBatch }: { batch: CodeBatchStats }) {
         }
       });
     });
+  };
+
+  const lastVersion = useRef(version);
+  useEffect(() => {
+    if (version === lastVersion.current) return;
+    lastVersion.current = version;
+    if (!codes) return;
+    getBatchCodes(batch.batch_label).then(setCodes, () => setCodes(null));
+  }, [version, codes, batch.batch_label]);
+
+  // Ids de todo el lote (carga los códigos si todavía no están).
+  const wholeBatchIds = async (): Promise<string[] | null> => {
+    setError(null);
+    setSelecting(true);
+    try {
+      const rows = codes ?? (await loadCodes());
+      return rows.map((c) => c.id);
+    } catch {
+      return null;
+    } finally {
+      setSelecting(false);
+    }
   };
 
   const toggleExpanded = async () => {
@@ -99,6 +147,7 @@ export function BatchCard({ batch: initialBatch }: { batch: CodeBatchStats }) {
     setError(null);
     try {
       await deleteCode(codeId);
+      onToggle(codeId, false);
       setCodes((prev) => (prev ?? []).filter((c) => c.id !== codeId));
       setBatch((prev) => ({ ...prev, total_codes: prev.total_codes - 1 }));
     } catch (err) {
@@ -145,6 +194,8 @@ export function BatchCard({ batch: initialBatch }: { batch: CodeBatchStats }) {
     setBatchActionMessage(null);
     try {
       const result = await deleteBatch(batch.batch_label);
+      // Los códigos borrados (los que nunca se usaron) salen de la selección.
+      for (const c of codes ?? []) if (c.uses_count === 0) onToggle(c.id, false);
       if (result.disabledCount === 0) {
         setGone(true);
       } else {
@@ -174,7 +225,7 @@ export function BatchCard({ batch: initialBatch }: { batch: CodeBatchStats }) {
           <p className="font-semibold text-marca-noche">{batch.batch_label}</p>
           <p className="text-xs text-marca-noche/60">{batch.pack_type_name}</p>
         </div>
-        <div className="flex shrink-0 flex-wrap gap-2">
+        <div className="flex min-w-0 flex-wrap gap-2">
           <button
             type="button"
             onClick={toggleExpanded}
@@ -194,6 +245,28 @@ export function BatchCard({ batch: initialBatch }: { batch: CodeBatchStats }) {
             className="rounded border border-marca-violeta px-3 py-1 text-xs font-semibold text-marca-violeta transition-colors hover:bg-marca-violeta hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
           >
             Descargar CSV
+          </button>
+          <button
+            type="button"
+            onClick={async () => {
+              const ids = await wholeBatchIds();
+              if (ids) onSelectWhole(ids);
+            }}
+            disabled={pending || selecting}
+            className="rounded border border-marca-noche/20 px-3 py-1 text-xs font-semibold text-marca-noche transition-colors hover:border-marca-violeta hover:text-marca-violeta disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {selecting ? "Cargando…" : "Seleccionar lote completo"}
+          </button>
+          <button
+            type="button"
+            onClick={async () => {
+              const ids = await wholeBatchIds();
+              if (ids) onEditWhole(ids);
+            }}
+            disabled={pending || selecting}
+            className="rounded border border-marca-violeta px-3 py-1 text-xs font-semibold text-marca-violeta transition-colors hover:bg-marca-violeta hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            Editar lote
           </button>
           <button
             type="button"
@@ -242,6 +315,9 @@ export function BatchCard({ batch: initialBatch }: { batch: CodeBatchStats }) {
           <table className="w-full text-xs">
             <thead className="sticky top-0 bg-marca-claro">
               <tr className="text-left text-marca-noche/60">
+                <th className="w-8 px-3 py-1.5 font-semibold">
+                  <span className="sr-only">Seleccionar</span>
+                </th>
                 <th className="px-3 py-1.5 font-semibold">Código</th>
                 <th className="px-3 py-1.5 font-semibold">Estado</th>
                 <th className="px-3 py-1.5 font-semibold">Acciones</th>
@@ -254,6 +330,15 @@ export function BatchCard({ batch: initialBatch }: { batch: CodeBatchStats }) {
                 const rowPending = rowPendingId === code.id;
                 return (
                   <tr key={code.id} className="border-t border-marca-noche/5">
+                    <td className="px-3 py-1.5">
+                      <input
+                        type="checkbox"
+                        checked={selected.has(code.id)}
+                        onChange={(e) => onToggle(code.id, e.target.checked)}
+                        aria-label={`Seleccionar ${code.code}`}
+                        className="h-4 w-4 accent-marca-violeta"
+                      />
+                    </td>
                     <td className="px-3 py-1.5 font-mono tracking-wider text-marca-noche">
                       {code.code}
                     </td>
@@ -279,7 +364,14 @@ export function BatchCard({ batch: initialBatch }: { batch: CodeBatchStats }) {
                       )}
                     </td>
                     <td className="px-3 py-1.5">
-                      <div className="flex gap-2">
+                      <div className="flex flex-wrap gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setEditing(code)}
+                          className="rounded border border-marca-violeta/60 px-2 py-0.5 font-semibold text-marca-violeta hover:bg-marca-violeta hover:text-white"
+                        >
+                          Editar
+                        </button>
                         <button
                           type="button"
                           onClick={() => handleToggleCode(code)}
@@ -335,6 +427,18 @@ export function BatchCard({ batch: initialBatch }: { batch: CodeBatchStats }) {
           </div>
         )}
         </>
+      )}
+
+      {editing && (
+        <CodeEditDialog
+          code={editing}
+          packTypes={packTypes}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null);
+            onChanged();
+          }}
+        />
       )}
 
       {confirmingDeleteId && (
