@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { fieldInputClass } from "@/components/admin/form-field";
 import type { GiftPackInput } from "./types";
 
@@ -19,14 +18,14 @@ export function GiftPacksField({
   value: GiftPackInput[];
   onChange: (next: GiftPackInput[]) => void;
 }) {
-  const [choice, setChoice] = useState("");
   const byId = new Map(packTypes.map((p) => [p.id, p]));
   const available = packTypes.filter((p) => !value.some((v) => v.pack_type_id === p.id));
 
-  const add = () => {
-    if (!choice) return;
-    onChange([...value, { pack_type_id: choice, quantity: 1 }]);
-    setChoice("");
+  // Se agrega apenas se elige en la lista (cantidad 1); la lista vuelve a
+  // "Elige un tipo de sobre…" y ya no ofrece el que se agregó.
+  const add = (id: string) => {
+    if (!id || value.some((v) => v.pack_type_id === id)) return;
+    onChange([...value, { pack_type_id: id, quantity: 1 }]);
   };
 
   const setQuantity = (id: string, quantity: number) => {
@@ -75,29 +74,19 @@ export function GiftPacksField({
       )}
 
       {available.length > 0 ? (
-        <div className="flex gap-2">
-          <select
-            value={choice}
-            onChange={(e) => setChoice(e.target.value)}
-            aria-label="Tipo de sobre a sortear"
-            className={`${fieldInputClass} min-w-0 flex-1`}
-          >
-            <option value="">Elige un tipo de sobre…</option>
-            {available.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            onClick={add}
-            disabled={!choice}
-            className="shrink-0 rounded border border-marca-violeta px-3 py-2 text-sm font-semibold text-marca-violeta hover:bg-marca-violeta/10 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Agregar
-          </button>
-        </div>
+        <select
+          value=""
+          onChange={(e) => add(e.target.value)}
+          aria-label="Agregar un tipo de sobre a sortear"
+          className={fieldInputClass}
+        >
+          <option value="">Elige un tipo de sobre para agregarlo…</option>
+          {available.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
       ) : (
         <p className="text-xs text-marca-noche/60">
           {packTypes.length === 0 ? "Todavía no hay tipos de sobre." : "Ya agregaste todos los tipos de sobre."}
