@@ -86,12 +86,12 @@ export function CardPickerGrid({
 
             return (
               <div key={card.id} className="p-1.5">
-                <div
-                  className={`flex flex-col overflow-hidden rounded-lg border-2 ${
-                    isSelected ? "border-marca-violeta" : RARITY_BORDER_CLASS[card.rarity]
-                  }`}
-                >
-                  <div className="relative aspect-[5/7] w-full bg-gray-200">
+                <div className="flex flex-col">
+                  <div
+                    className={`card-relief relative isolate aspect-[5/7] w-full overflow-hidden rounded-lg border-2 bg-gray-200 ${
+                      isSelected ? "border-marca-violeta" : RARITY_BORDER_CLASS[card.rarity]
+                    }`}
+                  >
                     {card.image_front_url ? (
                       <>
                         <Image

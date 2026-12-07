@@ -6,9 +6,10 @@ import { motion } from "framer-motion";
 import { usePrefersReducedMotion } from "@/lib/hooks/use-prefers-reduced-motion";
 import { usePackOpening } from "@/components/providers/pack-opening-provider";
 import { RARITY_LABELS } from "@/lib/supabase/types";
-import type { CardTemplate, Genre, RedeemedCard, Trait, TradeDefault } from "@/lib/supabase/types";
+import type { CardTemplate, Genre, PackSkin, RedeemedCard, Trait, TradeDefault } from "@/lib/supabase/types";
 import { FlipCard } from "./flip-card";
 import { TradeAvailabilityToggle } from "./trade-availability-toggle";
+import { PackSkinLayer, usePackShine } from "./pack-skin";
 
 type Phase = "envelope" | "cards" | "summary";
 
@@ -19,6 +20,7 @@ export function PackOpening({
   genresById,
   traitsById,
   packImageUrl,
+  skin = "normal",
   tradeDefault,
   onReset,
   resetLabel = "Canjear otro código",
@@ -32,6 +34,8 @@ export function PackOpening({
   genresById: Map<string, Genre>;
   traitsById: Map<string, Trait>;
   packImageUrl: string | null;
+  // Piel cosmética del sobre cerrado (pack_types.skin). "normal" no cambia nada.
+  skin?: PackSkin;
   tradeDefault: TradeDefault;
   onReset: () => void;
   // Opcionales (los usa /regalos): el texto del botón que vuelve atrás y el
@@ -46,6 +50,7 @@ export function PackOpening({
   const router = useRouter();
   const reducedMotion = usePrefersReducedMotion();
   const { setIsOpeningPack } = usePackOpening();
+  const shine = usePackShine(skin);
 
   // El botón flotante de feedback se esconde mientras esta pantalla está
   // montada, para no taparle el botón de "Toca para abrir" ni el resumen.
@@ -126,6 +131,8 @@ export function PackOpening({
         <motion.button
           type="button"
           onClick={() => setPhase("cards")}
+          onPointerEnter={shine.trigger}
+          onFocus={shine.trigger}
           initial={{ scale: 0.8, opacity: 0 }}
           animate={{ scale: 1, opacity: 1, y: reducedMotion ? 0 : [0, -8, 0] }}
           transition={
@@ -150,6 +157,12 @@ export function PackOpening({
               className="absolute inset-0 h-full w-full object-cover"
             />
           )}
+          <PackSkinLayer
+            skin={skin}
+            hasImage={Boolean(packImageUrl)}
+            sweeping={shine.sweeping}
+            onSweepEnd={shine.end}
+          />
           <div
             className={`relative flex flex-col items-center gap-3 ${
               packImageUrl ? "mt-auto bg-marca-noche/60 px-4 py-2 backdrop-blur-sm" : ""
@@ -160,7 +173,13 @@ export function PackOpening({
                 📦
               </span>
             )}
-            <span className="text-sm font-bold uppercase tracking-wide">
+            <span
+              className={`text-sm font-bold uppercase tracking-wide ${
+                // Sobre la piel (dorado o tornasolado) sin imagen, el texto blanco
+                // necesita un fondo oscuro para leerse.
+                !packImageUrl && skin !== "normal" ? "rounded bg-marca-noche/60 px-3 py-1" : ""
+              }`}
+            >
               Toca para abrir
             </span>
           </div>

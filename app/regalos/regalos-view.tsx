@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useGiftStatus } from "@/components/providers/gift-status-provider";
 import { PackOpening } from "@/components/canjear/pack-opening";
+import { PackSkinLayer, usePackShine } from "@/components/canjear/pack-skin";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatColombiaDateTime } from "@/lib/utils/colombia-time";
 import { RARITY_LABELS } from "@/lib/supabase/types";
@@ -93,6 +94,7 @@ export function RegalosView({
         genresById={genresById}
         traitsById={traitsById}
         packImageUrl={current.pack_image_url}
+        skin={current.skin}
         tradeDefault={current.trade_default}
         message={step === 0 ? result.message : null}
         caption={reveals.length > 1 ? `Sobre ${step + 1} de ${reveals.length}` : null}
@@ -137,31 +139,12 @@ export function RegalosView({
           <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3">
             {gifts.pending.map((gift) => (
               <li key={gift.id} className="flex flex-col gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleOpen(gift)}
+                <SealedGiftButton
+                  gift={gift}
+                  opening={openingId === gift.id}
                   disabled={openingId !== null}
-                  aria-label={`Abrir regalo${gift.message ? `: ${gift.message}` : ""}`}
-                  className={`relative flex aspect-[3/4] w-full touch-manipulation select-none flex-col items-center justify-end overflow-hidden rounded-2xl text-white shadow-md transition-transform active:scale-95 disabled:opacity-60 ${
-                    gift.pack_image_url ? "" : "bg-gradient-to-br from-marca-violeta to-marca-rojo"
-                  }`}
-                >
-                  {gift.pack_image_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- imagen remota del sobre, sin necesidad de next/image
-                    <img
-                      src={gift.pack_image_url}
-                      alt=""
-                      className="absolute inset-0 h-full w-full object-cover"
-                    />
-                  ) : (
-                    <span className="absolute inset-0 flex items-center justify-center text-6xl" aria-hidden="true">
-                      🎁
-                    </span>
-                  )}
-                  <span className="relative w-full bg-marca-noche/60 px-2 py-2 text-center text-xs font-bold uppercase tracking-wide backdrop-blur-sm">
-                    {openingId === gift.id ? "Abriendo…" : "Toca para abrir"}
-                  </span>
-                </button>
+                  onOpen={() => handleOpen(gift)}
+                />
                 {gift.message && (
                   <p className="text-sm font-light italic text-marca-noche/80">“{gift.message}”</p>
                 )}
@@ -218,5 +201,53 @@ export function RegalosView({
         </section>
       )}
     </div>
+  );
+}
+
+// Sobre cerrado de un regalo pendiente, con la piel de su tipo de sobre (la
+// misma capa que usa el sobre de la animación de apertura).
+function SealedGiftButton({
+  gift,
+  opening,
+  disabled,
+  onOpen,
+}: {
+  gift: GiftPending;
+  opening: boolean;
+  disabled: boolean;
+  onOpen: () => void;
+}) {
+  const shine = usePackShine(gift.skin);
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      onPointerEnter={shine.trigger}
+      onFocus={shine.trigger}
+      disabled={disabled}
+      aria-label={`Abrir regalo${gift.message ? `: ${gift.message}` : ""}`}
+      className={`relative flex aspect-[3/4] w-full touch-manipulation select-none flex-col items-center justify-end overflow-hidden rounded-2xl text-white shadow-md transition-transform active:scale-95 disabled:opacity-60 ${
+        gift.pack_image_url ? "" : "bg-gradient-to-br from-marca-violeta to-marca-rojo"
+      }`}
+    >
+      {gift.pack_image_url ? (
+        // eslint-disable-next-line @next/next/no-img-element -- imagen remota del sobre, sin necesidad de next/image
+        <img src={gift.pack_image_url} alt="" className="absolute inset-0 h-full w-full object-cover" />
+      ) : (
+        // z-[1]: por encima de la piel, que sin imagen cubre todo el sobre.
+        <span className="absolute inset-0 z-[1] flex items-center justify-center text-6xl" aria-hidden="true">
+          🎁
+        </span>
+      )}
+      <PackSkinLayer
+        skin={gift.skin}
+        hasImage={Boolean(gift.pack_image_url)}
+        sweeping={shine.sweeping}
+        onSweepEnd={shine.end}
+      />
+      <span className="relative w-full bg-marca-noche/60 px-2 py-2 text-center text-xs font-bold uppercase tracking-wide backdrop-blur-sm">
+        {opening ? "Abriendo…" : "Toca para abrir"}
+      </span>
+    </button>
   );
 }

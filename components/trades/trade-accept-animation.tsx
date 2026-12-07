@@ -70,7 +70,7 @@ export function TradeAcceptAnimation({
           {shownOffered.map((card, i) => (
             <motion.div
               key={card.id}
-              className="relative h-20 w-14 shrink-0 overflow-hidden rounded-md border-2 border-white shadow-lg"
+              className="card-relief relative h-20 w-14 shrink-0 overflow-hidden rounded-md border-2 border-white"
               initial={{ x: 0, opacity: 1 }}
               animate={{ x: 200, opacity: [1, 1, 0] }}
               transition={{ duration, delay: i * stagger, ease: "easeInOut" }}
@@ -84,7 +84,7 @@ export function TradeAcceptAnimation({
           {shownRequested.map((card, i) => (
             <motion.div
               key={card.id}
-              className="relative h-20 w-14 shrink-0 overflow-hidden rounded-md border-2 border-white shadow-lg"
+              className="card-relief relative h-20 w-14 shrink-0 overflow-hidden rounded-md border-2 border-white"
               initial={{ x: 0, opacity: 1 }}
               animate={{ x: -200, opacity: [1, 1, 0] }}
               transition={{ duration, delay: i * stagger, ease: "easeInOut" }}
