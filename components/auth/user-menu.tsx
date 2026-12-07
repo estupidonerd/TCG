@@ -178,14 +178,6 @@ export function UserMenu() {
           >
             {signingOut ? "Cerrando sesión…" : "Cerrar sesión"}
           </button>
-
-          <Link
-            href="/cuenta/eliminar"
-            onClick={() => setOpen(false)}
-            className="mt-2 block w-full text-center text-xs font-semibold text-marca-noche/40 hover:text-marca-rojo"
-          >
-            Eliminar cuenta
-          </Link>
         </div>
       )}
     </div>

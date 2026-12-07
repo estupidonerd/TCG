@@ -2,14 +2,15 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { deleteAccountEverywhere } from "@/lib/account/delete-account";
 
-// Server Action: la única forma de borrar un auth.users es con el cliente
-// service_role (admin.auth.admin.deleteUser), así que esto NUNCA puede
-// correr en el cliente. El texto de confirmación se revalida acá también
-// -- el frontend ya lo exige para habilitar el botón, pero esta es la
-// verificación que realmente cuenta.
-export async function deleteAccount(confirmText: string): Promise<void> {
+export type DeleteAccountResult = { error: string };
+
+// La palabra de confirmación se revalida aquí: el navegador ya la exige para
+// activar el botón, pero esta es la verificación que cuenta. El borrado lo hace
+// deleteAccountEverywhere (base -> Storage -> Auth), igual que desde el admin.
+// Devuelve el error como dato (no lo lanza) para que el mensaje llegue tal cual.
+export async function deleteAccount(confirmText: string): Promise<DeleteAccountResult | void> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -20,25 +21,29 @@ export async function deleteAccount(confirmText: string): Promise<void> {
   }
 
   if (confirmText.trim().toLowerCase() !== "borrar") {
-    throw new Error('Escribe "Borrar" para confirmar.');
+    return { error: "Escribe borrar para confirmar." };
   }
 
-  const admin = createAdminClient();
-  const { error } = await admin.auth.admin.deleteUser(user.id);
+  const outcome = await deleteAccountEverywhere(user.id, "player");
 
-  if (error) {
-    throw new Error("No se pudo eliminar la cuenta. Intenta de nuevo.");
+  if (!outcome.ok) {
+    if (outcome.stage === "auth") {
+      return {
+        error:
+          "Tus datos ya se borraron, pero no pudimos terminar de cerrar tu cuenta. Vuelve a intentarlo.",
+      };
+    }
+    if (/administrador/i.test(outcome.message)) {
+      return { error: "Las cuentas de administrador no se pueden eliminar desde aquí." };
+    }
+    return { error: "No pudimos eliminar tu cuenta. Vuelve a intentarlo." };
   }
 
-  // El auth.users ya no existe -- el resto de las tablas (user_cards,
-  // decks, deck_cards, trades, trade_items, redemptions, contacts,
-  // feedback, blocked_users) se limpian solas vía ON DELETE CASCADE.
   try {
     await supabase.auth.signOut();
   } catch {
-    // La cuenta ya no existe: el request de logout al servidor puede
-    // fallar, pero para entonces las cookies locales ya se limpiaron. No
-    // es crítico si esto falla.
+    // La cuenta ya no existe: el cierre de sesión en el servidor puede fallar,
+    // pero las cookies locales ya se limpiaron. No es crítico.
   }
 
   redirect("/?cuenta_eliminada=1");

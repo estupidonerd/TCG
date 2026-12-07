@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import { SaveContactButton } from "@/components/trades/save-contact-button";
 import { BlockUserButton } from "@/components/trades/block-user-button";
 import { TradeAcceptAnimation } from "@/components/trades/trade-accept-animation";
-import { profileLabel } from "@/lib/utils/profile-label";
+import { tradePartyLabel } from "@/lib/utils/profile-label";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CardArtOverlay } from "@/components/cards/card-art-overlay";
@@ -176,7 +176,7 @@ export function TradeInbox({
           <li key={trade.id} className="rounded-xl border border-marca-noche/10 bg-white p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <p className="font-semibold text-marca-noche">{profileLabel(trade.otherParty)}</p>
+                <p className="font-semibold text-marca-noche">{tradePartyLabel(trade.otherParty, trade.otherPartyDeleted)}</p>
                 <span
                   className={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${STATUS_STYLE[trade.status]}`}
                 >
@@ -202,12 +202,12 @@ export function TradeInbox({
 
             <div className="mt-3 grid grid-cols-2 gap-4">
               <ItemsColumn
-                title={trade.myRole === "sender" ? "Tú ofreces" : `${profileLabel(trade.otherParty)} ofrece`}
+                title={trade.myRole === "sender" ? "Tú ofreces" : `${tradePartyLabel(trade.otherParty, trade.otherPartyDeleted)} ofrece`}
                 items={trade.senderItems}
                 cardTemplate={cardTemplate}
               />
               <ItemsColumn
-                title={trade.myRole === "sender" ? `Le pides a ${profileLabel(trade.otherParty)}` : "Te piden"}
+                title={trade.myRole === "sender" ? `Le pides a ${tradePartyLabel(trade.otherParty, trade.otherPartyDeleted)}` : "Te piden"}
                 items={trade.receiverItems}
                 cardTemplate={cardTemplate}
               />

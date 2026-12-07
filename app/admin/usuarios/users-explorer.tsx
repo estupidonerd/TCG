@@ -306,6 +306,10 @@ export function UsersExplorer({
               ? `Baneado hasta ${formatBannedUntil(selected.banned_until)}`
               : null
           }
+          onDeleted={(id) => {
+            setUsers((prev) => prev.filter((u) => u.id !== id));
+            setSelectedId(null);
+          }}
           onClose={closePanel}
         />
       )}

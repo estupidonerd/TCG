@@ -7,3 +7,14 @@ import type { PublicProfile } from "@/lib/supabase/types";
 export function profileLabel(profile: PublicProfile | null | undefined): string {
   return profile?.display_name || profile?.player_code || "Jugador";
 }
+
+// Para intercambios: si la otra cuenta fue eliminada, «Cuenta eliminada» en vez
+// del genérico «Jugador».
+export const DELETED_ACCOUNT_LABEL = "Cuenta eliminada";
+
+export function tradePartyLabel(
+  profile: PublicProfile | null | undefined,
+  deleted: boolean,
+): string {
+  return deleted ? DELETED_ACCOUNT_LABEL : profileLabel(profile);
+}

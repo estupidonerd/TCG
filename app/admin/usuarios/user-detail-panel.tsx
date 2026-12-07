@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import type { AdminUser } from "@/lib/admin/list-users";
 import { providerLabel } from "@/lib/auth/providers";
 import { formatColombiaDateTime } from "@/lib/utils/colombia-time";
+import { DeleteAccountSection } from "./delete-account-section";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -23,10 +24,12 @@ export function UserDetailPanel({
   user,
   bannedLabel,
   onClose,
+  onDeleted,
 }: {
   user: AdminUser;
   bannedLabel: string | null;
   onClose: () => void;
+  onDeleted: (userId: string) => void;
 }) {
   const closeRef = useRef<HTMLButtonElement>(null);
 
@@ -86,7 +89,8 @@ export function UserDetailPanel({
           </button>
         </div>
 
-        <dl className="overflow-y-auto px-4 py-2 sm:px-5">
+        <div className="overflow-y-auto">
+        <dl className="px-4 py-2 sm:px-5">
           <Row label="Correo">
             {user.email ? (
               <span className="select-all">{user.email}</span>
@@ -129,6 +133,8 @@ export function UserDetailPanel({
             <span className="select-all font-mono text-xs">{user.id}</span>
           </Row>
         </dl>
+        <DeleteAccountSection user={user} onDeleted={onDeleted} />
+        </div>
       </div>
     </div>
   );

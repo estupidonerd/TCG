@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { User } from "@supabase/supabase-js";
 import { emailOfUser, providerLabel, providersOfUser } from "@/lib/auth/providers";
 import { formatColombiaDay } from "@/lib/utils/colombia-time";
@@ -60,6 +61,13 @@ export function AccountCard({ user }: { user: User }) {
       <p className="rounded-lg bg-marca-claro px-3 py-2 text-sm text-marca-noche/80">
         Si cambias de dispositivo, entra con este mismo método para ver tus cartas.
       </p>
+
+      <Link
+        href="/cuenta/eliminar"
+        className="self-start text-xs font-semibold text-marca-noche/40 hover:text-marca-rojo hover:underline"
+      >
+        Eliminar mi cuenta
+      </Link>
     </section>
   );
 }

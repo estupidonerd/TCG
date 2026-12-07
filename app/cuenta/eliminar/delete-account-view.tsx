@@ -15,39 +15,41 @@ export function DeleteAccountView() {
     setPending(true);
     setError(null);
     try {
-      await deleteAccount(confirmText);
-    } catch (err) {
+      const result = await deleteAccount(confirmText);
+      // Si todo sale bien, la acción redirige a la portada y esto no vuelve.
+      if (result?.error) {
+        setPending(false);
+        setError(result.error);
+      }
+    } catch {
       setPending(false);
-      setError(err instanceof Error ? err.message : "No se pudo eliminar la cuenta.");
+      setError("No pudimos eliminar tu cuenta. Vuelve a intentarlo.");
     }
   };
 
   return (
     <div className="flex flex-col gap-4 rounded-2xl border border-marca-rojo/30 bg-white p-6">
-      <h1 className="text-2xl text-marca-rojo">Eliminar cuenta</h1>
+      <h1 className="text-2xl text-marca-rojo">Eliminar mi cuenta</h1>
 
-      <p className="text-sm text-marca-noche/70">
-        Esta acción es permanente y no se puede deshacer. Al eliminar tu cuenta vas a perder:
+      <p className="text-base font-semibold text-marca-noche">
+        Se borrarán tus cartas, mazos, intercambios y todo tu progreso. No se puede deshacer.
       </p>
 
-      <ul className="list-disc pl-5 text-sm text-marca-noche/70">
-        <li>Toda tu colección de cartas</li>
-        <li>Tus mazos guardados</li>
-        <li>Tu historial de intercambios y las ofertas pendientes</li>
-        <li>Tus amigos guardados</li>
-        <li>Todo lo demás asociado a tu cuenta</li>
-      </ul>
+      <p className="text-sm text-marca-noche/70">
+        Los intercambios que ya hiciste con otros jugadores quedan en su historial, pero sin tu
+        nombre.
+      </p>
 
       <div className="flex flex-col gap-2">
         <label htmlFor="confirm-delete" className="text-sm font-semibold text-marca-noche">
-          Escribe <span className="text-marca-rojo">Borrar</span> para confirmar
+          Escribe <span className="text-marca-rojo">borrar</span> para confirmar
         </label>
         <input
           id="confirm-delete"
           type="text"
           value={confirmText}
           onChange={(event) => setConfirmText(event.target.value)}
-          placeholder="Borrar"
+          placeholder="borrar"
           autoComplete="off"
           className="rounded-lg border border-marca-noche/20 px-4 py-3 text-sm focus:border-marca-rojo focus:outline-none"
         />
@@ -61,7 +63,7 @@ export function DeleteAccountView() {
 
       <div className="flex flex-col gap-2 sm:flex-row">
         <Link
-          href="/coleccion"
+          href="/ajustes"
           className="flex-1 touch-manipulation rounded-xl border border-marca-noche/20 px-4 py-3 text-center text-sm font-semibold text-marca-noche"
         >
           Cancelar
@@ -72,7 +74,7 @@ export function DeleteAccountView() {
           disabled={!isConfirmed || pending}
           className="flex-1 touch-manipulation rounded-xl bg-marca-rojo px-4 py-3 text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
         >
-          {pending ? "Eliminando…" : "Eliminar cuenta para siempre"}
+          {pending ? "Eliminando…" : "Eliminar mi cuenta"}
         </button>
       </div>
     </div>

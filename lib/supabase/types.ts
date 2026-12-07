@@ -293,8 +293,10 @@ export type TradeStatus = "pendiente" | "aceptado" | "rechazado" | "cancelado" |
 
 export type Trade = {
   id: string;
-  sender_id: string;
-  receiver_id: string;
+  // null = esa cuenta fue eliminada (el intercambio sigue en el historial del
+  // otro jugador; se muestra como «Cuenta eliminada»).
+  sender_id: string | null;
+  receiver_id: string | null;
   status: TradeStatus;
   message: string | null;
   created_at: string;
@@ -305,7 +307,7 @@ export type Trade = {
 export type TradeItem = {
   id: string;
   trade_id: string;
-  user_id: string;
+  user_id: string | null; // null = la cuenta dueña de la carta fue eliminada
   card_id: string;
   quantity: number;
 };
