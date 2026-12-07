@@ -7,6 +7,7 @@ import { requireAdmin } from "@/lib/admin/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { slugify } from "@/lib/utils/slugify";
 import { CHAPTER_INFO_MAX_LENGTH, RARITIES, type Rarity } from "@/lib/supabase/types";
+import { BULK_MAX_CARDS, type BulkCardChanges, type BulkUpdateResult } from "./bulk-types";
 
 const SCREEN_MAX_BYTES = 8 * 1024 * 1024;
 const PRINT_MAX_BYTES = 25 * 1024 * 1024;
@@ -271,4 +272,62 @@ export async function updateCard(id: string, formData: FormData) {
 
   revalidatePath("/admin/cards");
   redirect("/admin/cards");
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Edición en masa desde el listado: aplica SOLO los campos recibidos (los que el
+// admin marcó) a todas las cartas seleccionadas, en un único UPDATE (o se
+// cambian todas o ninguna). Cualquier otro campo que llegue se ignora: Género,
+// Poder y chapter_info nunca se cambian en masa. Devuelve el error como dato
+// para que el mensaje llegue tal cual a la pantalla.
+export async function bulkUpdateCards(
+  ids: string[],
+  changes: BulkCardChanges,
+): Promise<BulkUpdateResult> {
+  await requireAdmin();
+
+  const cleanIds = Array.from(new Set((ids ?? []).filter((id) => UUID_RE.test(id))));
+  if (cleanIds.length === 0) return { error: "Selecciona al menos una carta." };
+  if (cleanIds.length > BULK_MAX_CARDS) {
+    return { error: `Máximo ${BULK_MAX_CARDS} cartas a la vez.` };
+  }
+
+  const admin = createAdminClient();
+  const update: Record<string, unknown> = {};
+
+  if (changes.set_id !== undefined) {
+    if (!UUID_RE.test(changes.set_id)) return { error: "Elige una expansión." };
+    const { data } = await admin.from("card_sets").select("id").eq("id", changes.set_id).maybeSingle();
+    if (!data) return { error: "La expansión elegida no existe." };
+    update.set_id = changes.set_id;
+  }
+  if (changes.rarity !== undefined) {
+    if (!RARITIES.includes(changes.rarity)) return { error: "Rareza inválida." };
+    update.rarity = changes.rarity;
+  }
+  if (changes.is_active !== undefined) {
+    if (typeof changes.is_active !== "boolean") return { error: "Elige activa o inactiva." };
+    update.is_active = changes.is_active;
+  }
+  if (changes.trait_id !== undefined) {
+    if (!UUID_RE.test(changes.trait_id)) return { error: "Elige un Rasgo." };
+    const { data } = await admin.from("traits").select("id").eq("id", changes.trait_id).maybeSingle();
+    if (!data) return { error: "El Rasgo elegido no existe." };
+    update.trait_id = changes.trait_id;
+  }
+
+  if (Object.keys(update).length === 0) {
+    return { error: "Marca al menos un campo para cambiar." };
+  }
+
+  const { data: updated, error } = await admin
+    .from("cards")
+    .update(update)
+    .in("id", cleanIds)
+    .select("id");
+  if (error) return { error: error.message };
+
+  revalidatePath("/admin/cards");
+  return { updated: (updated ?? []).length };
 }
