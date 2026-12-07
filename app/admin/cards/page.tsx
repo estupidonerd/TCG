@@ -4,6 +4,7 @@ import { fieldInputClass } from "@/components/admin/form-field";
 import { RARITIES, RARITY_LABELS } from "@/lib/supabase/types";
 import type { Card, CardSet } from "@/lib/supabase/types";
 import { CardsBrowser, type BrowserCard } from "./cards-browser";
+import { AutoFilterForm } from "./filter-form";
 
 type SortMode = "name" | "orden";
 
@@ -80,7 +81,7 @@ export default async function AdminCardsPage({
         </Link>
       </div>
 
-      <form method="get" className="flex flex-wrap gap-3">
+      <AutoFilterForm className="flex flex-wrap gap-3">
         <input
           type="text"
           name="q"
@@ -122,7 +123,7 @@ export default async function AdminCardsPage({
         >
           Filtrar
         </button>
-      </form>
+      </AutoFilterForm>
 
       <CardsBrowser
         cards={orderedCards.map(
