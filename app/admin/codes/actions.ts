@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/admin/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { generateUniqueCodes } from "@/lib/admin/generate-codes";
 import { colombiaDayEndIso } from "@/lib/utils/colombia-time";
+import { fetchAllPages } from "@/lib/supabase/fetch-all-pages";
 import type { CodeBatchStats } from "@/lib/supabase/types";
 
 const MAX_QUANTITY = 2000;
@@ -99,16 +100,21 @@ export type CodeDetail = {
   is_active: boolean;
 };
 
+// Todos los códigos del lote, aunque pasen de 1000 (Supabase entrega como
+// máximo 1000 por consulta): se pide página por página. Sirve para la lista de
+// la pantalla y para el CSV.
 export async function getBatchCodes(batchLabel: string): Promise<CodeDetail[]> {
   await requireAdmin();
   const admin = createAdminClient();
-  const { data, error } = await admin
-    .from("codes")
-    .select("id, code, uses_count, max_uses, is_active")
-    .eq("batch_label", batchLabel)
-    .order("created_at", { ascending: true });
-  if (error) throw new Error(error.message);
-  return data ?? [];
+  return fetchAllPages<CodeDetail>((from, to) =>
+    admin
+      .from("codes")
+      .select("id, code, uses_count, max_uses, is_active")
+      .eq("batch_label", batchLabel)
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
 }
 
 // Inhabilitar es siempre seguro (redeem_code ya chequea is_active) y
@@ -150,86 +156,31 @@ export async function setBatchActive(batchLabel: string, isActive: boolean): Pro
 export type DeleteBatchResult = { deletedCount: number; disabledCount: number };
 
 // Borra del lote los códigos que nunca se usaron; los ya canjeados no se
-// pueden borrar (ver deleteCode), así que en cambio se inhabilitan, para
-// que "borrar lote" igual deje todo el lote sin poder canjearse.
+// pueden borrar (ver deleteCode), así que en cambio se inhabilitan, para que
+// "borrar lote" igual deje todo el lote sin poder canjearse. Lo hace la base en
+// una sola operación (admin_delete_code_batch), así no hay límite de 1000.
 export async function deleteBatch(batchLabel: string): Promise<DeleteBatchResult> {
   await requireAdmin();
   const admin = createAdminClient();
-
-  const { data: codes, error: fetchError } = await admin
-    .from("codes")
-    .select("id, uses_count")
-    .eq("batch_label", batchLabel);
-  if (fetchError) throw new Error(fetchError.message);
-
-  const unusedIds = (codes ?? []).filter((c) => c.uses_count === 0).map((c) => c.id);
-  const usedIds = (codes ?? []).filter((c) => c.uses_count > 0).map((c) => c.id);
-
-  if (unusedIds.length > 0) {
-    const { error } = await admin.from("codes").delete().in("id", unusedIds);
-    if (error) throw new Error(error.message);
-  }
-  if (usedIds.length > 0) {
-    const { error } = await admin.from("codes").update({ is_active: false }).in("id", usedIds);
-    if (error) throw new Error(error.message);
-  }
-
-  return { deletedCount: unusedIds.length, disabledCount: usedIds.length };
+  const { data, error } = await admin.rpc("admin_delete_code_batch", { p_batch_label: batchLabel });
+  if (error) throw new Error(error.message);
+  const result = data as { deleted_count: number; disabled_count: number };
+  return { deletedCount: result.deleted_count, disabledCount: result.disabled_count };
 }
 
-type CodeStatsRow = {
-  batch_label: string | null;
-  pack_type_id: string;
-  max_uses: number;
-  uses_count: number;
-  is_active: boolean;
-  expires_at: string | null;
-  created_at: string;
-  pack_types: { name: string } | null;
-};
-
+// Las estadísticas por lote las calcula la base (admin_code_batch_stats), sin
+// descargar los códigos: así un lote de más de 1000 códigos cuenta completo.
 export async function getCodeBatchStats(): Promise<CodeBatchStats[]> {
   await requireAdmin();
   const admin = createAdminClient();
-
-  const { data, error } = await admin
-    .from("codes")
-    .select(
-      "batch_label, pack_type_id, max_uses, uses_count, is_active, expires_at, created_at, pack_types(name)",
-    )
-    .order("created_at", { ascending: false });
+  const { data, error } = await admin.rpc("admin_code_batch_stats");
   if (error) throw new Error(error.message);
-
-  const rows = (data ?? []) as unknown as CodeStatsRow[];
-  const groups = new Map<string, CodeBatchStats>();
-
-  for (const row of rows) {
-    const key = row.batch_label ?? "(sin etiqueta)";
-    const existing = groups.get(key);
-
-    if (existing) {
-      existing.total_codes += 1;
-      existing.total_max_uses += row.max_uses;
-      existing.total_uses_count += row.uses_count;
-      if (row.uses_count >= row.max_uses) existing.fully_redeemed_codes += 1;
-      if (row.is_active) existing.active_codes += 1;
-    } else {
-      groups.set(key, {
-        batch_label: key,
-        pack_type_id: row.pack_type_id,
-        pack_type_name: row.pack_types?.name ?? "—",
-        total_codes: 1,
-        total_max_uses: row.max_uses,
-        total_uses_count: row.uses_count,
-        fully_redeemed_codes: row.uses_count >= row.max_uses ? 1 : 0,
-        active_codes: row.is_active ? 1 : 0,
-        expires_at: row.expires_at,
-        created_at: row.created_at,
-      });
-    }
-  }
-
-  return Array.from(groups.values()).sort(
-    (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
-  );
+  return ((data as CodeBatchStats[] | null) ?? []).map((b) => ({
+    ...b,
+    total_codes: Number(b.total_codes),
+    total_max_uses: Number(b.total_max_uses),
+    total_uses_count: Number(b.total_uses_count),
+    fully_redeemed_codes: Number(b.fully_redeemed_codes),
+    active_codes: Number(b.active_codes),
+  }));
 }

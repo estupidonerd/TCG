@@ -15,6 +15,8 @@ import {
   type CodeDetail,
 } from "../actions";
 
+const PAGE_SIZE = 50;
+
 export function BatchCard({ batch: initialBatch }: { batch: CodeBatchStats }) {
   const [batch, setBatch] = useState(initialBatch);
   const [expanded, setExpanded] = useState(false);
@@ -27,6 +29,9 @@ export function BatchCard({ batch: initialBatch }: { batch: CodeBatchStats }) {
   const [confirmingDeleteBatch, setConfirmingDeleteBatch] = useState(false);
   const [gone, setGone] = useState(false);
   const [batchActionMessage, setBatchActionMessage] = useState<string | null>(null);
+  // La lista en pantalla va de 50 en 50 (un lote puede tener hasta 2000
+  // códigos); el CSV siempre lleva todos.
+  const [page, setPage] = useState(0);
 
   const loadCodes = () => {
     if (codes) return codes;
@@ -104,6 +109,9 @@ export function BatchCard({ batch: initialBatch }: { batch: CodeBatchStats }) {
   };
 
   const batchIsActive = batch.active_codes > 0;
+  const totalPages = codes ? Math.max(1, Math.ceil(codes.length / PAGE_SIZE)) : 1;
+  // Si se borran códigos y la página actual queda vacía, se muestra la última.
+  const currentPage = Math.min(page, totalPages - 1);
 
   const handleToggleBatch = async () => {
     const nextActive = !batchIsActive;
@@ -229,6 +237,7 @@ export function BatchCard({ batch: initialBatch }: { batch: CodeBatchStats }) {
       )}
 
       {expanded && codes && (
+        <>
         <div className="mt-3 max-h-64 overflow-y-auto rounded border border-marca-noche/10">
           <table className="w-full text-xs">
             <thead className="sticky top-0 bg-marca-claro">
@@ -239,7 +248,7 @@ export function BatchCard({ batch: initialBatch }: { batch: CodeBatchStats }) {
               </tr>
             </thead>
             <tbody>
-              {codes.map((code) => {
+              {codes.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE).map((code) => {
                 const used = code.uses_count >= code.max_uses;
                 const partial = code.uses_count > 0 && !used;
                 const rowPending = rowPendingId === code.id;
@@ -300,6 +309,32 @@ export function BatchCard({ batch: initialBatch }: { batch: CodeBatchStats }) {
             </tbody>
           </table>
         </div>
+        {totalPages > 1 && (
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-marca-noche/70">
+            <span>
+              Página {currentPage + 1} de {totalPages} · {codes.length} códigos
+            </span>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setPage(Math.max(0, currentPage - 1))}
+                disabled={currentPage === 0}
+                className="rounded border border-marca-noche/20 px-3 py-1 font-semibold disabled:opacity-40"
+              >
+                Anterior
+              </button>
+              <button
+                type="button"
+                onClick={() => setPage(Math.min(totalPages - 1, currentPage + 1))}
+                disabled={currentPage >= totalPages - 1}
+                className="rounded border border-marca-noche/20 px-3 py-1 font-semibold disabled:opacity-40"
+              >
+                Siguiente
+              </button>
+            </div>
+          </div>
+        )}
+        </>
       )}
 
       {confirmingDeleteId && (
