@@ -5,6 +5,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 export type AdminStats = {
   totalUsers: number;
+  // Detalle de la tarjeta "Jugadores registrados" (todo con conteos, sin
+  // descargar filas):
+  newUsersLast7Days: number; // profiles.created_at en los últimos 7 días
+  bannedUsers: number; // baneadas hoy (incluidas en totalUsers: su perfil existe)
+  deletedAccounts: number; // filas de account_deletions (ya no están en totalUsers)
   totalCodes: number;
   redeemedCodes: number;
   cardsInCirculation: number;
@@ -19,6 +24,11 @@ export async function getAdminStats(): Promise<AdminStats> {
   await requireAdmin();
   const admin = createAdminClient();
 
+  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+  // Misma regla que is_banned() en la base: baneada mientras current_date (UTC)
+  // sea anterior a banned_until.
+  const todayUtc = new Date().toISOString().slice(0, 10);
+
   const [
     { count: totalUsers },
     { count: totalCodes },
@@ -26,6 +36,9 @@ export async function getAdminStats(): Promise<AdminStats> {
     { data: userCardRows },
     { count: savedDecks },
     { count: completedTrades },
+    { count: newUsersLast7Days },
+    { count: bannedUsers },
+    { count: deletedAccounts },
   ] = await Promise.all([
     admin.from("profiles").select("*", { count: "exact", head: true }),
     admin.from("codes").select("*", { count: "exact", head: true }),
@@ -36,6 +49,15 @@ export async function getAdminStats(): Promise<AdminStats> {
       .from("trades")
       .select("*", { count: "exact", head: true })
       .eq("status", "aceptado"),
+    admin
+      .from("profiles")
+      .select("*", { count: "exact", head: true })
+      .gte("created_at", sevenDaysAgo),
+    admin
+      .from("profiles")
+      .select("*", { count: "exact", head: true })
+      .gt("banned_until", todayUtc),
+    admin.from("account_deletions").select("*", { count: "exact", head: true }),
   ]);
 
   const cardsInCirculation = ((userCardRows as { quantity: number }[] | null) ?? []).reduce(
@@ -45,6 +67,9 @@ export async function getAdminStats(): Promise<AdminStats> {
 
   return {
     totalUsers: totalUsers ?? 0,
+    newUsersLast7Days: newUsersLast7Days ?? 0,
+    bannedUsers: bannedUsers ?? 0,
+    deletedAccounts: deletedAccounts ?? 0,
     totalCodes: totalCodes ?? 0,
     redeemedCodes: redeemedCodes ?? 0,
     cardsInCirculation,
