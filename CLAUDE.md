@@ -58,6 +58,35 @@ toca.
   toda función nueva y anon y authenticated lo heredan. Una función que recibe
   un id de usuario como parámetro nunca debe ser ejecutable por el navegador
   si no valida quién llama con `auth.uid()`.
+- Toda tabla nueva con una columna que apunte a un usuario (`auth.users` o
+  `public.profiles`) declara de forma explícita su ON DELETE: `CASCADE` para
+  datos propios del jugador y sus listas (como `user_cards`, `decks`,
+  `contacts` y `blocked_users`), o `SET NULL` para historial compartido con
+  otro jugador (como `trades` y `trade_items`: la columna acepta null y las
+  pantallas muestran "Cuenta eliminada"). Nunca `NO ACTION`, `RESTRICT`,
+  `SET DEFAULT` ni sin declarar: `delete_user_account` se detiene si encuentra
+  una columna así y ninguna cuenta se podría borrar. Para que el error salga al
+  correr la migración en Pruebas y no al borrar una cuenta real, la
+  autoverificación de cada migración incluye este bloque, tal cual:
+
+  ```sql
+  do $verificar_on_delete$
+  declare v_malas text;
+  begin
+    select string_agg(c.conrelid::regclass::text || '.' || a.attname, ', ')
+      into v_malas
+    from pg_constraint c
+    join pg_attribute a on a.attrelid = c.conrelid and a.attnum = any (c.conkey)
+    where c.contype = 'f'
+      and c.connamespace = 'public'::regnamespace
+      and c.confrelid in ('auth.users'::regclass, 'public.profiles'::regclass)
+      and c.confdeltype not in ('c', 'n');
+    if v_malas is not null then
+      raise exception 'Columnas que apuntan a usuarios sin ON DELETE CASCADE ni SET NULL: %. Decláralo en la migración (CASCADE si son datos del propio jugador, SET NULL si es historial compartido). Se deshace todo.', v_malas;
+    end if;
+  end
+  $verificar_on_delete$;
+  ```
 
 ## Identidad de marca
 Tipografía: Titillium Web (Google Fonts). Títulos y nombres de carta en peso 900
