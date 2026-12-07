@@ -1,27 +1,36 @@
 import Link from "next/link";
-import Image from "next/image";
 import { createClient } from "@/lib/supabase/server";
 import { fieldInputClass } from "@/components/admin/form-field";
-import { EmptyState } from "@/components/ui/empty-state";
 import { RARITIES, RARITY_LABELS } from "@/lib/supabase/types";
 import type { Card, CardSet } from "@/lib/supabase/types";
+import { CardsBrowser, type BrowserCard } from "./cards-browser";
+import { AutoFilterForm } from "./filter-form";
 
 type SortMode = "name" | "orden";
 
 export default async function AdminCardsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ set?: string; rarity?: string; q?: string; sort?: string; print?: string }>;
+  searchParams: Promise<{ set?: string; rarity?: string; q?: string; sort?: string; print?: string; sel?: string }>;
 }) {
-  const { set: setFilter, rarity: rarityFilter, q, sort, print: printFilter } = await searchParams;
+  const params = await searchParams;
+  // ?sel=1: "Ver solo las seleccionadas". Se ignoran los demás filtros y se
+  // carga todo el catálogo; el listado muestra solo las que están seleccionadas.
+  const onlySelected = params.sel === "1";
+  const { set: setFilter, rarity: rarityFilter, q, sort, print: printFilter } = onlySelected
+    ? { set: undefined, rarity: undefined, q: undefined, sort: params.sort, print: undefined }
+    : params;
   const onlyWithoutPrint = printFilter === "sin";
   const sortMode: SortMode = sort === "orden" ? "orden" : "name";
   const supabase = await createClient();
 
-  const { data: sets } = await supabase
-    .from("card_sets")
-    .select("id, name, slug, description, released_at, is_active")
-    .order("name");
+  const [{ data: sets }, { data: traits }] = await Promise.all([
+    supabase
+      .from("card_sets")
+      .select("id, name, slug, description, released_at, is_active")
+      .order("name"),
+    supabase.from("traits").select("id, name").order("sort_order"),
+  ]);
 
   let query = supabase
     .from("cards")
@@ -36,7 +45,6 @@ export default async function AdminCardsPage({
   const { data: cards } = await query;
 
   const typedSets = (sets as CardSet[] | null) ?? [];
-  const setsById = new Map(typedSets.map((s) => [s.id, s]));
 
   // Agrupadas por expansión (alfabético, mismo orden que el selector de
   // arriba), y adentro de cada una por nombre o por el número interno
@@ -73,7 +81,7 @@ export default async function AdminCardsPage({
         </Link>
       </div>
 
-      <form method="get" className="flex flex-wrap gap-3">
+      <AutoFilterForm className="flex flex-wrap gap-3">
         <input
           type="text"
           name="q"
@@ -115,41 +123,23 @@ export default async function AdminCardsPage({
         >
           Filtrar
         </button>
-      </form>
+      </AutoFilterForm>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {orderedCards.map((card) => (
-          <Link
-            key={card.id}
-            href={`/admin/cards/${card.id}`}
-            className="flex gap-3 rounded-lg border border-marca-noche/10 bg-white p-3 transition-colors hover:border-marca-violeta"
-          >
-            <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded bg-marca-noche/10">
-              {card.image_front_url && (
-                <Image
-                  src={card.image_front_url}
-                  alt=""
-                  fill
-                  sizes="64px"
-                  className="object-cover"
-                />
-              )}
-            </div>
-            <div className="flex flex-col justify-center">
-              <span className="font-semibold text-marca-noche">{card.name}</span>
-              <span className="text-xs text-marca-noche/60">
-                {setsById.get(card.set_id)?.name ?? "—"} · {RARITY_LABELS[card.rarity]}
-                {!card.is_active && " · inactiva"}
-              </span>
-            </div>
-          </Link>
-        ))}
-        {orderedCards.length === 0 && (
-          <div className="col-span-full">
-            <EmptyState icon="🃏" message="No hay cartas con esos filtros." compact />
-          </div>
+      <CardsBrowser
+        cards={orderedCards.map(
+          (c): BrowserCard => ({
+            id: c.id,
+            name: c.name,
+            set_id: c.set_id,
+            rarity: c.rarity,
+            image_front_url: c.image_front_url,
+            is_active: c.is_active,
+          }),
         )}
-      </div>
+        sets={typedSets.map((st) => ({ id: st.id, name: st.name }))}
+        traits={((traits as { id: string; name: string }[] | null) ?? []).map((t) => ({ id: t.id, name: t.name }))}
+        onlySelected={onlySelected}
+      />
     </div>
   );
 }

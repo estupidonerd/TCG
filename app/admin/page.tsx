@@ -57,8 +57,22 @@ export default async function AdminHomePage() {
   await requireAdminOrRedirect();
   const stats = await getAdminStats();
 
-  const STAT_ITEMS = [
-    { label: "Usuarios registrados", value: stats.totalUsers.toLocaleString("es-CO") },
+  const n = (value: number) => value.toLocaleString("es-CO");
+  // Detalle de "Jugadores registrados": los nuevos siempre; baneadas y
+  // eliminadas solo si hay, como números aparte para que no confundan el total
+  // (las baneadas están dentro del total; las eliminadas ya no).
+  const playerDetails = [
+    `${n(stats.newUsersLast7Days)} ${stats.newUsersLast7Days === 1 ? "nuevo" : "nuevos"} en los últimos 7 días`,
+    ...(stats.bannedUsers > 0
+      ? [stats.bannedUsers === 1 ? "1 baneada (incluida en el total)" : `${n(stats.bannedUsers)} baneadas (incluidas en el total)`]
+      : []),
+    ...(stats.deletedAccounts > 0
+      ? [stats.deletedAccounts === 1 ? "1 eliminada (ya no está en el total)" : `${n(stats.deletedAccounts)} eliminadas (ya no están en el total)`]
+      : []),
+  ];
+
+  const STAT_ITEMS: { label: string; value: string; details?: string[] }[] = [
+    { label: "Jugadores registrados", value: n(stats.totalUsers), details: playerDetails },
     {
       label: "Códigos canjeados / generados",
       value: `${stats.redeemedCodes.toLocaleString("es-CO")} / ${stats.totalCodes.toLocaleString("es-CO")}`,
@@ -75,6 +89,13 @@ export default async function AdminHomePage() {
           <div key={item.label} className="rounded-lg border border-marca-noche/10 bg-white p-4">
             <p className="text-2xl font-bold text-marca-noche">{item.value}</p>
             <p className="mt-1 text-xs text-marca-noche/60">{item.label}</p>
+            {item.details && item.details.length > 0 && (
+              <ul className="mt-2 flex flex-col gap-0.5 border-t border-marca-noche/10 pt-2 text-[11px] text-marca-noche/60">
+                {item.details.map((detail) => (
+                  <li key={detail}>{detail}</li>
+                ))}
+              </ul>
+            )}
           </div>
         ))}
       </div>
