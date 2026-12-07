@@ -17,8 +17,7 @@ export type AdminStats = {
   completedTrades: number;
 };
 
-// Todas las consultas son de conteo (o una suma simple sobre lo que ya
-// devuelve el conteo): ninguna tabla nueva, solo lectura agregada vía
+// Todas las consultas son de conteo (o una suma calculada en la base): ninguna tabla nueva, solo lectura agregada vía
 // service_role para no depender de qué políticas de RLS ve cada admin.
 export async function getAdminStats(): Promise<AdminStats> {
   await requireAdmin();
@@ -33,7 +32,7 @@ export async function getAdminStats(): Promise<AdminStats> {
     { count: totalUsers },
     { count: totalCodes },
     { count: redeemedCodes },
-    { data: userCardRows },
+    { data: cardsInCirculationRaw, error: circulationError },
     { count: savedDecks },
     { count: completedTrades },
     { count: newUsersLast7Days },
@@ -43,7 +42,8 @@ export async function getAdminStats(): Promise<AdminStats> {
     admin.from("profiles").select("*", { count: "exact", head: true }),
     admin.from("codes").select("*", { count: "exact", head: true }),
     admin.from("codes").select("*", { count: "exact", head: true }).gt("uses_count", 0),
-    admin.from("user_cards").select("quantity"),
+    // Suma en la base (no descarga filas: Supabase entrega como máximo 1000).
+    admin.rpc("admin_cards_in_circulation"),
     admin.from("decks").select("*", { count: "exact", head: true }),
     admin
       .from("trades")
@@ -60,10 +60,10 @@ export async function getAdminStats(): Promise<AdminStats> {
     admin.from("account_deletions").select("*", { count: "exact", head: true }),
   ]);
 
-  const cardsInCirculation = ((userCardRows as { quantity: number }[] | null) ?? []).reduce(
-    (sum, row) => sum + row.quantity,
-    0,
-  );
+  if (circulationError) {
+    console.error("[admin] admin_cards_in_circulation:", circulationError.message);
+  }
+  const cardsInCirculation = Number(cardsInCirculationRaw ?? 0);
 
   return {
     totalUsers: totalUsers ?? 0,
