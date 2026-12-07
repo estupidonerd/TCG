@@ -57,6 +57,7 @@ export function RedeemForm({
         genresById={genresById}
         traitsById={traitsById}
         packImageUrl={result.pack_image_url}
+        skin={result.skin}
         tradeDefault={result.trade_default}
         onReset={() => {
           setResult(null);

@@ -147,7 +147,7 @@ export function PrintStudio({
                   type="button"
                   onClick={() => toggle(card.id)}
                   aria-pressed={isSelected}
-                  className={`relative aspect-[5/7] overflow-hidden rounded-lg border-2 transition-colors ${
+                  className={`card-relief relative aspect-[5/7] overflow-hidden rounded-lg border-2 transition-colors ${
                     isSelected ? "border-marca-violeta" : "border-marca-noche/10"
                   }`}
                 >
