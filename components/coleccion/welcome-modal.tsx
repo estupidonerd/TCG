@@ -10,7 +10,7 @@ const STEPS = [
   {
     emoji: "🎁",
     title: "Canjea tu código",
-    text: "Te llega un código por mail. Canjéalo en Canjear para abrir tu primer sobre.",
+    text: "Te llega un código por mail. Canjéalo en la pestaña Canjear de tu colección para abrir tu primer sobre.",
   },
   {
     emoji: "🗂️",

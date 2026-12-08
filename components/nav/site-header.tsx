@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useUser } from "@/components/providers/user-provider";
 import { SiteNav } from "./site-nav";
+import { SectionSubNav } from "./section-sub-nav";
 import { UserMenu } from "@/components/auth/user-menu";
 
 // Antes SiteNav y UserMenu eran dos <div> "fixed" flotando sobre el
@@ -23,9 +24,13 @@ export function SiteHeader() {
   if (loading || !user || pathname.startsWith("/admin") || pathname === "/baneado") return null;
 
   return (
-    <header className="sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-marca-noche/5 bg-marca-claro px-4 py-3 [padding-left:max(1rem,env(safe-area-inset-left))] [padding-right:max(1rem,env(safe-area-inset-right))] [padding-top:max(0.75rem,env(safe-area-inset-top))] print:hidden sm:px-6">
-      <SiteNav />
-      <UserMenu />
+    <header className="sticky top-0 z-40 flex flex-col gap-2 border-b border-marca-noche/5 bg-marca-claro px-4 py-3 [padding-left:max(1rem,env(safe-area-inset-left))] [padding-right:max(1rem,env(safe-area-inset-right))] [padding-top:max(0.75rem,env(safe-area-inset-top))] print:hidden sm:px-6">
+      <div className="flex items-center justify-between gap-3">
+        <SiteNav />
+        <UserMenu />
+      </div>
+      {/* Segundo renglón: subpestañas de la sección (solo en sus listas). */}
+      <SectionSubNav />
     </header>
   );
 }

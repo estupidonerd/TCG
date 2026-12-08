@@ -10,12 +10,14 @@ export default async function NuevoMazoPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { count } = await supabase
-    .from("decks")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", user!.id);
+  const [{ count }, { data: settings }] = await Promise.all([
+    supabase.from("decks").select("id", { count: "exact", head: true }).eq("user_id", user!.id),
+    supabase.from("game_settings").select("max_decks_per_user").eq("id", true).single(),
+  ]);
 
-  if ((count ?? 0) >= 3) {
+  // Mismo límite que aplica save_deck en el servidor: en el límite (o por
+  // encima) se vuelve a la lista, que muestra "Llegaste al máximo de mazos".
+  if ((count ?? 0) >= ((settings?.max_decks_per_user as number | undefined) ?? 1)) {
     redirect("/mazos");
   }
 
