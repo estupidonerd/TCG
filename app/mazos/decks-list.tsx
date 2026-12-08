@@ -23,6 +23,14 @@ export function DecksList({
 }) {
   const router = useRouter();
   const [localDecks, setLocalDecks] = useState(decks);
+  // Cuando el servidor manda una lista nueva (router.refresh() después de
+  // duplicar), la copia local se actualiza. Antes se quedaba con la lista del
+  // primer render y la copia duplicada no aparecía hasta recargar la página.
+  const [prevDecks, setPrevDecks] = useState(decks);
+  if (decks !== prevDecks) {
+    setPrevDecks(decks);
+    setLocalDecks(decks);
+  }
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
   const [deletingDeck, setDeletingDeck] = useState<Deck | null>(null);
   const [error, setError] = useState<string | null>(null);
