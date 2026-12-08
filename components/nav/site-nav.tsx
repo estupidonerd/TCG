@@ -52,8 +52,8 @@ export function SiteNav() {
             data-nav-href={link.href}
             className={`inline-flex items-center ${
               active
-                ? "text-marca-violeta underline underline-offset-2"
-                : "text-marca-noche/70 hover:text-marca-violeta"
+                ? "text-accent underline underline-offset-2"
+                : "text-fg/70 hover:text-accent"
             }`}
           >
             {link.label}

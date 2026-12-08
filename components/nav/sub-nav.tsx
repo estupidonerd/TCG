@@ -127,7 +127,7 @@ export function SubNav({
       {connector && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute border-b border-l border-marca-noche/25"
+          className="pointer-events-none absolute border-b border-l border-fg/25"
           style={{
             left: connector.x - 0.5,
             top: `calc(50% - ${CONNECTOR_HEIGHT}px)`,
@@ -150,8 +150,8 @@ export function SubNav({
               aria-current={active ? "page" : undefined}
               className={`inline-flex min-h-7 shrink-0 touch-manipulation items-center ${
                 active
-                  ? "text-marca-rojo underline decoration-marca-rojo decoration-2 underline-offset-4"
-                  : "text-marca-noche/60 hover:text-marca-noche"
+                  ? "text-primary underline decoration-primary decoration-2 underline-offset-4"
+                  : "text-muted hover:text-fg"
               }`}
             >
               {item.label}

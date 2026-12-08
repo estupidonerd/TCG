@@ -46,7 +46,7 @@ export function TradeBadge() {
 
   return (
     <span
-      className="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-marca-rojo px-1.5 text-[10px] font-bold text-white"
+      className="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[10px] font-bold text-on-primary"
       aria-label={`${count} ${count === 1 ? "oferta pendiente" : "ofertas pendientes"}`}
     >
       {count}

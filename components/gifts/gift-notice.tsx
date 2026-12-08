@@ -51,19 +51,19 @@ export function GiftNotice() {
   return (
     <div
       role="status"
-      className="flex items-center justify-center gap-3 bg-marca-violeta/10 px-4 py-2 text-sm text-marca-noche print:hidden"
+      className="flex items-center justify-center gap-3 bg-accent/10 px-4 py-2 text-sm text-fg print:hidden"
     >
       <span>
         Tienes {pendingCount} {pendingCount === 1 ? "regalo sin abrir" : "regalos sin abrir"}.
       </span>
-      <Link href="/regalos" onClick={hide} className="font-semibold text-marca-violeta underline">
+      <Link href="/regalos" onClick={hide} className="font-semibold text-accent underline">
         Ver regalos
       </Link>
       <button
         type="button"
         onClick={hide}
         aria-label="Cerrar aviso"
-        className="touch-manipulation px-2 text-marca-noche/60 hover:text-marca-noche"
+        className="touch-manipulation px-2 text-muted hover:text-fg"
       >
         ✕
       </button>
