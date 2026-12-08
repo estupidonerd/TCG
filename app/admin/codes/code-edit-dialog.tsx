@@ -14,7 +14,7 @@ export function CodeEditDialog({
   onSaved,
 }: {
   code: CodeDetail;
-  packTypes: { id: string; name: string }[];
+  packTypes: { id: string; name: string; archived?: boolean }[];
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -201,11 +201,15 @@ export function CodeEditDialog({
                 disabled={used}
                 className={`${fieldInputClass} disabled:opacity-50`}
               >
-                {packTypes.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
+                {/* Los archivados no se ofrecen, salvo el sobre actual del código. */}
+                {packTypes
+                  .filter((p) => !p.archived || p.id === code.pack_type_id)
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                      {p.archived ? " (archivado)" : ""}
+                    </option>
+                  ))}
               </select>
             </label>
             <label className="flex flex-col gap-1 text-sm font-semibold text-marca-noche">

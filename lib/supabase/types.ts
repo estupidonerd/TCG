@@ -178,6 +178,9 @@ export type PackType = {
   guaranteed_rarity: Rarity | null;
   image_url: string | null;
   skin: PackSkin;
+  // Null = activo. Con fecha = archivado (oculto de la lista y de los
+  // selectores; sus códigos y regalos existentes siguen funcionando).
+  archived_at?: string | null;
 };
 
 export type RedeemedCard = {

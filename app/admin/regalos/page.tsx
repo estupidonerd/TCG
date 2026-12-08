@@ -7,7 +7,8 @@ export default async function AdminRegalosPage() {
   const supabase = await createClient();
   const [{ data: cards }, { data: packs }, batches] = await Promise.all([
     supabase.from("cards").select("id, name, rarity, is_active, variant_of").order("name"),
-    supabase.from("pack_types").select("id, name").order("name"),
+    // Solo sobres no archivados (create_gift_batch también los rechaza).
+    supabase.from("pack_types").select("id, name").is("archived_at", null).order("name"),
     // Si la migración de regalos todavía no está en este proyecto, la pantalla
     // avisa en vez de romperse.
     listGiftBatches().then(

@@ -53,10 +53,13 @@ export async function generateCodeBatch(
 
   const { data: packType, error: packError } = await admin
     .from("pack_types")
-    .select("id, name")
+    .select("id, name, archived_at")
     .eq("id", packTypeId)
     .single();
   if (packError || !packType) throw new Error("El tipo de sobre elegido no existe.");
+  if (packType.archived_at) {
+    throw new Error("Ese tipo de sobre está archivado. Desarchívalo en Sobres o elige otro.");
+  }
 
   const batchLabel =
     batchLabelInput || `${packType.name} ${new Date().toISOString().slice(0, 10)}`;

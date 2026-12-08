@@ -29,7 +29,7 @@ export function BatchCard({
   onChanged,
 }: {
   batch: CodeBatchStats;
-  packTypes: { id: string; name: string }[];
+  packTypes: { id: string; name: string; archived?: boolean }[];
   // Selección compartida por toda la página (ids de códigos).
   selected: Set<string>;
   onToggle: (id: string, on: boolean) => void;
