@@ -121,3 +121,113 @@ export async function updatePackType(id: string, formData: FormData) {
   revalidatePath("/admin/packs");
   redirect("/admin/packs");
 }
+
+// ---------------------------------------------------------------------------
+// Eliminar o archivar un tipo de sobre sin perder historial.
+// ---------------------------------------------------------------------------
+export type PackUsage = {
+  codes: number;
+  redemptions: number;
+  giftBatches: number;
+  activeUnusedCodes: number;
+  archivedAt: string | null;
+};
+
+// Cuántos códigos, canjes y regalos tiene, y cuántos códigos activos sin
+// canjear (para avisar antes de archivar). Lo calcula la base.
+export async function getPackUsage(id: string): Promise<PackUsage> {
+  await requireAdmin();
+  const admin = createAdminClient();
+  const { data, error } = await admin.rpc("admin_pack_type_usage", { p_pack_type_id: id });
+  if (error) throw new Error(error.message);
+  const u = data as { codes: number; redemptions: number; gift_batches: number; active_unused_codes: number; archived_at: string | null };
+  return {
+    codes: Number(u.codes),
+    redemptions: Number(u.redemptions),
+    giftBatches: Number(u.gift_batches),
+    activeUnusedCodes: Number(u.active_unused_codes),
+    archivedAt: u.archived_at,
+  };
+}
+
+export type DeletePackResult =
+  | { deleted: true }
+  | { deleted: false; usage: PackUsage }
+  | { error: string };
+
+// Se elimina de verdad SOLO si no tiene ningún código, canje ni regalo (lo
+// decide la base con la fila bloqueada). Si se eliminó, borra su carpeta de
+// imágenes en Storage (pack-types/<id>/), salvo que otro tipo de sobre o los
+// ajustes usen esa misma imagen. Si está usado, no borra nada y devuelve los
+// números para ofrecer archivarlo.
+export async function deletePackType(id: string): Promise<DeletePackResult> {
+  await requireAdmin();
+  const admin = createAdminClient();
+  const { data, error } = await admin.rpc("admin_delete_pack_type", { p_pack_type_id: id });
+  if (error) return { error: error.message };
+
+  const r = data as {
+    deleted: boolean;
+    image_url?: string | null;
+    codes?: number;
+    redemptions?: number;
+    gift_batches?: number;
+    active_unused_codes?: number;
+  };
+  if (!r.deleted) {
+    return {
+      deleted: false,
+      usage: {
+        codes: Number(r.codes ?? 0),
+        redemptions: Number(r.redemptions ?? 0),
+        giftBatches: Number(r.gift_batches ?? 0),
+        activeUnusedCodes: Number(r.active_unused_codes ?? 0),
+        archivedAt: null,
+      },
+    };
+  }
+
+  await removePackImages(admin, id, r.image_url ?? null);
+  revalidatePath("/admin/packs");
+  return { deleted: true };
+}
+
+async function removePackImages(
+  admin: ReturnType<typeof createAdminClient>,
+  packId: string,
+  imageUrl: string | null,
+) {
+  // Si otro tipo de sobre o los ajustes apuntan a la misma imagen, no se toca.
+  if (imageUrl) {
+    const [{ count: otherPacks }, { data: settings }] = await Promise.all([
+      admin.from("pack_types").select("id", { count: "exact", head: true }).eq("image_url", imageUrl),
+      admin.from("game_settings").select("pack_image_url").eq("id", true).maybeSingle(),
+    ]);
+    if ((otherPacks ?? 0) > 0 || settings?.pack_image_url === imageUrl) return;
+  }
+  // Toda la carpeta del sobre: al reemplazar la imagen por otro formato, la
+  // vieja quedaba suelta ahí.
+  const folder = `pack-types/${packId}`;
+  const { data: files, error } = await admin.storage.from("card-images").list(folder, { limit: 100 });
+  if (error || !files || files.length === 0) return;
+  const { error: removeError } = await admin.storage
+    .from("card-images")
+    .remove(files.map((f) => `${folder}/${f.name}`));
+  if (removeError) console.error("[sobres] No se pudo borrar la imagen:", removeError.message);
+}
+
+// Archivar: lo oculta de la lista y de los selectores, pero conserva todo (sus
+// códigos se siguen canjeando y sus regalos pendientes se siguen abriendo).
+export async function setPackArchived(id: string, archived: boolean): Promise<{ error?: string }> {
+  await requireAdmin();
+  const admin = createAdminClient();
+  const { error } = await admin
+    .from("pack_types")
+    .update({ archived_at: archived ? new Date().toISOString() : null })
+    .eq("id", id);
+  if (error) return { error: error.message };
+  revalidatePath("/admin/packs");
+  revalidatePath("/admin/codes");
+  revalidatePath("/admin/regalos");
+  return {};
+}

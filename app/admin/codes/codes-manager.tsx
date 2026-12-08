@@ -14,7 +14,7 @@ export function CodesManager({
   packTypes,
 }: {
   batches: CodeBatchStats[];
-  packTypes: { id: string; name: string }[];
+  packTypes: { id: string; name: string; archived?: boolean }[];
 }) {
   const router = useRouter();
   const [selected, setSelected] = useState<Set<string>>(() => new Set());

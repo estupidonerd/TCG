@@ -17,7 +17,7 @@ export default async function AdminCodesPage() {
   const [{ data: packTypes }, batches] = await Promise.all([
     supabase
       .from("pack_types")
-      .select("id, name, cards_count, rarity_weights, allowed_set_ids, guaranteed_rarity")
+      .select("id, name, cards_count, rarity_weights, allowed_set_ids, guaranteed_rarity, archived_at")
       .order("name"),
     getCodeBatchStats(),
   ]);
@@ -27,10 +27,14 @@ export default async function AdminCodesPage() {
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl">Códigos</h1>
       <CreateCodesToggle>
-        <CodesForm packTypes={typedPacks} />
+        {/* Solo sobres no archivados para crear códigos. */}
+        <CodesForm packTypes={typedPacks.filter((p) => !p.archived_at)} />
       </CreateCodesToggle>
       <h2 className="text-lg">Lotes</h2>
-      <CodesManager batches={batches} packTypes={typedPacks.map((p) => ({ id: p.id, name: p.name }))} />
+      <CodesManager
+        batches={batches}
+        packTypes={typedPacks.map((p) => ({ id: p.id, name: p.name, archived: Boolean(p.archived_at) }))}
+      />
     </div>
   );
 }
