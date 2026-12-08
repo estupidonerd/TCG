@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { DecksList } from "./decks-list";
+import { CollectionTabs } from "@/components/coleccion/collection-tabs";
 import type { Deck, DeckCard } from "@/lib/supabase/types";
 
 export default async function MazosPage() {
@@ -8,7 +9,7 @@ export default async function MazosPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const [{ data: decks }, { data: deckCards }] = await Promise.all([
+  const [{ data: decks }, { data: deckCards }, { data: settings }] = await Promise.all([
     supabase
       .from("decks")
       .select("id, user_id, name, is_complete, created_at, updated_at")
@@ -18,6 +19,9 @@ export default async function MazosPage() {
     // join contra decks.user_id), así que no hace falta filtrar por
     // deck_id acá.
     supabase.from("deck_cards").select("deck_id, card_id, quantity"),
+    // Límite de mazos para crear (lo aplica save_deck en el servidor; acá
+    // solo sirve para deshabilitar el botón).
+    supabase.from("game_settings").select("max_decks_per_user").eq("id", true).single(),
   ]);
 
   const typedDecks = (decks as Deck[] | null) ?? [];
@@ -37,10 +41,12 @@ export default async function MazosPage() {
 
   return (
     <main className="min-h-svh px-4 py-8 sm:px-6">
+      <CollectionTabs className="mb-6" />
       <DecksList
         decks={typedDecks}
         countByDeck={Object.fromEntries(countByDeck)}
         cardsByDeck={Object.fromEntries(cardsByDeck)}
+        maxDecks={(settings?.max_decks_per_user as number | undefined) ?? 1}
       />
     </main>
   );

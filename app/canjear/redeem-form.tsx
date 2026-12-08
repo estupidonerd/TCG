@@ -71,7 +71,7 @@ export function RedeemForm({
   const isComplete = code.replace(/-/g, "").length === 12;
 
   return (
-    <div className="flex min-h-svh flex-col items-center justify-center gap-8 px-6 py-12">
+    <div className="flex min-h-[70svh] flex-col items-center justify-center gap-8 px-6 py-12">
       <h1 className="text-3xl sm:text-4xl">Canjear código</h1>
 
       <form

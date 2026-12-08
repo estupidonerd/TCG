@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { RARITIES, RARITY_LABELS } from "@/lib/supabase/types";
 import type {
   CardSet,
@@ -110,6 +111,21 @@ export function CollectionGrid({
         <p className="text-lg font-semibold text-marca-noche">
           {totalObtained} / {cards.length} cartas conseguidas
         </p>
+        {totalObtained === 0 && (
+          // Jugador nuevo, sin ninguna carta: el primer paso es canjear el
+          // código que le llegó por correo (pestaña Canjear).
+          <div className="flex flex-col items-start gap-3 rounded-xl border border-marca-rojo/30 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-marca-noche/70">
+              Todavía no tienes cartas. Canjea el código que te llegó por correo para abrir tu primer sobre.
+            </p>
+            <Link
+              href="/canjear"
+              className="w-full shrink-0 touch-manipulation rounded-xl bg-marca-rojo px-6 py-3 text-center text-base font-bold text-marca-claro transition-opacity hover:opacity-90 sm:w-auto"
+            >
+              Canjear código
+            </Link>
+          </div>
+        )}
         {setsInUse.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {setsInUse.map((set) => {

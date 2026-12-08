@@ -5,15 +5,30 @@ import { usePathname } from "next/navigation";
 import { useUser } from "@/components/providers/user-provider";
 import { TradeBadge } from "./trade-badge";
 
+// Duelos todavía es "próximamente": la página /duelos sigue existiendo, solo
+// no aparece en el menú. Para volver a mostrarlo, cambia esto a true.
+const SHOW_DUELS = false;
+
+// Mazos y Canjear ya no están en el menú: viven como pestañas dentro de
+// Colección (ver components/coleccion/collection-tabs.tsx), con sus mismas
+// rutas de siempre.
 const LINKS = [
-  { href: "/canjear", label: "Canjear" },
   { href: "/coleccion", label: "Colección" },
-  { href: "/mazos", label: "Mazos" },
-  { href: "/duelos", label: "Duelos" },
+  ...(SHOW_DUELS ? [{ href: "/duelos", label: "Duelos" }] : []),
   { href: "/intercambios", label: "Intercambios" },
   { href: "/contactos", label: "Amigos" },
   { href: "/imprimir", label: "Imprimir" },
 ];
+
+// "Colección" queda marcado en sus tres pestañas (/coleccion, /mazos,
+// /canjear), en el detalle de carta (/coleccion/[slug]) y al crear o editar
+// un mazo (/mazos/...).
+const COLLECTION_SECTION = ["/coleccion", "/mazos", "/canjear"];
+
+function isActive(href: string, pathname: string) {
+  const prefixes = href === "/coleccion" ? COLLECTION_SECTION : [href];
+  return prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
 
 // Nav mínima para las rutas que requieren sesión. Sin esto no había forma
 // de llegar a /canjear (y al resto) más que escribiendo la URL a mano.
@@ -29,7 +44,7 @@ export function SiteNav() {
   return (
     <nav className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold">
       {LINKS.map((link) => {
-        const active = pathname === link.href;
+        const active = isActive(link.href, pathname);
         return (
           <Link
             key={link.href}

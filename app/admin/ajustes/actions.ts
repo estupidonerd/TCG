@@ -303,3 +303,20 @@ export async function updateCardTemplate(formData: FormData) {
   revalidatePath("/imprimir");
   revalidatePath("/", "layout");
 }
+
+// Límite de mazos que un jugador puede crear (game_settings.max_decks_per_user).
+// save_deck lo aplica en el servidor; quien ya tenga más mazos los conserva.
+// Devuelve el error en vez de lanzarlo para que el mensaje llegue tal cual
+// a la pantalla también en producción.
+export async function updateMaxDecks(value: number): Promise<{ error: string } | { ok: true }> {
+  await requireAdmin();
+  if (!Number.isInteger(value) || value < 1 || value > 1000) {
+    return { error: "El máximo de mazos tiene que ser un número entero entre 1 y 1000." };
+  }
+  const admin = createAdminClient();
+  const { error } = await admin.from("game_settings").update({ max_decks_per_user: value }).eq("id", true);
+  if (error) return { error: "No se pudo guardar el máximo de mazos. Intenta de nuevo." };
+  revalidatePath("/admin/ajustes");
+  revalidatePath("/mazos");
+  return { ok: true };
+}

@@ -8,17 +8,18 @@ import { DeleteDeckDialog } from "@/components/mazos/delete-deck-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { Deck, DeckCard } from "@/lib/supabase/types";
 
-const MAX_DECKS = 3;
 const DECK_SIZE = 40;
 
 export function DecksList({
   decks,
   countByDeck,
   cardsByDeck,
+  maxDecks,
 }: {
   decks: Deck[];
   countByDeck: Record<string, number>;
   cardsByDeck: Record<string, DeckCard[]>;
+  maxDecks: number;
 }) {
   const router = useRouter();
   const [localDecks, setLocalDecks] = useState(decks);
@@ -26,7 +27,9 @@ export function DecksList({
   const [deletingDeck, setDeletingDeck] = useState<Deck | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const atLimit = localDecks.length >= MAX_DECKS;
+  // En el límite o por encima (quien ya tenía más mazos los conserva): no se
+  // puede crear ni duplicar. save_deck lo rechaza igual en el servidor.
+  const atLimit = localDecks.length >= maxDecks;
 
   const handleDuplicate = async (deck: Deck) => {
     setDuplicatingId(deck.id);
@@ -71,12 +74,14 @@ export function DecksList({
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-3xl sm:text-4xl">Mazos</h1>
         {atLimit ? (
-          <span
+          <button
+            type="button"
+            disabled
+            aria-describedby="limite-mazos"
             className="cursor-not-allowed rounded-xl border border-marca-noche/15 px-4 py-2.5 text-sm font-semibold text-marca-noche/40"
-            title="Ya tienes 3 mazos. Borra alguno para crear uno nuevo."
           >
-            Crear mazo (máximo 3)
-          </span>
+            Crear mazo
+          </button>
         ) : (
           <Link
             href="/mazos/nuevo"
@@ -86,6 +91,12 @@ export function DecksList({
           </Link>
         )}
       </div>
+
+      {atLimit && (
+        <p id="limite-mazos" className="-mt-3 text-right text-sm font-semibold text-marca-noche/60">
+          Llegaste al máximo de mazos
+        </p>
+      )}
 
       {error && (
         <p className="rounded border border-marca-rojo/40 bg-marca-rojo/10 px-3 py-2 text-sm text-marca-rojo">
@@ -136,7 +147,7 @@ export function DecksList({
                     type="button"
                     onClick={() => handleDuplicate(deck)}
                     disabled={duplicatingId === deck.id || atLimit}
-                    title={atLimit ? "Ya tienes 3 mazos. Borra alguno para duplicar." : undefined}
+                    aria-describedby={atLimit ? "limite-mazos" : undefined}
                     className="touch-manipulation rounded-full border border-marca-noche/20 px-3 py-2 text-xs font-semibold text-marca-noche disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     {duplicatingId === deck.id ? "Duplicando…" : "Duplicar"}

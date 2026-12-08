@@ -6,6 +6,7 @@ import { GenresForm } from "./genres-form";
 import { TraitsForm } from "./traits-form";
 import { CardTemplateForm, type TemplateSampleCard } from "./card-template-form";
 import { TestClockSection } from "./test-clock-section";
+import { DeckLimitForm } from "./deck-limit-form";
 import { isTestEnv } from "@/lib/config/app-env";
 import type { CardTemplate, GameSettings, Genre, Trait } from "@/lib/supabase/types";
 
@@ -61,7 +62,7 @@ export default async function AdminAjustesPage() {
       supabase
         .from("game_settings")
         .select(
-          "id, card_back_screen_url, card_back_print_url, postal_back_print_url, pack_image_url, card_template, card_name_font_url",
+          "id, card_back_screen_url, card_back_print_url, postal_back_print_url, pack_image_url, card_template, card_name_font_url, max_decks_per_user",
         )
         .eq("id", true)
         .single(),
@@ -137,6 +138,8 @@ export default async function AdminAjustesPage() {
           initialPackImageUrl={typedSettings?.pack_image_url ?? null}
         />
       </div>
+
+      <DeckLimitForm initialMax={typedSettings?.max_decks_per_user ?? 1} />
 
       <GenresForm genres={typedGenres} />
       <TraitsForm traits={typedTraits} />

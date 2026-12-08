@@ -102,6 +102,7 @@ export type GameSettings = {
   pack_image_url: string | null;
   card_template: CardTemplate | null;
   card_name_font_url: string | null;
+  max_decks_per_user?: number;
 };
 
 export type Card = {
