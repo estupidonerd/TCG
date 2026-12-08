@@ -4,9 +4,9 @@ import { useEffect, useRef, useTransition, type ChangeEvent, type FormEvent, typ
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 // Formulario de filtros del listado: al cambiar cualquier lista desplegable se
-// aplica solo (además del botón «Filtrar»). El buscador de texto no se aplica
-// al escribir (pediría la lista con cada letra): se aplica con Enter o con
-// «Filtrar».
+// aplica solo. El buscador de texto no se aplica al escribir (pediría la lista
+// con cada letra): se aplica con Enter (en celular, la tecla «Buscar»). No hay
+// botón «Filtrar»: con un solo campo de texto, Enter envía el formulario.
 //
 // Los filtros siguen en la URL (?set=…&rarity=…) y el filtrado sigue en el
 // servidor, pero se navega con el router de Next en vez de enviar el
