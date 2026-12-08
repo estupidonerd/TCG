@@ -1,7 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { CollectionGrid } from "./collection-grid";
 import { WelcomeModal } from "@/components/coleccion/welcome-modal";
-import { CollectionTabs } from "@/components/coleccion/collection-tabs";
 import { sortCardsBySet } from "@/lib/utils/sort-cards-by-set";
 import type {
   Card,
@@ -87,7 +86,6 @@ export default async function ColeccionPage() {
   return (
     <main className="min-h-svh px-4 py-8 sm:px-6">
       <WelcomeModal show={!profile?.has_seen_welcome} />
-      <CollectionTabs className="mb-6" />
       <CollectionGrid
         cards={collectionCards}
         sets={typedSets}

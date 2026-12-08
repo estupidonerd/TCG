@@ -1,6 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
 import { RedeemForm } from "./redeem-form";
-import { CollectionTabs } from "@/components/coleccion/collection-tabs";
 import type { GameSettings, Genre, Trait } from "@/lib/supabase/types";
 
 export default async function CanjearPage() {
@@ -29,10 +28,8 @@ export default async function CanjearPage() {
   // momento inmersivo (fondo #000021 de marca) que necesita ocupar toda la
   // pantalla sin el padding/centrado que sí quiere el formulario de antes
   // -- cada uno de los dos estados de RedeemForm controla su propio fondo.
-  // Las pestañas de Colección se esconden solas mientras se abre el sobre.
   return (
     <main className="min-h-svh">
-      <CollectionTabs className="px-4 pt-8 sm:px-6" />
       <RedeemForm
         cardBackUrl={typedSettings?.card_back_screen_url ?? null}
         cardTemplate={typedSettings?.card_template ?? null}

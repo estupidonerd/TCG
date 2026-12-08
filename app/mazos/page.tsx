@@ -1,6 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
 import { DecksList } from "./decks-list";
-import { CollectionTabs } from "@/components/coleccion/collection-tabs";
 import type { Deck, DeckCard } from "@/lib/supabase/types";
 
 export default async function MazosPage() {
@@ -41,7 +40,6 @@ export default async function MazosPage() {
 
   return (
     <main className="min-h-svh px-4 py-8 sm:px-6">
-      <CollectionTabs className="mb-6" />
       <DecksList
         decks={typedDecks}
         countByDeck={Object.fromEntries(countByDeck)}

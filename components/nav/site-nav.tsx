@@ -9,9 +9,9 @@ import { TradeBadge } from "./trade-badge";
 // no aparece en el menú. Para volver a mostrarlo, cambia esto a true.
 const SHOW_DUELS = false;
 
-// Mazos y Canjear ya no están en el menú: viven como pestañas dentro de
-// Colección (ver components/coleccion/collection-tabs.tsx), con sus mismas
-// rutas de siempre.
+// Mazos y Canjear ya no están en el menú: son subpestañas de Colección en el
+// segundo renglón (components/nav/section-sub-nav.tsx), con sus mismas rutas
+// de siempre.
 const LINKS = [
   { href: "/coleccion", label: "Colección" },
   ...(SHOW_DUELS ? [{ href: "/duelos", label: "Duelos" }] : []),
