@@ -121,8 +121,8 @@ export function UsersExplorer({
             Buscar
           </button>
           {query && (
-            <Link href="/admin/usuarios" className={`${pagerClass} flex items-center`}>
-              Limpiar
+            <Link href="/admin/usuarios" className={`${pagerClass} flex items-center whitespace-nowrap`}>
+              Limpiar filtros
             </Link>
           )}
         </div>

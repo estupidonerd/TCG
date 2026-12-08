@@ -82,42 +82,46 @@ export default async function AdminCardsPage({
       </div>
 
       <AutoFilterForm className="flex flex-wrap gap-3">
+        {/* Primer renglón: las listas. Debajo, el buscador (al lado queda
+            «Limpiar filtros» cuando hay algún filtro). */}
+        <div className="flex w-full flex-wrap gap-3">
+          <select name="set" defaultValue={setFilter ?? ""} className={`${fieldInputClass} w-full sm:w-auto`}>
+            <option value="">Todas las expansiones</option>
+            {typedSets.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+          <select
+            name="rarity"
+            defaultValue={rarityFilter ?? ""}
+            className={`${fieldInputClass} w-full sm:w-auto`}
+          >
+            <option value="">Todas las rarezas</option>
+            {RARITIES.map((r) => (
+              <option key={r} value={r}>
+                {RARITY_LABELS[r]}
+              </option>
+            ))}
+          </select>
+          <select name="print" defaultValue={onlyWithoutPrint ? "sin" : ""} className={`${fieldInputClass} w-full sm:w-auto`}>
+            <option value="">Con o sin archivo de impresión</option>
+            <option value="sin">Sin archivo de impresión</option>
+          </select>
+          <select name="sort" defaultValue={sortMode} className={`${fieldInputClass} w-full sm:w-auto`}>
+            <option value="name">Ordenar por nombre</option>
+            <option value="orden">Ordenar por número interno</option>
+          </select>
+        </div>
         <input
           type="text"
           name="q"
           defaultValue={q ?? ""}
           placeholder="Buscar carta por nombre…"
           enterKeyHint="search"
-          className={`${fieldInputClass} w-full sm:w-56`}
+          className={`${fieldInputClass} w-full sm:w-80`}
         />
-        <select name="set" defaultValue={setFilter ?? ""} className={`${fieldInputClass} w-full sm:w-auto`}>
-          <option value="">Todas las expansiones</option>
-          {typedSets.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </select>
-        <select
-          name="rarity"
-          defaultValue={rarityFilter ?? ""}
-          className={`${fieldInputClass} w-full sm:w-auto`}
-        >
-          <option value="">Todas las rarezas</option>
-          {RARITIES.map((r) => (
-            <option key={r} value={r}>
-              {RARITY_LABELS[r]}
-            </option>
-          ))}
-        </select>
-        <select name="print" defaultValue={onlyWithoutPrint ? "sin" : ""} className={`${fieldInputClass} w-full sm:w-auto`}>
-          <option value="">Con o sin archivo de impresión</option>
-          <option value="sin">Sin archivo de impresión</option>
-        </select>
-        <select name="sort" defaultValue={sortMode} className={`${fieldInputClass} w-full sm:w-auto`}>
-          <option value="name">Ordenar por nombre</option>
-          <option value="orden">Ordenar por número interno</option>
-        </select>
       </AutoFilterForm>
 
       <CardsBrowser

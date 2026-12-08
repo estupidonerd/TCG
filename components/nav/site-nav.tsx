@@ -49,6 +49,7 @@ export function SiteNav() {
           <Link
             key={link.href}
             href={link.href}
+            data-nav-href={link.href}
             className={`inline-flex items-center ${
               active
                 ? "text-marca-violeta underline underline-offset-2"

@@ -137,9 +137,12 @@ export function CodesBulkPanel({ ids, onApplied }: { ids: string[]; onApplied: (
         texto del código y el tipo de sobre se editan de a un código, con «Editar».
       </p>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      {/* Los 5 campos en una sola línea desde 1024 px. Entre 744 (iPad mini) y
+          1023 px van 3 arriba y 2 abajo: en una línea el campo de fecha se
+          cortaba y no se leía entero. Más estrecho, 2 columnas y luego 1. */}
+      <div className="grid gap-3 min-[640px]:grid-cols-2 min-[744px]:grid-cols-3 min-[1024px]:grid-cols-5">
         {(Object.keys(FIELD_LABEL) as FieldKey[]).map((key) => (
-          <div key={key} className="flex flex-col gap-2 rounded border border-marca-noche/10 p-3">
+          <div key={key} className="flex min-w-0 flex-col gap-2 rounded border border-marca-noche/10 p-3">
             <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-marca-noche">
               <input
                 type="checkbox"

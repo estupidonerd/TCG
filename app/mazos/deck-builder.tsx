@@ -298,7 +298,7 @@ export function DeckBuilder({
       {/* Panel fijo: total + chips + guardar. Abajo en móvil, al costado
           (sticky) en escritorio. */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-marca-noche/10 bg-marca-claro/95 backdrop-blur-sm lg:static lg:w-72 lg:shrink-0 lg:rounded-xl lg:border lg:bg-white lg:backdrop-blur-none">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2 p-3 lg:sticky lg:top-20 lg:p-4">
+        <div className="mx-auto flex max-w-6xl flex-col gap-2 p-3 lg:sticky lg:top-24 lg:p-4">
           <div className="flex items-center justify-between">
             <p
               className={`text-sm font-bold ${total === DECK_SIZE ? "text-green-600" : "text-marca-noche"}`}
