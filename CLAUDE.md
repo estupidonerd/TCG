@@ -102,6 +102,20 @@ Paleta:
 Interfaz general sobre #EAEFF4. Apertura de sobre y detalle de carta a pantalla
 completa sobre #000021. Nunca uses colores fuera de esta paleta.
 
+Tokens de color (definidos en `app/globals.css`, salen de las variables
+`--marca-*`): `page` (#EAEFF4), `surface` (#FFFFFF), `surface-raised`
+(#FFFFFF), `fg` (#000021), `muted` (fg al 60 %), `line` (fg al 10 %),
+`line-strong` (fg al 20 %), `primary` (#FF3333), `on-primary` (#FFFFFF),
+`on-primary-soft` (#EAEFF4), `accent` (#8100CC), `danger` (#FF3333) y
+`highlight` (#F2D80A). Se usan como clases de Tailwind (`bg-surface`,
+`text-muted`, `border-line`, `text-fg/70`...). El blanco de `surface`,
+`surface-raised` y `on-primary` es el valor de esos tokens. Los valores del
+modo oscuro están en el mismo archivo, apagados hasta que se active.
+- Ningún componente nuevo escribe colores a mano; se usan los tokens.
+- Las cartas, sus marcos, los íconos de género y rasgo, los colores de rareza,
+  el foil, la apertura del sobre y el detalle oscuro siguen con sus colores
+  propios (`--marca-*` o los que ya tienen); /admin también, por ahora.
+
 ## Medidas de impresión
 Carta final 63 x 88 mm. Bloque imprimible 63 x 176 mm: frente abajo en
 orientación normal, dorso arriba rotado 180 grados, unidos por el borde

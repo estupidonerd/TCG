@@ -6,6 +6,46 @@
   --marca-amarillo: #f2d80a;
   --marca-noche: #000021;
   --marca-claro: #eaeff4;
+
+  /* Tokens de color por función. Una sola fuente de verdad: salen de las
+     --marca-* de arriba (que siguen existiendo para /admin, las cartas y lo
+     inmersivo). Ningún componente nuevo escribe colores a mano: usa estos.
+     Valores del modo claro, el único activo; son exactamente los colores que
+     había escritos a mano, así que el modo claro se ve idéntico. */
+  --page: var(--marca-claro); /* fondo general */
+  --surface: #ffffff; /* tarjetas, campos, paneles */
+  --surface-raised: #ffffff; /* modales, menús, ventanas */
+  --fg: var(--marca-noche); /* texto principal */
+  --muted: color-mix(in oklab, var(--fg) 60%, transparent); /* texto atenuado */
+  --line: color-mix(in oklab, var(--fg) 10%, transparent); /* borde */
+  --line-strong: color-mix(in oklab, var(--fg) 20%, transparent); /* borde marcado */
+  --primary: var(--marca-rojo); /* acción principal y títulos */
+  --on-primary: #ffffff; /* texto sobre rojo o violeta (antes text-white) */
+  --on-primary-soft: var(--marca-claro); /* texto sobre rojo o violeta (antes text-marca-claro) */
+  --accent: var(--marca-violeta); /* activo, selección, foco */
+  --danger: var(--marca-rojo); /* errores */
+  --highlight: var(--marca-amarillo); /* destacados */
+}
+
+/* Modo oscuro: DEFINIDO PERO APAGADO. Nada en la app pone data-theme="dark"
+   todavía (se activa en 1.7.B). Fondo #000021, texto #EAEFF4 y superficies un
+   poco más claras que el fondo, todo mezclado desde la paleta de marca.
+   El violeta es PROVISIONAL (mezcla con #EAEFF4 para que se lea sobre el
+   fondo oscuro); se revisa con contraste AA en 1.7.B. */
+:root[data-theme="dark"] {
+  --page: var(--marca-noche);
+  --surface: color-mix(in oklab, var(--marca-noche), var(--marca-claro) 6%);
+  --surface-raised: color-mix(in oklab, var(--marca-noche), var(--marca-claro) 11%);
+  --fg: var(--marca-claro);
+  --muted: color-mix(in oklab, var(--fg) 60%, transparent);
+  --line: color-mix(in oklab, var(--fg) 10%, transparent);
+  --line-strong: color-mix(in oklab, var(--fg) 20%, transparent);
+  --primary: var(--marca-rojo);
+  --on-primary: #ffffff;
+  --on-primary-soft: var(--marca-claro);
+  --accent: color-mix(in oklab, var(--marca-violeta) 60%, var(--marca-claro));
+  --danger: var(--marca-rojo);
+  --highlight: var(--marca-amarillo);
 }
 
 @theme inline {
@@ -20,6 +60,24 @@
   --color-marca-amarillo: var(--marca-amarillo);
   --color-marca-noche: var(--marca-noche);
   --color-marca-claro: var(--marca-claro);
+
+  /* Tokens por función, como clases de Tailwind: bg-page, bg-surface,
+     bg-surface-raised, text-fg, text-muted, border-line, border-line-strong,
+     bg-primary, text-on-primary, text-on-primary-soft, text-accent,
+     text-danger, bg-highlight... (con opacidad: text-fg/70, bg-accent/10). */
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-on-primary-soft: var(--on-primary-soft);
+  --color-accent: var(--accent);
+  --color-danger: var(--danger);
+  --color-highlight: var(--highlight);
 }
 
 body {
