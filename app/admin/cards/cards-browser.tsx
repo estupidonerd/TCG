@@ -298,9 +298,11 @@ function BulkEditPanel({ ids, sets, traits }: { ids: string[]; sets: Option[]; t
         Género, Poder y el texto de capítulo se editan solo carta por carta.
       </p>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      {/* Una sola línea desde el ancho de un iPad mini (744 px); en pantallas
+          más estrechas se acomodan hacia abajo. */}
+      <div className="grid gap-3 min-[640px]:grid-cols-2 min-[744px]:grid-cols-4">
         {(Object.keys(FIELD_LABEL) as FieldKey[]).map((key) => (
-          <div key={key} className="flex flex-col gap-2 rounded border border-marca-noche/10 p-3">
+          <div key={key} className="flex min-w-0 flex-col gap-2 rounded border border-marca-noche/10 p-3">
             <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-marca-noche">
               <input
                 type="checkbox"

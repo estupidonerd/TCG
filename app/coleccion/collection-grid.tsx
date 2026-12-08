@@ -18,6 +18,30 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { usePrefersReducedMotion } from "@/lib/hooks/use-prefers-reduced-motion";
 
 type OwnershipFilter = "todas" | "conseguidas" | "faltantes";
+const INITIAL_OWNERSHIP: OwnershipFilter = "conseguidas";
+
+// Ícono de intercambio (dos flechas en sentidos opuestos). El proyecto no usa
+// una librería de íconos: va dibujado aquí, con el color del texto.
+function TradeIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M4 8h15" />
+      <path d="M15 4l4 4-4 4" />
+      <path d="M20 16H5" />
+      <path d="M9 12l-4 4 4 4" />
+    </svg>
+  );
+}
 
 const selectClass =
   "rounded border border-marca-noche/20 bg-white px-3 py-2 text-sm text-marca-noche focus:border-marca-violeta focus:outline-none";
@@ -44,7 +68,22 @@ export function CollectionGrid({
   const [genreFilter, setGenreFilter] = useState("");
   const [traitFilter, setTraitFilter] = useState("");
   // Default: solo conseguidas, a pedido.
-  const [ownershipFilter, setOwnershipFilter] = useState<OwnershipFilter>("conseguidas");
+  const [ownershipFilter, setOwnershipFilter] = useState<OwnershipFilter>(INITIAL_OWNERSHIP);
+
+  // «Limpiar filtros» vuelve todo a como arranca la pantalla.
+  const filtersChanged =
+    expansionFilter !== "" ||
+    rarityFilter !== "" ||
+    genreFilter !== "" ||
+    traitFilter !== "" ||
+    ownershipFilter !== INITIAL_OWNERSHIP;
+  const clearFilters = () => {
+    setExpansionFilter("");
+    setRarityFilter("");
+    setGenreFilter("");
+    setTraitFilter("");
+    setOwnershipFilter(INITIAL_OWNERSHIP);
+  };
 
   const setsById = useMemo(() => new Map(sets.map((s) => [s.id, s])), [sets]);
   const genresById = useMemo(() => new Map(genres.map((g) => [g.id, g])), [genres]);
@@ -107,7 +146,18 @@ export function CollectionGrid({
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6">
       <div className="flex flex-col gap-3">
-        <h1 className="text-3xl sm:text-4xl">Colección</h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-3xl sm:text-4xl">Mis cartas</h1>
+          <button
+            type="button"
+            onClick={() => setShowTradeSettings(true)}
+            aria-label="Preferencia de intercambio"
+            title="Preferencia de intercambio"
+            className="inline-flex h-9 w-9 shrink-0 touch-manipulation items-center justify-center rounded-full text-marca-noche/50 transition-colors hover:bg-marca-noche/5 hover:text-marca-violeta focus-visible:text-marca-violeta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-marca-violeta/40 active:bg-marca-noche/10"
+          >
+            <TradeIcon />
+          </button>
+        </div>
         <p className="text-lg font-semibold text-marca-noche">
           {totalObtained} / {cards.length} cartas conseguidas
         </p>
@@ -213,10 +263,11 @@ export function CollectionGrid({
 
         <button
           type="button"
-          onClick={() => setShowTradeSettings(true)}
-          className="ml-auto touch-manipulation rounded border border-marca-noche/20 bg-white px-3 py-2 text-sm font-semibold text-marca-noche hover:border-marca-violeta hover:text-marca-violeta"
+          onClick={clearFilters}
+          disabled={!filtersChanged}
+          className="touch-manipulation rounded border border-marca-noche/20 bg-white px-3 py-2 text-sm font-semibold text-marca-noche hover:border-marca-violeta hover:text-marca-violeta disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-marca-noche/20 disabled:hover:text-marca-noche"
         >
-          Preferencia de intercambio
+          Limpiar filtros
         </button>
       </div>
 
