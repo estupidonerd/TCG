@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function LoadingCardDetail() {
   return (
-    <main className="min-h-svh bg-marca-claro">
+    <main className="min-h-svh bg-page">
       <div className="mx-auto flex max-w-5xl flex-col lg:h-svh lg:flex-row lg:items-stretch">
         <div className="flex flex-col gap-3 p-4 sm:p-6 lg:w-1/2 lg:shrink-0 lg:p-8">
           <div className="flex items-center justify-between gap-3">
