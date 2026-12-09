@@ -20,10 +20,10 @@ export async function ChallengeTab({ slot }: { slot: ChallengeSlot }) {
 
   const { data } = await supabase
     .from("challenge_banners")
-    .select("slot, title, subtitle, image_url, alt_image_url, show_alt")
+    .select("slot, title, subtitle, title_color, subtitle_color, image_url, alt_image_url, show_alt")
     .eq("slot", slot)
     .maybeSingle();
-  const banner = data as Pick<BannerRow, "slot" | "title" | "subtitle" | "image_url" | "alt_image_url" | "show_alt"> | null;
+  const banner = data as Pick<BannerRow, "slot" | "title" | "subtitle" | "title_color" | "subtitle_color" | "image_url" | "alt_image_url" | "show_alt"> | null;
   const tab = tabBySlot(slot);
 
   return (
@@ -31,6 +31,8 @@ export async function ChallengeTab({ slot }: { slot: ChallengeSlot }) {
       <ChallengeBanner
         title={banner?.title ?? null}
         subtitle={banner?.subtitle ?? null}
+        titleColor={banner?.title_color}
+        subtitleColor={banner?.subtitle_color}
         imageUrl={banner ? visibleBannerImage(banner) : null}
         heading={tab.label}
       />

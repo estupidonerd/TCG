@@ -12,7 +12,7 @@ export default async function BannersPage() {
   const admin = createAdminClient();
   const { data, error } = await admin
     .from("challenge_banners")
-    .select("slot, title, subtitle, image_url, alt_image_url, show_alt, updated_at");
+    .select("slot, title, subtitle, title_color, subtitle_color, image_url, alt_image_url, show_alt, updated_at");
   const rows = (data as ChallengeBanner[] | null) ?? [];
 
   if (error || rows.length === 0) {

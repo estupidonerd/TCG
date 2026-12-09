@@ -4,11 +4,13 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/admin/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { HEX_COLOR_PATTERN } from "@/lib/access/constants";
 import { formatKb } from "@/lib/splash/types";
 import {
   BANNER_ALLOWED_MIME,
   BANNER_BUCKET,
   BANNER_CACHE_CONTROL,
+  BANNER_DEFAULT_TEXT_COLOR,
   BANNER_FOLDER,
   BANNER_MAX_BYTES,
   BANNER_SUBTITLE_MAX,
@@ -27,7 +29,7 @@ export type BannerResult = { ok: true; banner: ChallengeBanner } | { ok: false; 
 export type SimpleResult = { ok: true } | { ok: false; error: string };
 
 const EXTENSIONS: Record<string, string> = { "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png" };
-const COLUMNS = "slot, title, subtitle, image_url, alt_image_url, show_alt, updated_at";
+const COLUMNS = "slot, title, subtitle, title_color, subtitle_color, image_url, alt_image_url, show_alt, updated_at";
 
 function parseSlot(value: unknown): ChallengeSlot | null {
   return (CHALLENGE_SLOTS as readonly string[]).includes(String(value)) ? (String(value) as ChallengeSlot) : null;
@@ -37,6 +39,14 @@ function cleanText(value: FormDataEntryValue | null, max: number, label: string)
   const text = String(value ?? "").trim();
   if (text.length > max) throw new Error(`${label}: máximo ${max} caracteres.`);
   return text === "" ? null : text;
+}
+
+// Color #rrggbb; si no llega ninguno, blanco.
+function cleanColor(value: FormDataEntryValue | null, label: string): string {
+  const color = String(value ?? "").trim();
+  if (color === "") return BANNER_DEFAULT_TEXT_COLOR;
+  if (!HEX_COLOR_PATTERN.test(color)) throw new Error(`${label}: tiene que tener el formato #rrggbb.`);
+  return color;
 }
 
 function pickFile(formData: FormData, key: string): File | null {
@@ -100,6 +110,8 @@ export async function saveBanner(formData: FormData): Promise<BannerResult> {
   try {
     const title = cleanText(formData.get("title"), BANNER_TITLE_MAX, "Título");
     const subtitle = cleanText(formData.get("subtitle"), BANNER_SUBTITLE_MAX, "Subtítulo");
+    const titleColor = cleanColor(formData.get("title_color"), "El color del título");
+    const subtitleColor = cleanColor(formData.get("subtitle_color"), "El color del subtítulo");
     const current = await readBanner(admin, slot);
     if (!current) return { ok: false, error: "No se encontró la ranura. ¿Ya corriste la migración de retos?" };
 
@@ -120,6 +132,8 @@ export async function saveBanner(formData: FormData): Promise<BannerResult> {
       .update({
         title,
         subtitle,
+        title_color: titleColor,
+        subtitle_color: subtitleColor,
         image_url: imageUrl,
         alt_image_url: altUrl,
         show_alt: showAlt,

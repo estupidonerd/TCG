@@ -38,6 +38,9 @@ export type ChallengeBanner = {
   slot: ChallengeSlot;
   title: string | null;
   subtitle: string | null;
+  // Colores del texto sobre la imagen (#rrggbb). Blanco por defecto.
+  title_color: string;
+  subtitle_color: string;
   image_url: string | null;
   alt_image_url: string | null;
   show_alt: boolean;
@@ -48,6 +51,8 @@ export type ChallengeBanner = {
 export const CHALLENGES_LABEL_MAX = 24;
 export const BANNER_TITLE_MAX = 80;
 export const BANNER_SUBTITLE_MAX = 160;
+
+export const BANNER_DEFAULT_TEXT_COLOR = "#FFFFFF";
 
 // Imágenes: mismas reglas que las portadas (bucket card-images, carpeta propia).
 export const BANNER_BUCKET = "card-images";

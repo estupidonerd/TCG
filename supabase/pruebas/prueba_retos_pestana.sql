@@ -1,14 +1,16 @@
 -- ============================================================================
--- PRUEBA: sección de retos (migración 20261010000000_challenges_tab). Para el
--- SQL Editor de PRUEBAS. NO DEJA DATOS: todo corre dentro de un bloque que
--- siempre se deshace (rollback interno provocado a propósito) y al final se
--- comprueba que los banners y game_settings quedaron como estaban. Muestra una
--- tabla con cada comprobación.
+-- PRUEBA: sección de retos (migraciones 20261010000000_challenges_tab y
+-- 20261011000000_challenge_banner_colors). Para el SQL Editor de PRUEBAS.
+-- NO DEJA DATOS: todo corre dentro de un bloque que siempre se deshace
+-- (rollback interno provocado a propósito) y al final se comprueba que los
+-- banners y game_settings quedaron como estaban. Muestra una tabla con cada
+-- comprobación.
 --
 --   1. Las seis ranuras existen y la clave solo admite las seis conocidas.
 --   2. Límites: título 80, subtítulo 160, show_alt nunca null.
 --   3. game_settings: el nombre del menú (1 a 24 caracteres, no solo espacios) y el
 --      JSON de pestañas (las seis claves, cada una true o false, ninguna más).
+--   3b. Colores del título y del subtítulo: por defecto blanco, solo #rrggbb.
 --   4. Permisos: anon nada; authenticated solo lee challenge_banners (una sola
 --      política); service_role todo; las columnas nuevas de game_settings las lee
 --      cualquiera, pero ningún jugador las cambia.
@@ -80,6 +82,23 @@ begin
           when f like '%= ''''' then 'nombre vacío'
           else 'nombre de solo espacios' end
         || '|' || case when f like '%"forge":true%' or f like '%repeat(''a'', 24)%' then 'no falló' else 'falla' end || '|' || v_msg);
+    end loop;
+
+    -- 3b. Colores del título y del subtítulo (migración 20261011000000_challenge_banner_colors).
+    r := r || ('Colores: valor por defecto de las dos columnas|#FFFFFF y #FFFFFF|' || (select string_agg(replace(replace(column_default, '::text', ''), '''', ''), ' y ' order by column_name desc) from information_schema.columns where table_schema = 'public' and table_name = 'challenge_banners' and column_name in ('title_color', 'subtitle_color')));
+    r := r || ('Colores: todos los banners tienen un #rrggbb válido|0|' || (select count(*) from public.challenge_banners where title_color !~ '^#[0-9A-Fa-f]{6}$' or subtitle_color !~ '^#[0-9A-Fa-f]{6}$'));
+    foreach f in array array[
+      'update public.challenge_banners set title_color = ''#ff3333'' where slot = ''daily''',
+      'update public.challenge_banners set subtitle_color = ''#8100CC'' where slot = ''daily''',
+      'update public.challenge_banners set title_color = ''rojo'' where slot = ''daily''',
+      'update public.challenge_banners set title_color = ''#FFF'' where slot = ''daily''',
+      'update public.challenge_banners set title_color = ''FF3333'' where slot = ''daily''',
+      'update public.challenge_banners set subtitle_color = ''#FF33333'' where slot = ''daily''',
+      'update public.challenge_banners set subtitle_color = '''' where slot = ''daily''',
+      'update public.challenge_banners set subtitle_color = null where slot = ''daily'''
+    ] loop
+      begin execute f; v_msg := 'no falló'; exception when check_violation or not_null_violation then v_msg := 'falla'; end;
+      r := r || ('Color: ' || split_part(split_part(f, ' set ', 2), ' where', 1) || '|' || case when f like '%#ff3333%' or f like '%#8100CC%' then 'no falló' else 'falla' end || '|' || v_msg);
     end loop;
 
     -- 4. Permisos.

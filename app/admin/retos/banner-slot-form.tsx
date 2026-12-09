@@ -2,6 +2,7 @@
 
 import { useState, useTransition, type FormEvent } from "react";
 import { ChallengeBanner as Banner } from "@/components/challenges/challenge-banner";
+import { ColorField } from "@/components/admin/color-field";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   BANNER_MAX_BYTES,
@@ -29,6 +30,8 @@ export function BannerSlotForm({ slot, label, initial }: { slot: string; label: 
   const [title, setTitle] = useState(initial.title ?? "");
   const [subtitle, setSubtitle] = useState(initial.subtitle ?? "");
   const [showAlt, setShowAlt] = useState(initial.show_alt);
+  const [titleColor, setTitleColor] = useState(initial.title_color);
+  const [subtitleColor, setSubtitleColor] = useState(initial.subtitle_color);
   const [mainPreview, setMainPreview] = useState<string | null>(null);
   const [altPreview, setAltPreview] = useState<string | null>(null);
   const [mainFile, setMainFile] = useState<File | null>(null);
@@ -66,6 +69,8 @@ export function BannerSlotForm({ slot, label, initial }: { slot: string; label: 
         setTitle(result.banner.title ?? "");
         setSubtitle(result.banner.subtitle ?? "");
         setShowAlt(result.banner.show_alt);
+        setTitleColor(result.banner.title_color);
+        setSubtitleColor(result.banner.subtitle_color);
         setMainPreview(null);
         setAltPreview(null);
         setMainFile(null);
@@ -139,6 +144,15 @@ export function BannerSlotForm({ slot, label, initial }: { slot: string; label: 
           </label>
         </div>
 
+        <div className="grid gap-4 min-[640px]:grid-cols-2">
+          <ColorField label="Color del título" name="title_color" defaultValue={saved.title_color} onChange={setTitleColor} />
+          <ColorField label="Color del subtítulo" name="subtitle_color" defaultValue={saved.subtitle_color} onChange={setSubtitleColor} />
+          <p className="text-xs text-muted min-[640px]:col-span-2">
+            Blanco (#FFFFFF) es el de siempre. Los colores van sobre una franja oscura abajo de la imagen; mira la vista
+            previa para comprobar que se lean.
+          </p>
+        </div>
+
         <div className="grid gap-6 min-[640px]:grid-cols-2">
           <BannerImageField
             label="Imagen"
@@ -197,13 +211,29 @@ export function BannerSlotForm({ slot, label, initial }: { slot: string; label: 
             <figure className="flex flex-col gap-1">
               <figcaption className="text-xs font-semibold text-muted">Celular (375 px)</figcaption>
               <div className="w-full max-w-[375px] rounded-xl border border-line bg-page p-3">
-                <Banner title={title || null} subtitle={subtitle || null} imageUrl={previewImage} heading={label} asDiv />
+                <Banner
+                  title={title || null}
+                  subtitle={subtitle || null}
+                  imageUrl={previewImage}
+                  heading={label}
+                  titleColor={titleColor}
+                  subtitleColor={subtitleColor}
+                  asDiv
+                />
               </div>
             </figure>
             <figure className="flex flex-col gap-1">
               <figcaption className="text-xs font-semibold text-muted">Escritorio</figcaption>
               <div className="w-full rounded-xl border border-line bg-page p-4">
-                <Banner title={title || null} subtitle={subtitle || null} imageUrl={previewImage} heading={label} asDiv />
+                <Banner
+                  title={title || null}
+                  subtitle={subtitle || null}
+                  imageUrl={previewImage}
+                  heading={label}
+                  titleColor={titleColor}
+                  subtitleColor={subtitleColor}
+                  asDiv
+                />
               </div>
             </figure>
           </div>

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { BANNER_DEFAULT_TEXT_COLOR } from "@/lib/challenges/types";
 
 // Banner de una subpestaña de /retos. Mide siempre lo mismo (16:7) y todo su
 // texto escala con el ancho del propio banner (unidades cqw), así que se ve
@@ -17,12 +18,19 @@ export function ChallengeBanner({
   subtitle,
   imageUrl,
   heading,
+  titleColor = BANNER_DEFAULT_TEXT_COLOR,
+  subtitleColor = BANNER_DEFAULT_TEXT_COLOR,
   asDiv = false,
 }: {
   title: string | null;
   subtitle: string | null;
   imageUrl: string | null;
   heading: string;
+  // Colores del texto sobre la imagen (#rrggbb). Van en línea a propósito: el estilo
+  // global de los h1 (rojo) le gana a cualquier clase de Tailwind. Sin imagen no se
+  // usan: el encabezado simple va sobre el fondo claro de la página.
+  titleColor?: string;
+  subtitleColor?: string;
   // En las vistas previas del admin no puede haber un segundo <h1>.
   asDiv?: boolean;
 }) {
@@ -43,11 +51,17 @@ export function ChallengeBanner({
 
   const overlay: ReactNode = shownTitle ? (
     <div className="absolute inset-x-0 bottom-0 flex flex-col gap-[0.8cqw] p-[4cqw]">
-      <Title className="max-w-[85%] text-[clamp(1.25rem,6.2cqw,3rem)] font-black uppercase leading-[1.05] text-on-primary">
+      <Title
+        style={{ color: titleColor }}
+        className="max-w-[85%] text-[clamp(1.25rem,6.2cqw,3rem)] font-black uppercase leading-[1.05]"
+      >
         {shownTitle}
       </Title>
       {shownSubtitle && (
-        <p className="max-w-[85%] text-[clamp(0.75rem,2.4cqw,1.2rem)] font-light leading-snug text-on-primary/90">
+        <p
+          style={{ color: subtitleColor }}
+          className="max-w-[85%] text-[clamp(0.75rem,2.4cqw,1.2rem)] font-light leading-snug"
+        >
           {shownSubtitle}
         </p>
       )}
