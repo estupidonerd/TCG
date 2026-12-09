@@ -9,6 +9,8 @@ import { PackOpeningProvider } from "@/components/providers/pack-opening-provide
 import { VoteStatusProvider } from "@/components/providers/vote-status-provider";
 import { GiftStatusProvider } from "@/components/providers/gift-status-provider";
 import { WalletProvider } from "@/components/providers/wallet-provider";
+import { ChallengesProvider } from "@/components/providers/challenges-provider";
+import { getChallengesConfig } from "@/lib/challenges/get-config";
 import { GiftNotice } from "@/components/gifts/gift-notice";
 import { VotePrompt } from "@/components/votes/vote-prompt";
 import { isVoteOpen } from "@/lib/config/vote";
@@ -70,11 +72,15 @@ export default async function RootLayout({
     { data: settings },
     accessState,
     requestHeaders,
+    challenges,
   ] = await Promise.all([
     supabase.auth.getUser(),
     supabase.from("game_settings").select("card_name_font_url").eq("id", true).single(),
     getAccessState(),
     headers(),
+    // Consulta aparte: si la migración de retos no está, solo el menú de retos
+    // queda apagado (no la fuente de las cartas).
+    getChallengesConfig(supabase),
   ]);
 
   // Modo Cerrado: el middleware reescribe las rutas del juego a /aviso y marca
@@ -138,6 +144,7 @@ export default async function RootLayout({
             <VoteStatusProvider value={voteStatus}>
               <GiftStatusProvider>
                 <WalletProvider>
+                <ChallengesProvider value={challenges}>
                 {showChrome && user && accessState.access_mode === "notice" && (
                   <PlayerNoticeBar
                     title={accessState.notice_title}
@@ -150,6 +157,7 @@ export default async function RootLayout({
                 {children}
                 {showChrome && <FeedbackButton />}
                 {showChrome && <VotePrompt />}
+                </ChallengesProvider>
                 </WalletProvider>
               </GiftStatusProvider>
             </VoteStatusProvider>
