@@ -11,7 +11,7 @@ import type { VoteOption } from "@/lib/supabase/types";
 const OTHER_MAX = 500;
 
 const moveButtonClass =
-  "flex h-11 w-11 touch-manipulation items-center justify-center rounded-lg border border-marca-noche/20 bg-white text-lg text-marca-noche transition-colors hover:bg-marca-noche/5 disabled:cursor-not-allowed disabled:opacity-30";
+  "flex h-11 w-11 touch-manipulation items-center justify-center rounded-lg border border-line-strong bg-surface text-lg text-fg transition-colors hover:bg-fg/5 disabled:cursor-not-allowed disabled:opacity-30";
 
 // Subir/bajar con botones, no arrastrar: arrastrar es poco fiable en celular.
 export function VoteForm({
@@ -78,7 +78,7 @@ export function VoteForm({
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       {voted && (
-        <p className="rounded-lg border border-marca-violeta/30 bg-marca-violeta/10 px-3 py-2 text-sm text-marca-noche">
+        <p className="rounded-lg border border-accent/30 bg-accent/10 px-3 py-2 text-sm text-fg">
           Ya votaste. Puedes cambiar tu orden hasta el {VOTE_END_LABEL}.
         </p>
       )}
@@ -87,17 +87,17 @@ export function VoteForm({
         {items.map((item, index) => (
           <li
             key={item.slug}
-            className="flex items-center gap-3 rounded-xl border border-marca-noche/10 bg-white p-3 shadow-sm"
+            className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3 shadow-sm"
           >
             <span
               aria-hidden="true"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-marca-violeta text-sm font-bold text-white"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-on-primary"
             >
               {index + 1}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="font-semibold text-marca-noche">{item.label}</p>
-              <p className="mt-0.5 text-sm text-marca-noche/70">{item.description}</p>
+              <p className="font-semibold text-fg">{item.label}</p>
+              <p className="mt-0.5 text-sm text-fg/70">{item.description}</p>
             </div>
             <div className="flex shrink-0 flex-col gap-1.5">
               <button
@@ -126,7 +126,7 @@ export function VoteForm({
       </ol>
 
       <label className="flex flex-col gap-1">
-        <span className="text-sm font-semibold text-marca-noche">Otro</span>
+        <span className="text-sm font-semibold text-fg">Otro</span>
         <textarea
           value={otherText}
           onChange={(event) => {
@@ -138,7 +138,7 @@ export function VoteForm({
           placeholder="¿Alguna otra idea? Cuéntanos"
           className={fieldInputClass}
         />
-        <span className="self-end text-xs text-marca-noche/60">
+        <span className="self-end text-xs text-muted">
           {otherText.length}/{OTHER_MAX}
         </span>
       </label>
@@ -148,7 +148,7 @@ export function VoteForm({
       {saved && (
         <p
           role="status"
-          className="rounded-lg border border-marca-violeta/30 bg-marca-violeta/10 px-3 py-2 text-sm font-semibold text-marca-noche"
+          className="rounded-lg border border-accent/30 bg-accent/10 px-3 py-2 text-sm font-semibold text-fg"
         >
           Gracias, ya quedó guardado
         </p>
@@ -157,7 +157,7 @@ export function VoteForm({
       <button
         type="submit"
         disabled={saving}
-        className="touch-manipulation rounded-xl bg-marca-rojo px-6 py-3 font-bold text-marca-claro transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+        className="touch-manipulation rounded-xl bg-primary px-6 py-3 font-bold text-on-primary-soft transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {saving ? "Guardando…" : "Guardar mi orden"}
       </button>
