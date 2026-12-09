@@ -30,9 +30,9 @@ export function BlockUserButton({
 
   if (blocked) {
     return (
-      <span className="text-xs font-semibold text-marca-noche/40">
+      <span className="text-xs font-semibold text-fg/40">
         Jugador bloqueado ·{" "}
-        <Link href="/ajustes" className="text-marca-violeta hover:underline">
+        <Link href="/ajustes" className="text-accent hover:underline">
           Desbloquear
         </Link>
       </span>
@@ -60,11 +60,11 @@ export function BlockUserButton({
         type="button"
         onClick={() => setConfirming(true)}
         disabled={pending}
-        className="touch-manipulation rounded-full border border-marca-noche/20 px-3 py-1.5 text-xs font-semibold text-marca-noche/60 transition-colors hover:border-marca-rojo hover:text-marca-rojo disabled:cursor-not-allowed disabled:opacity-50"
+        className="touch-manipulation rounded-full border border-line-strong px-3 py-1.5 text-xs font-semibold text-muted transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
       >
         Bloquear
       </button>
-      {error && <span className="ml-2 text-xs text-marca-rojo">{error}</span>}
+      {error && <span className="ml-2 text-xs text-danger">{error}</span>}
 
       {confirming && (
         <ConfirmDialog
