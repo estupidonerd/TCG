@@ -38,6 +38,7 @@ declare
   v_s1 jsonb;
   v_msg text;
   v_before integer;
+  v_q0 integer;
   v_ep1 uuid;
   v_dry boolean;
   f text;
@@ -57,6 +58,7 @@ begin
            (v_set, 'pp-' || v_s || '-dos-b', 'pp ' || v_s || ' doble', 'comun', 1, 99002);
 
     v_s0 := public.admin_podcast_stats();
+    select count(*) into v_q0 from public.podcast_quotes;
     select count(*) into v_before from public.podcast_episodes;
 
     -- 1. Simulacro: cuenta y no escribe.
@@ -149,7 +151,7 @@ begin
     ));
     r := r || ('Frases (simulacro): nuevas, repetidas|2, 1|' || (v_rq ->> 'new') || ', ' || (v_rq ->> 'duplicates'));
     r := r || ('Frases: filas con error (obra que no existe, hablante, 281, obra en 2 episodios, vacía)|4,5,6,8,9|' || (select string_agg(e ->> 'row', ',' order by (e ->> 'row')::integer) from jsonb_array_elements(v_rq -> 'errors') e));
-    r := r || ('Frases (simulacro): no escribió nada|0|' || (select count(*) from public.podcast_quotes));
+    r := r || ('Frases (simulacro): no escribió nada|0|' || ((select count(*) from public.podcast_quotes) - v_q0));
     v_rq := public.admin_import_podcast_quotes(jsonb_build_array(
       jsonb_build_object('row', 2, 'work_title', 'PP ' || v_s || ' Carta', 'speaker', 'juan', 'quote_text', 'Hola'),
       jsonb_build_object('row', 3, 'work_title', 'PP ' || v_s || ' Carta', 'speaker', 'DIEGO ', 'quote_text', 'Frase, con coma'),
