@@ -116,6 +116,12 @@ modo oscuro están en el mismo archivo, apagados hasta que se active.
   el foil, la apertura del sobre y el detalle oscuro siguen con sus colores
   propios (`--marca-*` o los que ya tienen); /admin también, por ahora.
 
+## Menú del admin
+El menú de `/admin` está agrupado (`components/admin/admin-nav.tsx`: Inicio,
+Cartas, Códigos y regalos, Arcade, Comunidad, Sitio). Toda pantalla nueva del
+admin se agrega a un grupo del menú agrupado; si no encaja en ninguno,
+pregunta.
+
 ## Medidas de impresión
 Carta final 63 x 88 mm. Bloque imprimible 63 x 176 mm: frente abajo en
 orientación normal, dorso arriba rotado 180 grados, unidos por el borde
