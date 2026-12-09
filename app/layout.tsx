@@ -8,6 +8,7 @@ import { UserProvider } from "@/components/providers/user-provider";
 import { PackOpeningProvider } from "@/components/providers/pack-opening-provider";
 import { VoteStatusProvider } from "@/components/providers/vote-status-provider";
 import { GiftStatusProvider } from "@/components/providers/gift-status-provider";
+import { WalletProvider } from "@/components/providers/wallet-provider";
 import { GiftNotice } from "@/components/gifts/gift-notice";
 import { VotePrompt } from "@/components/votes/vote-prompt";
 import { isVoteOpen } from "@/lib/config/vote";
@@ -136,6 +137,7 @@ export default async function RootLayout({
           <PackOpeningProvider>
             <VoteStatusProvider value={voteStatus}>
               <GiftStatusProvider>
+                <WalletProvider>
                 {showChrome && user && accessState.access_mode === "notice" && (
                   <PlayerNoticeBar
                     title={accessState.notice_title}
@@ -148,6 +150,7 @@ export default async function RootLayout({
                 {children}
                 {showChrome && <FeedbackButton />}
                 {showChrome && <VotePrompt />}
+                </WalletProvider>
               </GiftStatusProvider>
             </VoteStatusProvider>
           </PackOpeningProvider>
