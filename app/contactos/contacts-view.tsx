@@ -57,7 +57,7 @@ export function ContactsView({ contacts: initialContacts }: { contacts: ContactW
         <button
           type="button"
           onClick={() => setShowAddByCode((v) => !v)}
-          className="touch-manipulation rounded-xl bg-marca-rojo px-4 py-2.5 text-sm font-bold text-marca-claro transition-opacity hover:opacity-90"
+          className="touch-manipulation rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-on-primary-soft transition-opacity hover:opacity-90"
         >
           Agregar por código
         </button>
@@ -78,7 +78,7 @@ export function ContactsView({ contacts: initialContacts }: { contacts: ContactW
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         placeholder="Buscar por apodo…"
-        className="w-full rounded-xl border border-marca-noche/20 bg-white px-4 py-3 text-sm focus:border-marca-violeta focus:outline-none"
+        className="w-full rounded-xl border border-line-strong bg-surface px-4 py-3 text-sm focus:border-accent focus:outline-none"
       />
 
       {filtered.length === 0 && (
@@ -101,10 +101,10 @@ export function ContactsView({ contacts: initialContacts }: { contacts: ContactW
           return (
             <li
               key={contact.id}
-              className="flex flex-col gap-3 rounded-xl border border-marca-noche/10 bg-white p-3 sm:flex-row sm:items-center"
+              className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-3 sm:flex-row sm:items-center"
             >
               <div className="flex min-w-0 flex-1 items-center gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-marca-violeta text-sm font-bold text-white">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent text-sm font-bold text-on-primary">
                   {contact.profile?.avatar_url ? (
                     // eslint-disable-next-line @next/next/no-img-element -- avatar remoto (Google), sin necesidad de next/image
                     <img
@@ -128,19 +128,19 @@ export function ContactsView({ contacts: initialContacts }: { contacts: ContactW
                     />
                   ) : (
                     <div className="flex items-center gap-2">
-                      <p className="truncate text-sm font-semibold text-marca-noche">{label}</p>
+                      <p className="truncate text-sm font-semibold text-fg">{label}</p>
                       <button
                         type="button"
                         onClick={() => setEditingId(contact.id)}
                         aria-label={`Editar apodo de ${label}`}
-                        className="shrink-0 touch-manipulation text-xs font-semibold text-marca-violeta"
+                        className="shrink-0 touch-manipulation text-xs font-semibold text-accent"
                       >
                         Editar
                       </button>
                     </div>
                   )}
                   {contact.profile?.player_code && !isEditing && (
-                    <p className="truncate font-mono text-xs text-marca-noche/50">
+                    <p className="truncate font-mono text-xs text-fg/50">
                       {contact.profile.player_code}
                     </p>
                   )}
@@ -152,7 +152,7 @@ export function ContactsView({ contacts: initialContacts }: { contacts: ContactW
                   <button
                     type="button"
                     onClick={() => router.push(`/intercambios/nuevo?con=${contact.contact_user_id}`)}
-                    className="flex-1 touch-manipulation rounded-full bg-marca-rojo px-3 py-2.5 text-xs font-bold text-marca-claro transition-opacity hover:opacity-90 sm:flex-none"
+                    className="flex-1 touch-manipulation rounded-full bg-primary px-3 py-2.5 text-xs font-bold text-on-primary-soft transition-opacity hover:opacity-90 sm:flex-none"
                   >
                     Ofrecer intercambio
                   </button>
@@ -162,7 +162,7 @@ export function ContactsView({ contacts: initialContacts }: { contacts: ContactW
                     onClick={() => handleRemove(contact.id)}
                     disabled={removingId === contact.id}
                     aria-label={`Quitar a ${label} de tus amigos`}
-                    className="shrink-0 touch-manipulation rounded-full border border-marca-noche/20 px-3 py-2.5 text-xs font-semibold text-marca-noche/60 hover:border-marca-rojo hover:text-marca-rojo disabled:opacity-50"
+                    className="shrink-0 touch-manipulation rounded-full border border-line-strong px-3 py-2.5 text-xs font-semibold text-muted hover:border-primary hover:text-primary disabled:opacity-50"
                   >
                     Quitar
                   </button>
@@ -183,7 +183,7 @@ export function ContactsView({ contacts: initialContacts }: { contacts: ContactW
       </ul>
 
       {user && (
-        <p className="text-center text-xs text-marca-noche/40">
+        <p className="text-center text-xs text-fg/40">
           También puedes agregar amigos directo desde tus intercambios.
         </p>
       )}
@@ -224,20 +224,20 @@ function NicknameEditor({
         onChange={(event) => setValue(event.target.value)}
         placeholder={placeholder}
         autoFocus
-        className="min-w-0 flex-1 rounded border border-marca-violeta px-2 py-1 text-sm focus:outline-none"
+        className="min-w-0 flex-1 rounded border border-accent px-2 py-1 text-sm focus:outline-none"
       />
       <button
         type="button"
         onClick={handleSave}
         disabled={saving}
-        className="shrink-0 touch-manipulation text-xs font-bold text-marca-violeta disabled:opacity-50"
+        className="shrink-0 touch-manipulation text-xs font-bold text-accent disabled:opacity-50"
       >
         Guardar
       </button>
       <button
         type="button"
         onClick={onCancel}
-        className="shrink-0 touch-manipulation text-xs font-semibold text-marca-noche/50"
+        className="shrink-0 touch-manipulation text-xs font-semibold text-fg/50"
       >
         Cancelar
       </button>
@@ -311,9 +311,9 @@ function AddByCodeForm({
   };
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-marca-noche/10 bg-white p-4">
+    <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
       {error && (
-        <p className="rounded border border-marca-rojo/40 bg-marca-rojo/10 px-3 py-2 text-sm text-marca-rojo">
+        <p className="rounded border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
           {error}
         </p>
       )}
@@ -324,14 +324,14 @@ function AddByCodeForm({
           onChange={(event) => setCode(event.target.value.toUpperCase())}
           placeholder="Código de 8 caracteres"
           maxLength={8}
-          className="flex-1 rounded-lg border border-marca-noche/20 px-3 py-2.5 font-mono text-sm uppercase tracking-wider focus:border-marca-violeta focus:outline-none"
+          className="flex-1 rounded-lg border border-line-strong px-3 py-2.5 font-mono text-sm uppercase tracking-wider focus:border-accent focus:outline-none"
         />
         <input
           type="text"
           value={nickname}
           onChange={(event) => setNickname(event.target.value)}
           placeholder="Apodo (opcional)"
-          className="flex-1 rounded-lg border border-marca-noche/20 px-3 py-2.5 text-sm focus:border-marca-violeta focus:outline-none"
+          className="flex-1 rounded-lg border border-line-strong px-3 py-2.5 text-sm focus:border-accent focus:outline-none"
         />
       </div>
       <div className="flex gap-2">
@@ -339,14 +339,14 @@ function AddByCodeForm({
           type="button"
           onClick={handleSubmit}
           disabled={pending || code.trim().length !== 8}
-          className="flex-1 touch-manipulation rounded-lg bg-marca-rojo px-4 py-2.5 text-sm font-bold text-marca-claro transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex-1 touch-manipulation rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-on-primary-soft transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
         >
           {pending ? "Buscando…" : "Agregar"}
         </button>
         <button
           type="button"
           onClick={onClose}
-          className="touch-manipulation rounded-lg border border-marca-noche/20 px-4 py-2.5 text-sm font-semibold text-marca-noche"
+          className="touch-manipulation rounded-lg border border-line-strong px-4 py-2.5 text-sm font-semibold text-fg"
         >
           Cancelar
         </button>
