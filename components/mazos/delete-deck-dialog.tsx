@@ -6,10 +6,15 @@ import { createPortal } from "react-dom";
 // Mismo patrón que ConfirmDialog (components/ui/confirm-dialog.tsx): todo
 // en estilos inline, sin clases de Tailwind, montado con portal a
 // document.body. Ver el comentario de ese archivo para el porqué.
+// Colores: tokens de VALOR SIMPLE por var() (surface-raised, fg, accent,
+// primary, on-primary), nunca los que se calculan con color-mix (muted, line,
+// line-strong ni opacidades tipo fg/60). Los grises translúcidos
+// rgba(0, 0, 33, …) y la sombra siguen escritos aquí a propósito: como token
+// necesitarían color-mix. Ver la nota de Safari en components/ui/confirm-dialog.tsx.
 const COLOR = {
-  violeta: "#8100cc",
-  rojo: "#ff3333",
-  noche: "#000021",
+  violeta: "var(--accent)",
+  rojo: "var(--primary)",
+  noche: "var(--fg)",
 };
 
 export function DeleteDeckDialog({
@@ -48,7 +53,7 @@ export function DeleteDeckDialog({
           width: "100%",
           maxWidth: "400px",
           borderRadius: "16px",
-          backgroundColor: "#ffffff",
+          backgroundColor: "var(--surface-raised)",
           padding: "24px",
           boxShadow: "0 20px 25px rgba(0, 0, 0, 0.25)",
         }}
@@ -104,7 +109,7 @@ export function DeleteDeckDialog({
               padding: "8px 20px",
               fontSize: "14px",
               fontWeight: 700,
-              color: "#ffffff",
+              color: "var(--on-primary)",
               cursor: "pointer",
             }}
           >

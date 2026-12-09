@@ -13,7 +13,16 @@ const STORAGE_KEY = "vote-prompt-dismissed-on";
 // sobre), /proximas (ya está ahí), y las que no son de jugador.
 const EXCLUDED_PREFIXES = ["/canjear", "/proximas", "/admin", "/login", "/baneado", "/auth"];
 
-const COLOR = { violeta: "#8100cc", noche: "#000021" };
+// Colores: tokens de VALOR SIMPLE por var() (surface-raised, fg, accent,
+// primary, on-primary), nunca los que se calculan con color-mix (muted, line,
+// line-strong ni opacidades tipo fg/60). Los grises translúcidos
+// rgba(0, 0, 33, …) y la sombra siguen escritos aquí a propósito: como token
+// necesitarían color-mix. Ver la nota de Safari en components/ui/confirm-dialog.tsx.
+const COLOR = {
+  violeta: "var(--accent)",
+  rojo: "var(--primary)",
+  noche: "var(--fg)",
+};
 
 // Mismo patrón que WelcomeModal/ConfirmDialog: portal a document.body y
 // estilos inline, para no repetir los problemas puntuales de Safari que ya
@@ -113,7 +122,7 @@ export function VotePrompt() {
           width: "100%",
           maxWidth: "384px",
           borderRadius: "16px",
-          backgroundColor: "#ffffff",
+          backgroundColor: "var(--surface-raised)",
           padding: "24px",
           textAlign: "center",
           boxShadow: "0 20px 25px rgba(0, 0, 0, 0.25)",
@@ -160,7 +169,7 @@ export function VotePrompt() {
               padding: "10px 28px",
               fontSize: "14px",
               fontWeight: 700,
-              color: "#ffffff",
+              color: "var(--on-primary)",
               cursor: "pointer",
             }}
           >
