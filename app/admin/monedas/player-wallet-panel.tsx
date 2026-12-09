@@ -123,7 +123,7 @@ export function PlayerWalletPanel({ items }: { items: CatalogItem[] }) {
       setNotice(
         result.delivered === Number(qty)
           ? "Objeto entregado."
-          : `Se entregaron ${result.delivered}: ese es el máximo que le cabe.`,
+          : `Se entregaron ${result.delivered}: límite máximo alcanzado.`,
       );
       loadWallet(selected);
     });
