@@ -4,5 +4,5 @@
 // loading.tsx, que Next renderiza antes de que exista cualquier Client
 // Component; se apaga solo con prefers-reduced-motion vía globals.css.
 export function Skeleton({ className = "" }: { className?: string }) {
-  return <div className={`animate-pulse rounded-lg bg-marca-noche/10 ${className}`} />;
+  return <div className={`animate-pulse rounded-lg bg-fg/10 ${className}`} />;
 }
