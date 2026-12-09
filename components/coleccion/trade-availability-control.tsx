@@ -42,7 +42,7 @@ export function TradeAvailabilityControl({
     }
   };
 
-  const buttonBorderClass = darkPanel ? "border-white/30" : "border-marca-noche/20";
+  const buttonBorderClass = darkPanel ? "border-white/30" : "border-line-strong";
 
   return (
     <div className="flex flex-col gap-1">
@@ -69,7 +69,7 @@ export function TradeAvailabilityControl({
           +
         </button>
       </div>
-      {error && <p className="text-xs font-semibold text-marca-rojo">{error}</p>}
+      {error && <p className="text-xs font-semibold text-danger">{error}</p>}
     </div>
   );
 }

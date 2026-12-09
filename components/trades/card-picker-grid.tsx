@@ -71,7 +71,7 @@ export function CardPickerGrid({
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Buscar carta por nombre…"
-          className="w-full rounded-lg border border-marca-noche/20 px-3 py-2.5 text-sm focus:border-marca-violeta focus:outline-none"
+          className="w-full rounded-lg border border-line-strong px-3 py-2.5 text-sm focus:border-accent focus:outline-none"
         />
       )}
 
@@ -89,7 +89,7 @@ export function CardPickerGrid({
                 <div className="flex flex-col">
                   <div
                     className={`card-relief relative isolate aspect-[5/7] w-full overflow-hidden rounded-lg border-2 bg-gray-200 ${
-                      isSelected ? "border-marca-violeta" : RARITY_BORDER_CLASS[card.rarity]
+                      isSelected ? "border-accent" : RARITY_BORDER_CLASS[card.rarity]
                     }`}
                   >
                     {card.image_front_url ? (
@@ -133,7 +133,7 @@ export function CardPickerGrid({
                     )}
                   </div>
 
-                  <p className="mt-1 truncate px-1.5 text-center text-xs font-medium text-marca-noche">
+                  <p className="mt-1 truncate px-1.5 text-center text-xs font-medium text-fg">
                     {card.name}
                   </p>
 
@@ -142,7 +142,7 @@ export function CardPickerGrid({
                       type="button"
                       onClick={() => onChange(card.id, Math.max(0, qty - 1))}
                       disabled={qty === 0}
-                      className="flex h-11 w-11 shrink-0 touch-manipulation items-center justify-center rounded-full border border-marca-noche/20 text-lg font-bold leading-none disabled:cursor-not-allowed disabled:opacity-30"
+                      className="flex h-11 w-11 shrink-0 touch-manipulation items-center justify-center rounded-full border border-line-strong text-lg font-bold leading-none disabled:cursor-not-allowed disabled:opacity-30"
                       aria-label={`Restar ${card.name}`}
                     >
                       −
@@ -152,7 +152,7 @@ export function CardPickerGrid({
                       type="button"
                       onClick={() => onChange(card.id, Math.min(max, qty + 1))}
                       disabled={qty >= max}
-                      className="flex h-11 w-11 shrink-0 touch-manipulation items-center justify-center rounded-full border border-marca-noche/20 text-lg font-bold leading-none disabled:cursor-not-allowed disabled:opacity-30"
+                      className="flex h-11 w-11 shrink-0 touch-manipulation items-center justify-center rounded-full border border-line-strong text-lg font-bold leading-none disabled:cursor-not-allowed disabled:opacity-30"
                       aria-label={`Sumar ${card.name}`}
                     >
                       +

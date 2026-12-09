@@ -79,7 +79,7 @@ export function RedeemForm({
         className="flex w-full max-w-sm flex-col items-center gap-4"
       >
         {error && (
-          <p className="w-full rounded border border-marca-rojo/40 bg-marca-rojo/10 px-3 py-2 text-center text-sm text-marca-rojo">
+          <p className="w-full rounded border border-danger/40 bg-danger/10 px-3 py-2 text-center text-sm text-danger">
             {error}
           </p>
         )}
@@ -89,7 +89,7 @@ export function RedeemForm({
         <button
           type="submit"
           disabled={loading || !isComplete}
-          className="w-full touch-manipulation rounded-xl bg-marca-rojo px-6 py-4 text-lg font-bold text-marca-claro transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+          className="w-full touch-manipulation rounded-xl bg-primary px-6 py-4 text-lg font-bold text-on-primary-soft transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
         >
           {loading ? "Canjeando…" : "Canjear código"}
         </button>

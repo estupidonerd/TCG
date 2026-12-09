@@ -9,10 +9,15 @@ import type { FeedbackType } from "@/lib/supabase/types";
 
 const TYPES: FeedbackType[] = ["falla", "sugerencia", "otro"];
 
+// Colores: tokens de VALOR SIMPLE por var() (surface-raised, fg, accent,
+// primary, on-primary), nunca los que se calculan con color-mix (muted, line,
+// line-strong ni opacidades tipo fg/60). Los grises translúcidos
+// rgba(0, 0, 33, …) y la sombra siguen escritos aquí a propósito: como token
+// necesitarían color-mix. Ver la nota de Safari en components/ui/confirm-dialog.tsx.
 const COLOR = {
-  violeta: "#8100cc",
-  noche: "#000021",
-  rojo: "#ff3333",
+  violeta: "var(--accent)",
+  rojo: "var(--primary)",
+  noche: "var(--fg)",
 };
 
 // Mismo patrón que ConfirmDialog: portal a document.body y estilos inline
@@ -76,7 +81,7 @@ export function FeedbackModal({ onClose }: { onClose: () => void }) {
           width: "100%",
           maxWidth: "384px",
           borderRadius: "16px",
-          backgroundColor: "#ffffff",
+          backgroundColor: "var(--surface-raised)",
           padding: "24px",
           boxShadow: "0 20px 25px rgba(0, 0, 0, 0.25)",
         }}
@@ -100,7 +105,7 @@ export function FeedbackModal({ onClose }: { onClose: () => void }) {
                   padding: "8px 20px",
                   fontSize: "14px",
                   fontWeight: 700,
-                  color: "#ffffff",
+                  color: "var(--on-primary)",
                   cursor: "pointer",
                 }}
               >
@@ -125,7 +130,7 @@ export function FeedbackModal({ onClose }: { onClose: () => void }) {
                     borderRadius: "10px",
                     border: `1px solid ${type === option ? COLOR.violeta : "rgba(0, 0, 33, 0.15)"}`,
                     background: type === option ? COLOR.violeta : "transparent",
-                    color: type === option ? "#ffffff" : COLOR.noche,
+                    color: type === option ? "var(--on-primary)" : COLOR.noche,
                     padding: "8px 4px",
                     fontSize: "13px",
                     fontWeight: 600,
@@ -189,7 +194,7 @@ export function FeedbackModal({ onClose }: { onClose: () => void }) {
                   padding: "8px 20px",
                   fontSize: "14px",
                   fontWeight: 700,
-                  color: "#ffffff",
+                  color: "var(--on-primary)",
                   cursor: sending ? "default" : "pointer",
                   opacity: sending ? 0.6 : 1,
                 }}

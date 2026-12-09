@@ -42,13 +42,13 @@ export function CodeInput({
         placeholder="ABCD-EFGH-JKMN"
         maxLength={14}
         aria-label="Código de canje"
-        className="w-full rounded-xl border-2 border-marca-noche/20 bg-white px-4 py-5 text-center font-mono text-2xl tracking-[0.15em] text-marca-noche placeholder:text-marca-noche/30 focus:border-marca-violeta focus:outline-none disabled:opacity-60 sm:text-3xl"
+        className="w-full rounded-xl border-2 border-line-strong bg-surface px-4 py-5 text-center font-mono text-2xl tracking-[0.15em] text-fg placeholder:text-fg/30 focus:border-accent focus:outline-none disabled:opacity-60 sm:text-3xl"
       />
       <button
         type="button"
         onClick={handlePaste}
         disabled={disabled}
-        className="touch-manipulation select-none text-sm font-medium text-marca-violeta hover:underline disabled:opacity-60"
+        className="touch-manipulation select-none text-sm font-medium text-accent hover:underline disabled:opacity-60"
       >
         Pegar desde el portapapeles
       </button>

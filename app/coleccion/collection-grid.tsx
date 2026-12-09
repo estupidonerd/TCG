@@ -44,7 +44,7 @@ function TradeIcon() {
 }
 
 const selectClass =
-  "rounded border border-marca-noche/20 bg-white px-3 py-2 text-sm text-marca-noche focus:border-marca-violeta focus:outline-none";
+  "rounded border border-line-strong bg-surface px-3 py-2 text-sm text-fg focus:border-accent focus:outline-none";
 
 export function CollectionGrid({
   cards,
@@ -153,24 +153,24 @@ export function CollectionGrid({
             onClick={() => setShowTradeSettings(true)}
             aria-label="Preferencia de intercambio"
             title="Preferencia de intercambio"
-            className="inline-flex h-9 w-9 shrink-0 touch-manipulation items-center justify-center rounded-full text-marca-noche/50 transition-colors hover:bg-marca-noche/5 hover:text-marca-violeta focus-visible:text-marca-violeta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-marca-violeta/40 active:bg-marca-noche/10"
+            className="inline-flex h-9 w-9 shrink-0 touch-manipulation items-center justify-center rounded-full text-fg/50 transition-colors hover:bg-fg/5 hover:text-accent focus-visible:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 active:bg-fg/10"
           >
             <TradeIcon />
           </button>
         </div>
-        <p className="text-lg font-semibold text-marca-noche">
+        <p className="text-lg font-semibold text-fg">
           {totalObtained} / {cards.length} cartas conseguidas
         </p>
         {totalObtained === 0 && (
           // Jugador nuevo, sin ninguna carta: el primer paso es canjear el
           // código que le llegó por correo (pestaña Canjear).
-          <div className="flex flex-col items-start gap-3 rounded-xl border border-marca-rojo/30 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-marca-noche/70">
+          <div className="flex flex-col items-start gap-3 rounded-xl border border-primary/30 bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-fg/70">
               Todavía no tienes cartas. Canjea el código que te llegó por correo para abrir tu primer sobre.
             </p>
             <Link
               href="/canjear"
-              className="w-full shrink-0 touch-manipulation rounded-xl bg-marca-rojo px-6 py-3 text-center text-base font-bold text-marca-claro transition-opacity hover:opacity-90 sm:w-auto"
+              className="w-full shrink-0 touch-manipulation rounded-xl bg-primary px-6 py-3 text-center text-base font-bold text-on-primary-soft transition-opacity hover:opacity-90 sm:w-auto"
             >
               Canjear código
             </Link>
@@ -186,7 +186,7 @@ export function CollectionGrid({
               return (
                 <span
                   key={set.id}
-                  className="rounded-full border border-marca-noche/15 bg-white px-3 py-1 text-xs font-semibold text-marca-noche/80"
+                  className="rounded-full border border-fg/15 bg-surface px-3 py-1 text-xs font-semibold text-fg/80"
                 >
                   {set.name}: {progress.obtained}/{progress.total}
                 </span>
@@ -265,7 +265,7 @@ export function CollectionGrid({
           type="button"
           onClick={clearFilters}
           disabled={!filtersChanged}
-          className="touch-manipulation rounded border border-marca-noche/20 bg-white px-3 py-2 text-sm font-semibold text-marca-noche hover:border-marca-violeta hover:text-marca-violeta disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-marca-noche/20 disabled:hover:text-marca-noche"
+          className="touch-manipulation rounded border border-line-strong bg-surface px-3 py-2 text-sm font-semibold text-fg hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line-strong disabled:hover:text-fg"
         >
           Limpiar filtros
         </button>

@@ -95,18 +95,18 @@ export function PrintStudio({
             <button
               type="button"
               onClick={selectAll}
-              className="rounded-full border border-marca-noche/20 px-4 py-1.5 text-sm font-semibold hover:bg-marca-noche/5"
+              className="rounded-full border border-line-strong px-4 py-1.5 text-sm font-semibold hover:bg-fg/5"
             >
               Seleccionar todas
             </button>
             <button
               type="button"
               onClick={clearAll}
-              className="rounded-full border border-marca-noche/20 px-4 py-1.5 text-sm font-semibold hover:bg-marca-noche/5"
+              className="rounded-full border border-line-strong px-4 py-1.5 text-sm font-semibold hover:bg-fg/5"
             >
               Ninguna
             </button>
-            <span className="text-sm text-marca-noche/60">
+            <span className="text-sm text-muted">
               {selected.size} {selected.size === 1 ? "seleccionada" : "seleccionadas"}
             </span>
 
@@ -115,7 +115,7 @@ export function PrintStudio({
               <select
                 value={printMode}
                 onChange={(event) => setPrintMode(event.target.value as PrintMode)}
-                className="rounded-lg border border-marca-noche/20 px-2 py-1.5"
+                className="rounded-lg border border-line-strong px-2 py-1.5"
               >
                 <option value="carta">Imprimir carta</option>
                 <option value="postal">Imprimir postal</option>
@@ -127,7 +127,7 @@ export function PrintStudio({
               <select
                 value={pageSize}
                 onChange={(event) => setPageSize(event.target.value as PageSizeKey)}
-                className="rounded-lg border border-marca-noche/20 px-2 py-1.5"
+                className="rounded-lg border border-line-strong px-2 py-1.5"
               >
                 {Object.entries(PAGE_SIZES).map(([key, size]) => (
                   <option key={key} value={key}>
@@ -148,7 +148,7 @@ export function PrintStudio({
                   onClick={() => toggle(card.id)}
                   aria-pressed={isSelected}
                   className={`card-relief relative aspect-[5/7] overflow-hidden rounded-lg border-2 transition-colors ${
-                    isSelected ? "border-marca-violeta" : "border-marca-noche/10"
+                    isSelected ? "border-accent" : "border-line"
                   }`}
                 >
                   {card.image_front_url ? (
@@ -186,7 +186,7 @@ export function PrintStudio({
                     </div>
                   )}
                   {isSelected && (
-                    <span className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-marca-violeta text-xs font-bold text-white">
+                    <span className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-xs font-bold text-on-primary">
                       ✓
                     </span>
                   )}
@@ -195,13 +195,13 @@ export function PrintStudio({
             })}
           </div>
 
-          {error && <p className="text-sm font-semibold text-marca-rojo">{error}</p>}
+          {error && <p className="text-sm font-semibold text-danger">{error}</p>}
 
           <button
             type="button"
             onClick={handleGenerate}
             disabled={selected.size === 0 || pending}
-            className="self-start rounded-xl bg-marca-rojo px-6 py-3 text-sm font-bold text-marca-claro transition-opacity hover:opacity-90 disabled:opacity-40"
+            className="self-start rounded-xl bg-primary px-6 py-3 text-sm font-bold text-on-primary-soft transition-opacity hover:opacity-90 disabled:opacity-40"
           >
             {pending
               ? "Generando…"
@@ -216,20 +216,20 @@ export function PrintStudio({
             <button
               type="button"
               onClick={() => setAssets(null)}
-              className="rounded-full border border-marca-noche/20 px-4 py-1.5 text-sm font-semibold hover:bg-marca-noche/5"
+              className="rounded-full border border-line-strong px-4 py-1.5 text-sm font-semibold hover:bg-fg/5"
             >
               ← Cambiar selección
             </button>
             <button
               type="button"
               onClick={() => window.print()}
-              className="rounded-xl bg-marca-rojo px-6 py-3 text-sm font-bold text-marca-claro transition-opacity hover:opacity-90"
+              className="rounded-xl bg-primary px-6 py-3 text-sm font-bold text-on-primary-soft transition-opacity hover:opacity-90"
             >
               Imprimir
             </button>
           </div>
 
-          <p className="text-sm text-marca-noche/70 print:hidden">
+          <p className="text-sm text-fg/70 print:hidden">
             Imprime al 100% de tamaño (sin &quot;ajustar a página&quot;). Recorta cada bloque por
             las marcas de las esquinas, dobla por la línea punteada y pega con barra de
             pegamento.

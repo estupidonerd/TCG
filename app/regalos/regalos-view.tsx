@@ -123,7 +123,7 @@ export function RegalosView({
       {error && (
         <p
           role="alert"
-          className="rounded border border-marca-rojo/40 bg-marca-rojo/10 px-3 py-2 text-sm text-marca-rojo"
+          className="rounded border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger"
         >
           {error}
         </p>
@@ -146,9 +146,9 @@ export function RegalosView({
                   onOpen={() => handleOpen(gift)}
                 />
                 {gift.message && (
-                  <p className="text-sm font-light italic text-marca-noche/80">“{gift.message}”</p>
+                  <p className="text-sm font-light italic text-fg/80">“{gift.message}”</p>
                 )}
-                <p className="text-xs text-marca-noche/50">{formatColombiaDateTime(gift.created_at)}</p>
+                <p className="text-xs text-fg/50">{formatColombiaDateTime(gift.created_at)}</p>
               </li>
             ))}
           </ul>
@@ -162,34 +162,34 @@ export function RegalosView({
           </h2>
           <ul className="flex flex-col gap-3">
             {gifts.opened.map((gift) => (
-              <li key={gift.id} className="flex flex-col gap-2 rounded-lg border border-marca-noche/10 bg-white p-4">
-                <p className="text-xs text-marca-noche/50">{formatColombiaDateTime(gift.opened_at)}</p>
+              <li key={gift.id} className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-4">
+                <p className="text-xs text-fg/50">{formatColombiaDateTime(gift.opened_at)}</p>
                 {gift.message && (
-                  <p className="text-sm font-light italic text-marca-noche/80">“{gift.message}”</p>
+                  <p className="text-sm font-light italic text-fg/80">“{gift.message}”</p>
                 )}
                 <ul className="flex flex-col gap-1 text-sm">
                   {(gift.packs ?? []).map((pack) => (
                     <li key={pack.pack_type_id} className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-marca-noche">
+                      <span className="font-semibold text-fg">
                         {pack.name}
                         {pack.quantity > 1 && (
-                          <span className="font-normal text-marca-noche/60"> ×{pack.quantity}</span>
+                          <span className="font-normal text-muted"> ×{pack.quantity}</span>
                         )}
                       </span>
-                      <span className="shrink-0 text-xs text-marca-noche/60">
+                      <span className="shrink-0 text-xs text-muted">
                         {pack.quantity === 1 ? "Sobre" : "Sobres"}
                       </span>
                     </li>
                   ))}
                   {gift.cards.map((card) => (
                     <li key={card.card_id} className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-marca-noche">
+                      <span className="font-semibold text-fg">
                         {card.name}
                         {card.quantity > 1 && (
-                          <span className="font-normal text-marca-noche/60"> ×{card.quantity}</span>
+                          <span className="font-normal text-muted"> ×{card.quantity}</span>
                         )}
                       </span>
-                      <span className="shrink-0 text-xs text-marca-noche/60">
+                      <span className="shrink-0 text-xs text-muted">
                         {RARITY_LABELS[card.rarity]}
                       </span>
                     </li>
@@ -245,7 +245,7 @@ function SealedGiftButton({
         sweeping={shine.sweeping}
         onSweepEnd={shine.end}
       />
-      <span className="relative w-full bg-marca-noche/60 px-2 py-2 text-center text-xs font-bold uppercase tracking-wide backdrop-blur-sm">
+      <span className="relative w-full bg-fg/60 px-2 py-2 text-center text-xs font-bold uppercase tracking-wide backdrop-blur-sm">
         {opening ? "Abriendo…" : "Toca para abrir"}
       </span>
     </button>

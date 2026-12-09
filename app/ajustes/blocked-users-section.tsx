@@ -37,8 +37,8 @@ export function BlockedUsersSection({
   };
 
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-marca-noche/10 bg-white p-4">
-      <h2 className="text-lg font-bold text-marca-noche">Usuarios bloqueados</h2>
+    <section className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
+      <h2 className="text-lg font-bold text-fg">Usuarios bloqueados</h2>
 
       {blocked.length === 0 ? (
         <EmptyState icon="🛡️" message="No tienes a nadie bloqueado." compact />
@@ -47,16 +47,16 @@ export function BlockedUsersSection({
           {blocked.map((entry) => (
             <li
               key={entry.blockedId}
-              className="flex items-center justify-between gap-3 rounded-lg border border-marca-noche/10 px-3 py-2.5"
+              className="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2.5"
             >
-              <span className="truncate text-sm font-semibold text-marca-noche">
+              <span className="truncate text-sm font-semibold text-fg">
                 {entry.profile ? profileLabel(entry.profile) : "Jugador"}
               </span>
               <button
                 type="button"
                 onClick={() => handleUnblock(entry.blockedId)}
                 disabled={removingId === entry.blockedId}
-                className="shrink-0 touch-manipulation rounded-full border border-marca-noche/20 px-3 py-1.5 text-xs font-semibold text-marca-noche/60 transition-colors hover:border-marca-violeta hover:text-marca-violeta disabled:opacity-50"
+                className="shrink-0 touch-manipulation rounded-full border border-line-strong px-3 py-1.5 text-xs font-semibold text-muted transition-colors hover:border-accent hover:text-accent disabled:opacity-50"
               >
                 {removingId === entry.blockedId ? "Desbloqueando…" : "Desbloquear"}
               </button>

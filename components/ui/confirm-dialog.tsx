@@ -11,13 +11,25 @@ import { createPortal } from "react-dom";
 // parcheando clase por clase: TODO acá abajo está en estilos inline
 // explícitos, sin ninguna clase de Tailwind (ni siquiera bg-white),
 // para sacar de la ecuación cualquier duda sobre cómo ese navegador
-// resuelve custom properties, color-mix() o lo que sea. Sigue montado
+// resuelve custom properties, color-mix() o lo que sea.
+//
+// Causa que sospechamos (no quedó anotada la versión de ese Safari): Tailwind 4
+// necesita Safari 16.4 o más nuevo (capas de CSS, color-mix(), @property). En
+// un Safari anterior sus clases no se aplican, y eso explica las tres fallas.
+// Por eso aquí los colores van en estilos en línea con var() de tokens de
+// valor simple (var() existe en Safari desde 2016 y los tokens están fuera de
+// las capas de Tailwind), nunca con color-mix. Sigue montado
 // con un portal a document.body para no quedar atrapado dentro del
 // position:fixed de otro modal.
+// Colores: tokens de VALOR SIMPLE por var() (surface-raised, fg, accent,
+// primary, on-primary), nunca los que se calculan con color-mix (muted, line,
+// line-strong ni opacidades tipo fg/60). Los grises translúcidos
+// rgba(0, 0, 33, …) y la sombra siguen escritos aquí a propósito: como token
+// necesitarían color-mix. Ver la nota de Safari en components/ui/confirm-dialog.tsx.
 const COLOR = {
-  violeta: "#8100cc",
-  rojo: "#ff3333",
-  noche: "#000021",
+  violeta: "var(--accent)",
+  rojo: "var(--primary)",
+  noche: "var(--fg)",
 };
 
 export function ConfirmDialog({
@@ -60,7 +72,7 @@ export function ConfirmDialog({
           width: "100%",
           maxWidth: "384px",
           borderRadius: "16px",
-          backgroundColor: "#ffffff",
+          backgroundColor: "var(--surface-raised)",
           padding: "24px",
           boxShadow: "0 20px 25px rgba(0, 0, 0, 0.25)",
         }}
@@ -95,7 +107,7 @@ export function ConfirmDialog({
               padding: "8px 20px",
               fontSize: "14px",
               fontWeight: 700,
-              color: "#ffffff",
+              color: "var(--on-primary)",
               cursor: "pointer",
             }}
           >

@@ -22,7 +22,7 @@ export function FeedbackButton() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Enviar feedback"
-        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-50 flex h-12 w-12 touch-manipulation items-center justify-center rounded-full bg-marca-violeta text-xl shadow-lg transition-opacity hover:opacity-90 print:hidden"
+        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-50 flex h-12 w-12 touch-manipulation items-center justify-center rounded-full bg-accent text-xl shadow-lg transition-opacity hover:opacity-90 print:hidden"
       >
         <span aria-hidden="true">💬</span>
       </button>

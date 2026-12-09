@@ -26,7 +26,7 @@ export function SaveContactButton({
 
   if (saved) {
     return (
-      <span className="text-xs font-semibold text-marca-noche/40">
+      <span className="text-xs font-semibold text-fg/40">
         ✓ En tus amigos
       </span>
     );
@@ -54,11 +54,11 @@ export function SaveContactButton({
         type="button"
         onClick={handleSave}
         disabled={pending}
-        className="touch-manipulation rounded-full border border-marca-violeta px-3 py-1.5 text-xs font-semibold text-marca-violeta transition-colors hover:bg-marca-violeta hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+        className="touch-manipulation rounded-full border border-accent px-3 py-1.5 text-xs font-semibold text-accent transition-colors hover:bg-accent hover:text-on-primary disabled:cursor-not-allowed disabled:opacity-50"
       >
         {pending ? "Agregando…" : "Agregar amigo"}
       </button>
-      {error && <span className="text-xs text-marca-rojo">{error}</span>}
+      {error && <span className="text-xs text-danger">{error}</span>}
     </div>
   );
 }

@@ -24,7 +24,7 @@ export function SiteHeader() {
   if (loading || !user || pathname.startsWith("/admin") || pathname === "/baneado") return null;
 
   return (
-    <header className="sticky top-0 z-40 flex flex-col gap-1.5 border-b border-marca-noche/5 bg-marca-claro px-4 py-3 [padding-left:max(1rem,env(safe-area-inset-left))] [padding-right:max(1rem,env(safe-area-inset-right))] [padding-top:max(0.75rem,env(safe-area-inset-top))] print:hidden sm:px-6">
+    <header className="sticky top-0 z-40 flex flex-col gap-1.5 border-b border-fg/5 bg-page px-4 py-3 [padding-left:max(1rem,env(safe-area-inset-left))] [padding-right:max(1rem,env(safe-area-inset-right))] [padding-top:max(0.75rem,env(safe-area-inset-top))] print:hidden sm:px-6">
       <div className="flex items-center justify-between gap-3">
         <SiteNav />
         <UserMenu />

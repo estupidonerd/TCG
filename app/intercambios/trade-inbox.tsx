@@ -18,9 +18,9 @@ import type { TradeItemWithCard, TradeWithDetails } from "./page";
 type Tab = "recibidas" | "enviadas" | "historial";
 
 const STATUS_STYLE: Record<TradeStatus, string> = {
-  pendiente: "border-marca-amarillo bg-marca-amarillo/20 text-marca-noche",
+  pendiente: "border-highlight bg-highlight/20 text-fg",
   aceptado: "border-green-400 bg-green-100 text-green-700",
-  rechazado: "border-marca-rojo/40 bg-marca-rojo/10 text-marca-rojo",
+  rechazado: "border-danger/40 bg-danger/10 text-danger",
   cancelado: "border-gray-300 bg-gray-100 text-gray-500",
   expirado: "border-gray-300 bg-gray-100 text-gray-500",
 };
@@ -129,7 +129,7 @@ export function TradeInbox({
         <h1 className="text-3xl sm:text-4xl">Intercambios</h1>
         <Link
           href="/intercambios/nuevo"
-          className="touch-manipulation rounded-xl bg-marca-rojo px-4 py-2.5 text-sm font-bold text-marca-claro transition-opacity hover:opacity-90"
+          className="touch-manipulation rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-on-primary-soft transition-opacity hover:opacity-90"
         >
           Nuevo intercambio
         </Link>
@@ -152,7 +152,7 @@ export function TradeInbox({
           type="button"
           onClick={() => setShowClearConfirm(true)}
           disabled={clearingHistory}
-          className="touch-manipulation self-start text-xs font-semibold text-marca-noche/50 underline decoration-dotted hover:text-marca-rojo disabled:opacity-50"
+          className="touch-manipulation self-start text-xs font-semibold text-fg/50 underline decoration-dotted hover:text-primary disabled:opacity-50"
         >
           {clearingHistory ? "Borrando…" : "Borrar historial"}
         </button>
@@ -173,10 +173,10 @@ export function TradeInbox({
 
       <ul className="flex flex-col gap-4">
         {shown.map((trade) => (
-          <li key={trade.id} className="rounded-xl border border-marca-noche/10 bg-white p-4">
+          <li key={trade.id} className="rounded-xl border border-line bg-surface p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <p className="font-semibold text-marca-noche">{tradePartyLabel(trade.otherParty, trade.otherPartyDeleted)}</p>
+                <p className="font-semibold text-fg">{tradePartyLabel(trade.otherParty, trade.otherPartyDeleted)}</p>
                 <span
                   className={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${STATUS_STYLE[trade.status]}`}
                 >
@@ -195,7 +195,7 @@ export function TradeInbox({
             </div>
 
             {trade.message && (
-              <p className="mt-2 rounded-lg bg-marca-claro px-3 py-2 text-sm italic text-marca-noche/80">
+              <p className="mt-2 rounded-lg bg-page px-3 py-2 text-sm italic text-fg/80">
                 &quot;{trade.message}&quot;
               </p>
             )}
@@ -214,7 +214,7 @@ export function TradeInbox({
             </div>
 
             <div className="mt-3 flex items-center justify-between gap-2">
-              <p className="text-xs text-marca-noche/40">
+              <p className="text-xs text-fg/40">
                 {trade.status === "pendiente"
                   ? `Vence el ${formatDate(trade.expires_at)}`
                   : `Resuelto el ${formatDate(trade.resolved_at)}`}
@@ -228,7 +228,7 @@ export function TradeInbox({
                         type="button"
                         onClick={() => handleReject(trade.id)}
                         disabled={pendingAction === trade.id}
-                        className="touch-manipulation rounded-full border border-marca-rojo/40 px-3 py-2 text-xs font-bold text-marca-rojo disabled:opacity-50"
+                        className="touch-manipulation rounded-full border border-danger/40 px-3 py-2 text-xs font-bold text-danger disabled:opacity-50"
                       >
                         Rechazar
                       </button>
@@ -236,7 +236,7 @@ export function TradeInbox({
                         type="button"
                         onClick={() => handleAccept(trade)}
                         disabled={pendingAction === trade.id}
-                        className="touch-manipulation rounded-full bg-marca-rojo px-3 py-2 text-xs font-bold text-marca-claro disabled:opacity-50"
+                        className="touch-manipulation rounded-full bg-primary px-3 py-2 text-xs font-bold text-on-primary-soft disabled:opacity-50"
                       >
                         Aceptar
                       </button>
@@ -246,7 +246,7 @@ export function TradeInbox({
                       type="button"
                       onClick={() => handleCancel(trade.id)}
                       disabled={pendingAction === trade.id}
-                      className="touch-manipulation rounded-full border border-marca-noche/20 px-3 py-2 text-xs font-semibold text-marca-noche/60 disabled:opacity-50"
+                      className="touch-manipulation rounded-full border border-line-strong px-3 py-2 text-xs font-semibold text-muted disabled:opacity-50"
                     >
                       Cancelar oferta
                     </button>
@@ -256,7 +256,7 @@ export function TradeInbox({
             </div>
 
             {errorByTrade[trade.id] && (
-              <p className="mt-2 text-xs font-semibold text-marca-rojo">{errorByTrade[trade.id]}</p>
+              <p className="mt-2 text-xs font-semibold text-danger">{errorByTrade[trade.id]}</p>
             )}
           </li>
         ))}
@@ -301,7 +301,7 @@ function TabButton({
       type="button"
       onClick={onClick}
       className={`touch-manipulation whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
-        active ? "bg-marca-violeta text-white" : "bg-marca-noche/5 text-marca-noche/60"
+        active ? "bg-accent text-on-primary" : "bg-fg/5 text-muted"
       }`}
     >
       {children}
@@ -340,16 +340,16 @@ function ItemsColumn({
 }) {
   return (
     <div>
-      <p className="mb-1.5 truncate text-xs font-bold uppercase tracking-wide text-marca-noche/50">
+      <p className="mb-1.5 truncate text-xs font-bold uppercase tracking-wide text-fg/50">
         {title}
       </p>
       {items.length === 0 ? (
-        <p className="text-xs text-marca-noche/30">Nada</p>
+        <p className="text-xs text-fg/30">Nada</p>
       ) : (
         <ul className="flex flex-col gap-1.5">
           {items.map((item) => (
             <li key={item.id} className="flex items-center gap-1.5">
-              <div className="relative h-9 w-7 shrink-0 overflow-hidden rounded border border-marca-noche/10 bg-gray-200">
+              <div className="relative h-9 w-7 shrink-0 overflow-hidden rounded border border-line bg-gray-200">
                 {item.card?.image_front_url && (
                   <>
                     <Image
@@ -381,7 +381,7 @@ function ItemsColumn({
                   </>
                 )}
               </div>
-              <span className="truncate text-xs text-marca-noche">
+              <span className="truncate text-xs text-fg">
                 {item.card?.name ?? "Carta"}
                 {item.quantity > 1 && ` x${item.quantity}`}
               </span>

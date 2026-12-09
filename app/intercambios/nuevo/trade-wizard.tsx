@@ -179,12 +179,12 @@ export function TradeWizard({
                     type="button"
                     onClick={() => handleSelectContact(contact)}
                     disabled={!contact.profile}
-                    className="flex w-full touch-manipulation items-center gap-3 rounded-xl border border-marca-noche/10 bg-white p-3 text-left disabled:opacity-40"
+                    className="flex w-full touch-manipulation items-center gap-3 rounded-xl border border-line bg-surface p-3 text-left disabled:opacity-40"
                   >
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-marca-violeta text-sm font-bold text-white">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-on-primary">
                       {(contact.nickname || profileLabel(contact.profile)).charAt(0).toUpperCase()}
                     </div>
-                    <span className="font-semibold text-marca-noche">
+                    <span className="font-semibold text-fg">
                       {contact.nickname || profileLabel(contact.profile)}
                     </span>
                   </button>
@@ -193,8 +193,8 @@ export function TradeWizard({
             </ul>
           )}
 
-          <div className="rounded-xl border border-marca-noche/10 bg-white p-4">
-            <p className="mb-2 text-sm font-semibold text-marca-noche">
+          <div className="rounded-xl border border-line bg-surface p-4">
+            <p className="mb-2 text-sm font-semibold text-fg">
               Buscar por código de jugador
             </p>
             <div className="flex gap-2">
@@ -204,18 +204,18 @@ export function TradeWizard({
                 onChange={(event) => setCodeQuery(event.target.value.toUpperCase())}
                 placeholder="Código de 8 caracteres"
                 maxLength={8}
-                className="flex-1 rounded-lg border border-marca-noche/20 px-3 py-2.5 font-mono text-sm uppercase tracking-wider focus:border-marca-violeta focus:outline-none"
+                className="flex-1 rounded-lg border border-line-strong px-3 py-2.5 font-mono text-sm uppercase tracking-wider focus:border-accent focus:outline-none"
               />
               <button
                 type="button"
                 onClick={handleCodeSearch}
                 disabled={codeSearching || codeQuery.trim().length !== 8}
-                className="touch-manipulation rounded-lg bg-marca-violeta px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40"
+                className="touch-manipulation rounded-lg bg-accent px-4 py-2.5 text-sm font-bold text-on-primary disabled:opacity-40"
               >
                 {codeSearching ? "…" : "Buscar"}
               </button>
             </div>
-            {codeError && <p className="mt-2 text-xs font-semibold text-marca-rojo">{codeError}</p>}
+            {codeError && <p className="mt-2 text-xs font-semibold text-danger">{codeError}</p>}
             {codeResult && (
               <button
                 type="button"
@@ -223,10 +223,10 @@ export function TradeWizard({
                   setRecipient(codeResult);
                   setStep("offer");
                 }}
-                className="mt-3 flex w-full touch-manipulation items-center justify-between gap-2 rounded-lg border border-marca-violeta bg-marca-violeta/5 px-3 py-2.5 text-left"
+                className="mt-3 flex w-full touch-manipulation items-center justify-between gap-2 rounded-lg border border-accent bg-accent/5 px-3 py-2.5 text-left"
               >
-                <span className="font-semibold text-marca-noche">{profileLabel(codeResult)}</span>
-                <span className="text-xs font-bold text-marca-violeta">Elegir →</span>
+                <span className="font-semibold text-fg">{profileLabel(codeResult)}</span>
+                <span className="text-xs font-bold text-accent">Elegir →</span>
               </button>
             )}
           </div>
@@ -262,7 +262,7 @@ export function TradeWizard({
             ¿Qué le pides a {profileLabel(recipient)}?
           </h2>
           {theirCardsLoading ? (
-            <p className="py-8 text-center text-sm text-marca-noche/50">Cargando su colección…</p>
+            <p className="py-8 text-center text-sm text-fg/50">Cargando su colección…</p>
           ) : (
             <CardPickerGrid
               cards={theirRequestCards}
@@ -288,7 +288,7 @@ export function TradeWizard({
           <RecipientHeader recipient={recipient} onChange={() => setStep("recipient")} />
 
           <div>
-            <label className="mb-1 block text-sm font-semibold text-marca-noche">
+            <label className="mb-1 block text-sm font-semibold text-fg">
               Mensaje (opcional)
             </label>
             <textarea
@@ -297,7 +297,7 @@ export function TradeWizard({
               maxLength={280}
               rows={3}
               placeholder="Escribí algo corto…"
-              className="w-full rounded-lg border border-marca-noche/20 px-3 py-2.5 text-sm focus:border-marca-violeta focus:outline-none"
+              className="w-full rounded-lg border border-line-strong px-3 py-2.5 text-sm focus:border-accent focus:outline-none"
             />
           </div>
 
@@ -309,14 +309,14 @@ export function TradeWizard({
           />
 
           {submitError && (
-            <p className="rounded border border-marca-rojo/40 bg-marca-rojo/10 px-3 py-2 text-sm text-marca-rojo">
+            <p className="rounded border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
               {submitError}
             </p>
           )}
         </div>
       )}
 
-      <div className="fixed inset-x-0 bottom-0 z-30 flex justify-center border-t border-marca-noche/10 bg-marca-claro/95 p-3 backdrop-blur-sm">
+      <div className="fixed inset-x-0 bottom-0 z-30 flex justify-center border-t border-line bg-page/95 p-3 backdrop-blur-sm">
         <div className="flex w-full max-w-3xl items-center justify-between gap-3">
           {step !== "recipient" ? (
             <button
@@ -326,7 +326,7 @@ export function TradeWizard({
                 else if (step === "request") setStep("offer");
                 else if (step === "review") setStep("request");
               }}
-              className="touch-manipulation rounded-xl border border-marca-noche/20 px-5 py-3 text-sm font-semibold text-marca-noche"
+              className="touch-manipulation rounded-xl border border-line-strong px-5 py-3 text-sm font-semibold text-fg"
             >
               ← Atrás
             </button>
@@ -339,7 +339,7 @@ export function TradeWizard({
               type="button"
               onClick={() => setStep("request")}
               disabled={offerCount === 0}
-              className="touch-manipulation rounded-xl bg-marca-rojo px-6 py-3 text-sm font-bold text-marca-claro disabled:cursor-not-allowed disabled:opacity-40"
+              className="touch-manipulation rounded-xl bg-primary px-6 py-3 text-sm font-bold text-on-primary-soft disabled:cursor-not-allowed disabled:opacity-40"
             >
               Continuar
             </button>
@@ -349,7 +349,7 @@ export function TradeWizard({
             <button
               type="button"
               onClick={() => setStep("review")}
-              className="touch-manipulation rounded-xl bg-marca-rojo px-6 py-3 text-sm font-bold text-marca-claro"
+              className="touch-manipulation rounded-xl bg-primary px-6 py-3 text-sm font-bold text-on-primary-soft"
             >
               {requestCount === 0 ? "Continuar sin pedir nada" : "Continuar"}
             </button>
@@ -360,7 +360,7 @@ export function TradeWizard({
               type="button"
               onClick={handleSubmit}
               disabled={submitting}
-              className="touch-manipulation rounded-xl bg-marca-rojo px-6 py-3 text-sm font-bold text-marca-claro disabled:cursor-not-allowed disabled:opacity-40"
+              className="touch-manipulation rounded-xl bg-primary px-6 py-3 text-sm font-bold text-on-primary-soft disabled:cursor-not-allowed disabled:opacity-40"
             >
               {submitting ? "Enviando…" : "Enviar oferta"}
             </button>
@@ -391,21 +391,21 @@ function StepIndicator({ step }: { step: Step }) {
           <div key={s.key} className="flex items-center gap-1.5 sm:gap-2">
             <span
               className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                i <= currentIndex ? "bg-marca-violeta text-white" : "bg-marca-noche/10 text-marca-noche/40"
+                i <= currentIndex ? "bg-accent text-on-primary" : "bg-fg/10 text-fg/40"
               }`}
             >
               {i + 1}
             </span>
             <span
-              className={`hidden text-xs font-semibold sm:inline ${i <= currentIndex ? "text-marca-noche" : "text-marca-noche/40"}`}
+              className={`hidden text-xs font-semibold sm:inline ${i <= currentIndex ? "text-fg" : "text-fg/40"}`}
             >
               {s.label}
             </span>
-            {i < steps.length - 1 && <span className="h-px w-3 shrink-0 bg-marca-noche/15 sm:w-4" />}
+            {i < steps.length - 1 && <span className="h-px w-3 shrink-0 bg-fg/15 sm:w-4" />}
           </div>
         ))}
       </div>
-      <p className="text-xs font-semibold text-marca-noche sm:hidden">
+      <p className="text-xs font-semibold text-fg sm:hidden">
         Paso {currentIndex + 1} de {steps.length}: {steps[currentIndex].label}
       </p>
     </div>
@@ -414,14 +414,14 @@ function StepIndicator({ step }: { step: Step }) {
 
 function RecipientHeader({ recipient, onChange }: { recipient: PublicProfile; onChange: () => void }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border border-marca-noche/10 bg-white p-3">
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface p-3">
       <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-marca-violeta text-sm font-bold text-white">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-on-primary">
           {profileLabel(recipient).charAt(0).toUpperCase()}
         </div>
-        <span className="font-semibold text-marca-noche">{profileLabel(recipient)}</span>
+        <span className="font-semibold text-fg">{profileLabel(recipient)}</span>
       </div>
-      <button type="button" onClick={onChange} className="text-xs font-semibold text-marca-violeta">
+      <button type="button" onClick={onChange} className="text-xs font-semibold text-accent">
         Cambiar
       </button>
     </div>
@@ -439,14 +439,14 @@ function ReviewList({
 }) {
   const entries = Array.from(selection.entries()).filter(([, qty]) => qty > 0);
   return (
-    <div className="rounded-xl border border-marca-noche/10 bg-white p-3">
-      <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-marca-noche/50">{title}</p>
+    <div className="rounded-xl border border-line bg-surface p-3">
+      <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-fg/50">{title}</p>
       {entries.length === 0 ? (
-        <p className="text-sm text-marca-noche/40">Nada</p>
+        <p className="text-sm text-fg/40">Nada</p>
       ) : (
         <ul className="flex flex-col gap-1">
           {entries.map(([cardId, qty]) => (
-            <li key={cardId} className="text-sm text-marca-noche">
+            <li key={cardId} className="text-sm text-fg">
               {cardsById.get(cardId)?.name ?? "Carta"} x{qty}
             </li>
           ))}

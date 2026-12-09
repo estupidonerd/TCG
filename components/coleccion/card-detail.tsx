@@ -51,6 +51,8 @@ export function CardDetail({
   // algún mazo para esta carta.
   const maxPublicQuantity = Math.max(0, quantity - Math.max(1, deckReserved));
   const darkPanel = DARK_PANEL_RARITIES.has(card.rarity);
+  // La versión clara usa los tokens de color; la oscura (panel inmersivo de
+  // las rarezas altas) conserva sus colores propios a propósito.
   const router = useRouter();
 
   // Flechas del teclado para ir a la carta anterior/siguiente sin tocar la
@@ -71,18 +73,18 @@ export function CardDetail({
 
   const linkClass = darkPanel
     ? "text-white/70 hover:text-white"
-    : "text-marca-noche/60 hover:text-marca-noche";
+    : "text-muted hover:text-fg";
   const cardBlockClass = darkPanel
     ? "border-white/15 bg-white/10"
-    : "border-marca-noche/10 bg-white";
+    : "border-line bg-surface";
   const badgeNeutralClass = darkPanel
     ? "bg-white/10 text-white"
-    : "bg-marca-noche/10 text-marca-noche";
-  const mutedTextClass = darkPanel ? "text-white/60" : "text-marca-noche/60";
+    : "bg-fg/10 text-fg";
+  const mutedTextClass = darkPanel ? "text-white/60" : "text-muted";
 
   return (
     <main
-      className={`min-h-svh ${darkPanel ? "bg-marca-noche text-white" : "bg-marca-claro text-marca-noche"}`}
+      className={`min-h-svh ${darkPanel ? "bg-marca-noche text-white" : "bg-page text-fg"}`}
     >
       <div className="mx-auto flex max-w-5xl flex-col lg:h-svh lg:flex-row lg:items-stretch">
         {/* Arte: arriba en mobile, columna izquierda fija en desktop. La fila
@@ -228,7 +230,7 @@ export function CardDetail({
                   <div className="flex flex-wrap gap-2">
                     <Link
                       href={`/imprimir?carta=${card.slug}`}
-                      className="rounded-xl bg-marca-rojo px-4 py-2.5 text-sm font-bold text-marca-claro transition-opacity hover:opacity-90"
+                      className="rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-on-primary-soft transition-opacity hover:opacity-90"
                     >
                       Imprimir
                     </Link>
@@ -237,7 +239,7 @@ export function CardDetail({
                       className={`rounded-xl border px-4 py-2.5 text-sm font-bold transition-colors ${
                         darkPanel
                           ? "border-white/30 text-white hover:bg-white/10"
-                          : "border-marca-noche/20 text-marca-noche hover:bg-marca-noche/5"
+                          : "border-line-strong text-fg hover:bg-fg/5"
                       }`}
                     >
                       Ofrecer en intercambio
@@ -348,7 +350,7 @@ export function CardDetail({
               <p className="mt-1 text-sm leading-snug">
                 {capitalizeFirst(genre.base_ability_text)}
               </p>
-              <div className={`my-3 h-px ${darkPanel ? "bg-white/15" : "bg-marca-noche/10"}`} />
+              <div className={`my-3 h-px ${darkPanel ? "bg-white/15" : "bg-fg/10"}`} />
               <p className="mt-1">
                 <span className="font-semibold">{genre.fandom_ability_name}</span>{" "}
                 <span className="font-light opacity-60">- Fandom</span>

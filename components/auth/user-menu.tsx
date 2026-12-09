@@ -81,7 +81,7 @@ export function UserMenu() {
         // Fuera del botón (que tiene overflow-hidden) para que no se recorte.
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute right-0 top-0 z-10 h-3 w-3 rounded-full border-2 border-marca-claro bg-marca-rojo"
+          className="pointer-events-none absolute right-0 top-0 z-10 h-3 w-3 rounded-full border-2 border-page bg-primary"
         />
       )}
       <button
@@ -90,7 +90,7 @@ export function UserMenu() {
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label="Menú de usuario"
-        className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border-2 border-marca-noche bg-marca-violeta text-sm font-bold text-white shadow-sm"
+        className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border-2 border-fg bg-accent text-sm font-bold text-on-primary shadow-sm"
       >
         {avatarUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- avatar remoto (Google), sin necesidad de optimización de next/image
@@ -108,9 +108,9 @@ export function UserMenu() {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full z-50 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-lg border border-black/10 bg-marca-claro p-4 text-left shadow-lg"
+          className="absolute right-0 top-full z-50 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-lg border border-black/10 bg-page p-4 text-left shadow-lg"
         >
-          <p className="truncate text-sm font-semibold text-marca-noche">
+          <p className="truncate text-sm font-semibold text-fg">
             {displayName}
           </p>
 
@@ -118,12 +118,12 @@ export function UserMenu() {
             <button
               type="button"
               onClick={handleCopy}
-              className="mt-3 flex w-full items-center justify-between gap-2 rounded border border-black/10 bg-white px-3 py-2 text-left transition-colors hover:bg-black/[.03]"
+              className="mt-3 flex w-full items-center justify-between gap-2 rounded border border-black/10 bg-surface px-3 py-2 text-left transition-colors hover:bg-black/[.03]"
             >
-              <span className="font-mono text-sm tracking-wider text-marca-noche">
+              <span className="font-mono text-sm tracking-wider text-fg">
                 {profile.player_code}
               </span>
-              <span className="shrink-0 text-xs font-medium text-marca-violeta">
+              <span className="shrink-0 text-xs font-medium text-accent">
                 {copied ? "¡Copiado!" : "Copiar"}
               </span>
             </button>
@@ -132,7 +132,7 @@ export function UserMenu() {
           <Link
             href="/ajustes"
             onClick={() => setOpen(false)}
-            className="mt-3 block w-full rounded border border-black/10 bg-white px-3 py-2 text-center text-sm font-semibold text-marca-noche transition-colors hover:bg-black/[.03]"
+            className="mt-3 block w-full rounded border border-black/10 bg-surface px-3 py-2 text-center text-sm font-semibold text-fg transition-colors hover:bg-black/[.03]"
           >
             Ajustes
           </Link>
@@ -140,12 +140,12 @@ export function UserMenu() {
           <Link
             href="/regalos"
             onClick={() => setOpen(false)}
-            className="mt-3 flex w-full items-center justify-center gap-2 rounded border border-black/10 bg-white px-3 py-2 text-center text-sm font-semibold text-marca-noche transition-colors hover:bg-black/[.03]"
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded border border-black/10 bg-surface px-3 py-2 text-center text-sm font-semibold text-fg transition-colors hover:bg-black/[.03]"
           >
             Regalos
             {giftCount > 0 && (
               <span
-                className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-marca-rojo px-1.5 text-[10px] font-bold text-white"
+                className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[10px] font-bold text-on-primary"
                 aria-label={`${giftCount} ${giftCount === 1 ? "regalo sin abrir" : "regalos sin abrir"}`}
               >
                 {giftCount}
@@ -157,14 +157,14 @@ export function UserMenu() {
             <Link
               href="/proximas"
               onClick={() => setOpen(false)}
-              className="mt-3 flex w-full items-center justify-center gap-2 rounded border border-black/10 bg-white px-3 py-2 text-center text-sm font-semibold text-marca-noche transition-colors hover:bg-black/[.03]"
+              className="mt-3 flex w-full items-center justify-center gap-2 rounded border border-black/10 bg-surface px-3 py-2 text-center text-sm font-semibold text-fg transition-colors hover:bg-black/[.03]"
             >
               Próximas actualizaciones
               {!hasVoted && (
                 <span
                   role="img"
                   aria-label="Pendiente de responder"
-                  className="h-2 w-2 shrink-0 rounded-full bg-marca-rojo"
+                  className="h-2 w-2 shrink-0 rounded-full bg-primary"
                 />
               )}
             </Link>
@@ -174,7 +174,7 @@ export function UserMenu() {
             type="button"
             onClick={handleLogout}
             disabled={signingOut}
-            className="mt-3 w-full rounded border border-marca-rojo px-3 py-2 text-sm font-semibold text-marca-rojo transition-colors hover:bg-marca-rojo hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-3 w-full rounded border border-primary px-3 py-2 text-sm font-semibold text-primary transition-colors hover:bg-primary hover:text-on-primary disabled:cursor-not-allowed disabled:opacity-60"
           >
             {signingOut ? "Cerrando sesión…" : "Cerrar sesión"}
           </button>
