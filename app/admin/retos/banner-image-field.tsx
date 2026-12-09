@@ -31,7 +31,7 @@ export type Dims = { width: number; height: number };
 const smallButton =
   "min-h-9 rounded border border-line-strong bg-surface px-3 text-xs font-semibold text-fg transition-colors hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-50";
 
-// Una imagen del banner: vista previa en 16:7, campo de archivo, avisos de peso y
+// Una imagen del banner: vista previa, campo de archivo, avisos de peso y
 // de proporción (solo avisan, nunca rechazan) y «Quitar imagen».
 export function BannerImageField({
   label,
@@ -176,7 +176,7 @@ export function BannerImageField({
         <span className="flex flex-col">
           <span className="text-sm font-semibold text-fg">Contenido debajo de la imagen (sin superponerse)</span>
           <span className="text-xs text-muted">
-            Desactivado: el contenido empieza en la línea 16:7 y, si tu imagen es más alta, se pone encima de ella.
+            Desactivado: el contenido empieza en la línea 16:4 y, si tu imagen es más alta, se pone encima de ella.
             Activado: el contenido va debajo, cuando la imagen termina, sea cual sea su proporción.
           </span>
         </span>

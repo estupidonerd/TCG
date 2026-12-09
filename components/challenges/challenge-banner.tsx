@@ -11,16 +11,22 @@ import { BANNER_DEFAULT_TEXT_COLOR, BANNER_OVERLAP_PERCENT } from "@/lib/challen
 // pantalla grande y dentro de las vistas previas del admin.
 //
 // Dónde empieza el contenido:
-//  - contentBelow = false (lo normal): en la línea 16:7 (el 43,75 % del ancho) o,
+//  - contentBelow = false (lo normal): en la línea 16:4 (el 25 % del ancho) o,
 //    si la imagen es más baja que eso, donde la imagen termina. Si la imagen es más
 //    alta, el contenido queda ENCIMA de ella.
 //  - contentBelow = true: donde la imagen termina, sea cual sea su proporción.
 //
 // Cómo (sin JavaScript): una cuadrícula de dos renglones. El primero mide
-// fit-content(línea 16:7): lo que mida la imagen, pero sin pasar de la línea. La
+// fit-content(línea 16:4): lo que mida la imagen, pero sin pasar de la línea. La
 // imagen se sale hacia abajo por detrás del contenido (que va en el segundo
 // renglón), y la página sigue contando su alto completo. El título va al fondo del
 // primer renglón: justo encima de donde empieza el contenido.
+//
+// El degradado oscuro (para que el título se lea) tiene su punto más oscuro en esa
+// línea: sube suave hacia arriba y, cuando la imagen sigue por detrás del contenido,
+// también baja suave hacia abajo (sin un corte seco). Si la imagen termina en la
+// línea (o antes, o con «contenido debajo»), el degradado se corta en el borde de la
+// imagen y queda como un degradado normal de abajo hacia arriba.
 //
 // Con imagen, el título va en Titillium Web 900 en mayúsculas abajo a la izquierda,
 // sobre un degradado del azul de la marca que lo mantiene legible (la imagen no
@@ -28,6 +34,19 @@ import { BANNER_DEFAULT_TEXT_COLOR, BANNER_OVERLAP_PERCENT } from "@/lib/challen
 //
 // `heading` es lo que se anuncia como título de la página cuando el banner no tiene
 // título escrito (el nombre de la subpestaña).
+// El degradado: cuánto sube desde la línea, cuánto baja y de qué color va (el azul casi
+// negro de la marca con transparencia). La parte más oscura (85 %) queda justo en la
+// línea: 24 / (24 + 12) = 66,7 % de la altura del degradado.
+const FADE_ABOVE_CQW = 24;
+const FADE_BELOW_CQW = 12;
+const TEXT_SHADE = [
+  "linear-gradient(to bottom",
+  "transparent 0%",
+  "color-mix(in srgb, var(--fg) 30%, transparent) 36%",
+  "color-mix(in srgb, var(--fg) 85%, transparent) 66.7%",
+  "transparent 100%)",
+].join(", ");
+
 export function ChallengeBanner({
   title,
   subtitle,
@@ -88,20 +107,29 @@ export function ChallengeBanner({
       >
         {/* Renglón 1: la imagen y el título. min-h-0 deja que el renglón sea más bajo que la imagen. */}
         <div className="relative col-start-1 row-start-1 min-h-0">
-          {/* eslint-disable-next-line @next/next/no-img-element -- imagen pública de Storage; el alto sale de la propia imagen */}
-          <img
-            src={imageUrl}
-            alt=""
-            className="block h-auto w-full"
-            fetchPriority="high"
-            decoding="async"
-          />
-          {shownTitle && (
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-[min(100%,36cqw)] bg-gradient-to-t from-fg/85 via-fg/30 to-transparent"
+          {/* Una caja del tamaño exacto de la imagen: el degradado se recorta en sus bordes. */}
+          <div className="relative overflow-hidden">
+            {/* eslint-disable-next-line @next/next/no-img-element -- imagen pública de Storage; el alto sale de la propia imagen */}
+            <img
+              src={imageUrl}
+              alt=""
+              className="block h-auto w-full"
+              fetchPriority="high"
+              decoding="async"
             />
-          )}
+            {shownTitle && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0"
+                style={{
+                  // Su punto más oscuro cae en la línea (o en el borde de la imagen si esta termina antes).
+                  top: `calc(${contentBelow ? "100%" : `min(${BANNER_OVERLAP_PERCENT}cqw, 100%)`} - ${FADE_ABOVE_CQW}cqw)`,
+                  height: `${FADE_ABOVE_CQW + FADE_BELOW_CQW}cqw`,
+                  background: TEXT_SHADE,
+                }}
+              />
+            )}
+          </div>
           {shownTitle && (
             <div className="absolute inset-x-0 bottom-0">
               <div className="mx-auto flex w-full max-w-5xl flex-col gap-[0.8cqw] px-4 pb-[max(0.75rem,2.5cqw)] sm:px-6">

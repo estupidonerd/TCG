@@ -20,7 +20,7 @@ const inputClass =
 const primaryButton =
   "min-h-11 rounded bg-primary px-4 py-2 text-sm font-semibold text-on-primary-soft transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50";
 
-const MAIN_HINT = `Súbela en WebP, de ${BANNER_RECOMMENDED_WIDTH} px de ancho. El alto lo eliges tú: ${BANNER_RECOMMENDED_SIZE} es un buen punto de partida, y puedes hacerla más baja o más alta según el evento. También sirven JPG y PNG, hasta 1 MB. Si es más angosta que la pantalla, se agranda para llegar de lado a lado y se verá más suave. Lo importante del dibujo va en el centro, y el tercio inferior izquierdo tranquilo, porque ahí va el título. La imagen no lleva texto dibujado.`;
+const MAIN_HINT = `Súbela en WebP, de ${BANNER_RECOMMENDED_WIDTH} px de ancho. El alto lo eliges tú. A ${BANNER_RECOMMENDED_WIDTH} px de ancho, la línea 16:4 cae a los 480 px de alto (${BANNER_RECOMMENDED_SIZE}): si tu imagen es más alta, el contenido se pone encima de ella desde esa línea; si es más baja, el contenido empieza donde ella termina. También sirven JPG y PNG, hasta 1 MB. Si es más angosta que la pantalla, se agranda para llegar de lado a lado y se verá más suave. Lo importante del dibujo va en el centro, y el tercio inferior izquierdo de la franja de arriba tranquilo, porque ahí va el título. La imagen no lleva texto dibujado.`;
 const ALT_HINT = `La imagen especial se puede mostrar en lugar de la normal (por ejemplo, en una fecha especial). Mismas reglas: WebP de ${BANNER_RECOMMENDED_WIDTH} px de ancho y el alto que quieras (o JPG/PNG), hasta 1 MB. Tiene su propia casilla de «contenido debajo».`;
 
 // Una ranura: título, subtítulo, las dos imágenes, el interruptor de la imagen
