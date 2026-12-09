@@ -18,6 +18,7 @@ const PROTECTED_PATHS = [
   "/ajustes",
   "/proximas",
   "/regalos",
+  "/retos",
 ];
 
 function isProtectedPath(pathname: string) {

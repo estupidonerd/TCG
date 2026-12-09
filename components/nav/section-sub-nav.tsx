@@ -2,6 +2,8 @@
 
 import { usePathname } from "next/navigation";
 import { usePackOpening } from "@/components/providers/pack-opening-provider";
+import { useChallenges } from "@/components/providers/challenges-provider";
+import { enabledTabs, hasAnyTab } from "@/lib/challenges/types";
 import { SubNav, isSubNavItemActive, type SubNavItem } from "./sub-nav";
 
 // parentHref: el enlace del menú principal del que cuelga el submenú (de ahí
@@ -11,8 +13,9 @@ type Section = { label: string; parentHref: string; items: SubNavItem[] };
 // Secciones del menú principal que tienen subpestañas. El segundo renglón
 // aparece en las rutas de sus pestañas y en las que cada pestaña declare con
 // alsoActiveOn (crear y editar un mazo cuentan como «Mazos»); no en el detalle
-// de una carta. Para sumar otra sección (por ejemplo Arcade), se agrega aquí
-// con sus pestañas.
+// de una carta. Para sumar otra sección fija, se agrega aquí con sus pestañas.
+// La de los retos no está aquí porque su nombre y sus pestañas activas vienen de
+// la base: se arma abajo, dentro del componente.
 const SECTIONS: Section[] = [
   {
     label: "Secciones de tu colección",
@@ -28,11 +31,23 @@ const SECTIONS: Section[] = [
 export function SectionSubNav() {
   const pathname = usePathname();
   const { isOpeningPack } = usePackOpening();
+  const challenges = useChallenges();
 
   // Mientras se abre un sobre (en Canjear) el segundo renglón no se muestra.
   if (isOpeningPack) return null;
 
-  const section = SECTIONS.find((s) => s.items.some((item) => isSubNavItemActive(item, pathname)));
+  const sections: Section[] = hasAnyTab(challenges)
+    ? [
+        ...SECTIONS,
+        {
+          label: `Secciones de ${challenges.label}`,
+          parentHref: "/retos",
+          items: enabledTabs(challenges.enabled).map((t) => ({ href: `/retos/${t.path}`, label: t.label })),
+        },
+      ]
+    : SECTIONS;
+
+  const section = sections.find((s) => s.items.some((item) => isSubNavItemActive(item, pathname)));
   if (!section) return null;
 
   return <SubNav items={section.items} label={section.label} parentHref={section.parentHref} />;

@@ -3,12 +3,18 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useUser } from "@/components/providers/user-provider";
+import { useChallenges } from "@/components/providers/challenges-provider";
+import { hasAnyTab } from "@/lib/challenges/types";
 import { TradeBadge } from "./trade-badge";
 
 // Duelos todavía es "próximamente": la página /duelos sigue existiendo, solo
 // no aparece en el menú. Para volver a mostrarlo, cambia esto a true.
 const SHOW_DUELS = false;
 
+// El elemento de los retos (/retos) se suma abajo con el nombre que viene de la
+// base (game_settings.challenges_tab_label), nunca escrito aquí, y solo si hay
+// al menos una subpestaña activa.
+//
 // Mazos y Canjear ya no están en el menú: son subpestañas de Colección en el
 // segundo renglón (components/nav/section-sub-nav.tsx), con sus mismas rutas
 // de siempre.
@@ -35,15 +41,20 @@ function isActive(href: string, pathname: string) {
 export function SiteNav() {
   const { user, loading } = useUser();
   const pathname = usePathname();
+  const challenges = useChallenges();
 
   // /admin tiene su propia nav (AdminNav) en flujo normal, arriba de todo
   // -- este nav flotante se superponía con ella. El panel de admin no
   // necesita el menú de navegación del jugador.
   if (loading || !user || pathname.startsWith("/admin")) return null;
 
+  // Los retos van justo después de Colección.
+  const links = [...LINKS];
+  if (hasAnyTab(challenges)) links.splice(1, 0, { href: "/retos", label: challenges.label });
+
   return (
     <nav className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold">
-      {LINKS.map((link) => {
+      {links.map((link) => {
         const active = isActive(link.href, pathname);
         return (
           <Link
