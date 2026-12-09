@@ -36,7 +36,10 @@ const GROUPS: NavGroup[] = [
   {
     key: "arcade",
     label: "Arcade",
-    items: [{ href: "/admin/monedas", label: "Monedas" }],
+    items: [
+      { href: "/admin/monedas", label: "Monedas" },
+      { href: "/admin/podcast", label: "Podcast" },
+    ],
   },
   {
     key: "comunidad",
