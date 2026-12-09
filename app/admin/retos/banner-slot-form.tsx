@@ -120,8 +120,8 @@ export function BannerSlotForm({ slot, label, initial }: { slot: string; label: 
               disabled={pending}
             />
             <span className="text-xs text-muted">
-              {title.length}/{BANNER_TITLE_MAX}. Va en mayúsculas sobre la imagen; mejor corto. Si lo dejas vacío, la
-              página usa «{label}».
+              {title.length}/{BANNER_TITLE_MAX}. Va en mayúsculas sobre la imagen; mejor corto. Si lo dejas vacío, con
+              imagen el banner muestra solo la imagen, y sin imagen el encabezado dice «{label}».
             </span>
           </label>
           <label className="flex flex-col gap-1">
