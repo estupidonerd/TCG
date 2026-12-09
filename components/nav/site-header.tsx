@@ -5,6 +5,7 @@ import { useUser } from "@/components/providers/user-provider";
 import { SiteNav } from "./site-nav";
 import { SectionSubNav } from "./section-sub-nav";
 import { UserMenu } from "@/components/auth/user-menu";
+import { CoinChip } from "@/components/coins/coin-chip";
 
 // Antes SiteNav y UserMenu eran dos <div> "fixed" flotando sobre el
 // contenido, y cada página tenía que adivinar cuánto padding-top necesitaba
@@ -27,7 +28,10 @@ export function SiteHeader() {
     <header className="sticky top-0 z-40 flex flex-col gap-1.5 border-b border-fg/5 bg-page px-4 py-3 [padding-left:max(1rem,env(safe-area-inset-left))] [padding-right:max(1rem,env(safe-area-inset-right))] [padding-top:max(0.75rem,env(safe-area-inset-top))] print:hidden sm:px-6">
       <div className="flex items-center justify-between gap-3">
         <SiteNav />
-        <UserMenu />
+        <div className="flex shrink-0 items-center gap-2">
+          <CoinChip />
+          <UserMenu />
+        </div>
       </div>
       {/* Segundo renglón: subpestañas de la sección (solo en sus listas). */}
       <SectionSubNav />

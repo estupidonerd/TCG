@@ -387,3 +387,46 @@ export type VoteResponse = {
   created_at: string;
   updated_at: string;
 };
+
+// ---- Monedas -----------------------------------------------------------
+// Lo que devuelve get_my_wallet() (el jugador que llama, por auth.uid()).
+export type WalletItem = {
+  item_key: string;
+  label: string;
+  quantity: number;
+  max_quantity: number | null;
+};
+
+export type MyWallet = {
+  balance: number;
+  // Dirección del ícono de la moneda (la propia o /currency-default.svg).
+  icon_url: string;
+  items: WalletItem[];
+};
+
+// Un movimiento de get_my_coin_history(): label es el motivo legible.
+export type CoinMovement = {
+  id: number;
+  amount: number;
+  reason: string;
+  label: string;
+  created_at: string;
+};
+
+export type CoinHistoryPage = {
+  items: CoinMovement[];
+  // Id con el que se pide la página siguiente; null si no hay más.
+  next_before: number | null;
+};
+
+// Lo que devuelve admin_get_user_wallet() (solo el panel de admin).
+export type AdminCoinMovement = CoinMovement & {
+  ref_type: string | null;
+  ref_id: string | null;
+};
+
+export type AdminUserWallet = {
+  balance: number;
+  items: WalletItem[];
+  history: AdminCoinMovement[];
+};
