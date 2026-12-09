@@ -1,8 +1,9 @@
 -- ============================================================================
--- PRUEBA: datos del podcast (migración 20261008000000_podcast_data). Para el
--- SQL Editor de PRUEBAS. NO DEJA DATOS: todo corre dentro de un bloque que
--- siempre se deshace (rollback interno provocado a propósito). Al final muestra
--- una tabla con cada comprobación.
+-- PRUEBA: datos del podcast (migraciones 20261008000000_podcast_data y
+-- 20261009000000_podcast_season_key). Para el SQL Editor de PRUEBAS.
+-- NO DEJA DATOS: todo corre dentro de un bloque que siempre se deshace
+-- (rollback interno provocado a propósito). Al final muestra una tabla con cada
+-- comprobación.
 --
 -- Los nombres de obra y de carta llevan un sufijo al azar, así que no choca con
 -- datos que ya existan.
@@ -16,6 +17,9 @@
 --      caracteres, repetidas (aunque cambien las mayúsculas o quien las dice),
 --      salto de línea dentro de la frase.
 --   4. admin_podcast_stats().
+--   4b. Temporada + episodio: el mismo número en dos temporadas, identificar por
+--      temporada + número, y frases con temporada y/o episodio (única, ambigua,
+--      sin coincidencia).
 --   5. Restricciones de las tablas y borrados (carta -> SET NULL, episodio ->
 --      frases en CASCADE).
 --   6. Permisos: ni anon ni authenticated tocan nada; service_role sí.
@@ -162,14 +166,76 @@ begin
     ));
     r := r || ('Repetida con otra mayúscula o dicha por el otro: se omite|0 nuevas, 2 repetidas|' || (v_rq ->> 'new') || ' nuevas, ' || (v_rq ->> 'duplicates') || ' repetidas');
 
+    -- 3b. Temporada + episodio (migración 20261009000000_podcast_season_key).
+    v_ra := public.admin_import_podcast_episodes(jsonb_build_array(
+      jsonb_build_object('row', 2, 'episode_number', 987030, 'season_label', 'Temporada 1', 'work_title', 'PP ' || v_s || ' Serie'),
+      jsonb_build_object('row', 3, 'episode_number', 987030, 'season_label', ' temporada  2 ', 'work_title', 'PP ' || v_s || ' Serie')
+    ), false);
+    r := r || ('Mismo número de episodio en dos temporadas: se permite (nuevos, errores)|2, 0|' || (v_ra ->> 'new') || ', ' || jsonb_array_length(v_ra -> 'errors'));
+    r := r || ('La temporada se guarda sin espacios de más|Temporada 1 y temporada 2|' || (select string_agg(season_label, ' y ' order by season_label) from public.podcast_episodes where work_title = 'PP ' || v_s || ' Serie'));
+    foreach v_dry in array array[true, false] loop
+      v_ra := public.admin_import_podcast_episodes(jsonb_build_array(
+        jsonb_build_object('row', 2, 'episode_number', 987031, 'season_label', 'T9', 'work_title', 'PP ' || v_s || ' RepT1'),
+        jsonb_build_object('row', 3, 'episode_number', 987031, 'season_label', 't9', 'work_title', 'PP ' || v_s || ' RepT2'),
+        jsonb_build_object('row', 4, 'episode_number', 987031, 'season_label', 'T8', 'work_title', 'PP ' || v_s || ' RepT3')
+      ), v_dry);
+      r := r || ('Mismo número y misma temporada en el archivo (' || case when v_dry then 'simulacro' else 'al aplicar' end || '): nuevos y fila con error|2 y 3|' || (v_ra ->> 'new') || ' y ' || (select string_agg(e ->> 'row', ',') from jsonb_array_elements(v_ra -> 'errors') e));
+    end loop;
+    v_ra := public.admin_import_podcast_episodes(jsonb_build_array(
+      jsonb_build_object('row', 2, 'episode_number', 987030, 'season_label', 'TEMPORADA 2', 'work_title', 'PP ' || v_s || ' Serie', 'genre', 'Z')
+    ), false);
+    r := r || ('Se identifica por temporada + número (sin importar mayúsculas): nuevos, actualizados|0, 1|' || (v_ra ->> 'new') || ', ' || (v_ra ->> 'updated'));
+    r := r || ('…solo cambió esa, y su temporada no se reescribió|temporada 2|' || (select season_label from public.podcast_episodes where work_title = 'PP ' || v_s || ' Serie' and genre = 'Z'));
+    v_ra := public.admin_import_podcast_episodes(jsonb_build_array(
+      jsonb_build_object('row', 2, 'episode_number', 987030, 'work_title', 'PP ' || v_s || ' Serie')
+    ), false);
+    r := r || ('Mismo número sin temporada es otro episodio: nuevos, actualizados|1, 0|' || (v_ra ->> 'new') || ', ' || (v_ra ->> 'updated'));
+    foreach f in array array[
+      'insert into public.podcast_episodes (episode_number, season_label, work_title) values (987030, '' TEMPORADA 1'', ''PP ' || v_s || ' x'')',
+      'insert into public.podcast_episodes (episode_number, work_title) values (987030, ''PP ' || v_s || ' x'')'
+    ] loop
+      begin
+        execute f;
+        v_msg := 'no falló';
+      exception when unique_violation then
+        v_msg := 'falla';
+      end;
+      r := r || ('Restricción: ' || case when f like '%TEMPORADA 1%' then '(Temporada 1, 987030) repetido' else '(sin temporada, 987030) repetido' end || '|falla|' || v_msg);
+    end loop;
+    insert into public.podcast_episodes (episode_number, season_label, work_title) values (987030, 'Temporada 3', 'PP ' || v_s || ' x');
+    r := r || ('(Temporada 3, 987030) sí se puede|sí|' || case when exists (select 1 from public.podcast_episodes where work_title = 'PP ' || v_s || ' x') then 'sí' else 'no' end);
+    delete from public.podcast_episodes where work_title = 'PP ' || v_s || ' x';
+
+    v_rq := public.admin_import_podcast_quotes(jsonb_build_array(
+      jsonb_build_object('row', 2, 'work_title', 'PP ' || v_s || ' Serie', 'speaker', 'juan', 'quote_text', 'q2'),
+      jsonb_build_object('row', 3, 'work_title', 'pp ' || v_s || ' serie', 'speaker', 'juan', 'quote_text', 'q3', 'season_label', 'temporada 2', 'episode_number', 987030),
+      jsonb_build_object('row', 4, 'work_title', 'PP ' || v_s || ' Serie', 'speaker', 'juan', 'quote_text', 'q4', 'season_label', 'Temporada 1'),
+      jsonb_build_object('row', 5, 'work_title', 'PP ' || v_s || ' Serie', 'speaker', 'juan', 'quote_text', 'q5', 'episode_number', 987030),
+      jsonb_build_object('row', 6, 'work_title', 'PP ' || v_s || ' Serie', 'speaker', 'juan', 'quote_text', 'q6', 'season_label', 'Temporada 3'),
+      jsonb_build_object('row', 7, 'work_title', 'PP ' || v_s || ' Serie', 'speaker', 'juan', 'quote_text', 'q7', 'episode_number', 987099)
+    ));
+    r := r || ('Frases con temporada y/o episodio: nuevas|2|' || (v_rq ->> 'new'));
+    r := r || ('Frases: filas con error (sin datos, solo episodio, temporada que no existe, episodio que no existe)|2,5,6,7|' || (select string_agg(e ->> 'row', ',' order by (e ->> 'row')::integer) from jsonb_array_elements(v_rq -> 'errors') e));
+    r := r || ('Mensaje de obra ambigua sin temporada ni episodio|Obra ambigua: está en 3 episodios; agrega temporada y episodio.|' || (v_rq -> 'errors' -> 0 ->> 'message'));
+    r := r || ('Mensaje de obra ambigua con solo el episodio|Obra ambigua: con esa temporada o ese episodio sigue habiendo 3 episodios; agrega los dos.|' || (v_rq -> 'errors' -> 1 ->> 'message'));
+    r := r || ('Mensaje sin coincidencia|Sin coincidencia: no hay un episodio cargado con esa obra y esa temporada o ese episodio.|' || (v_rq -> 'errors' -> 2 ->> 'message'));
+    v_rq := public.admin_import_podcast_quotes(jsonb_build_array(
+      jsonb_build_object('row', 3, 'work_title', 'pp ' || v_s || ' serie', 'speaker', 'juan', 'quote_text', 'q3', 'season_label', 'temporada 2', 'episode_number', 987030),
+      jsonb_build_object('row', 4, 'work_title', 'PP ' || v_s || ' Serie', 'speaker', 'juan', 'quote_text', 'q4', 'season_label', 'Temporada 1')
+    ), false);
+    r := r || ('Cada frase cayó en su episodio|temporada 2 y Temporada 1|' || (select string_agg(e.season_label, ' y ' order by q.quote_text) from public.podcast_quotes q join public.podcast_episodes e on e.id = q.episode_id where q.quote_text in ('q3', 'q4')));
+    r := r || ('Una fila sin temporada ni episodio (formato viejo) sigue sirviendo en una obra que no se repite|1|' || (public.admin_import_podcast_quotes(jsonb_build_array(
+      jsonb_build_object('row', 2, 'work_title', 'PP ' || v_s || ' Carta', 'speaker', 'juan', 'quote_text', 'sin los datos nuevos')
+    )) ->> 'new'));
+
     -- 4. Estadísticas (diferencias respecto de antes de la prueba).
     update public.podcast_episodes set diego_score = 4 where id = v_ep1;
     insert into public.podcast_quotes (episode_id, speaker, quote_text, active) values (v_ep1, 'juan', 'apagada ' || v_s, false);
     v_s1 := public.admin_podcast_stats();
-    r := r || ('Estadísticas: episodios nuevos|7|' || ((v_s1 ->> 'episodes')::integer - (v_s0 ->> 'episodes')::integer));
+    r := r || ('Estadísticas: episodios nuevos|12|' || ((v_s1 ->> 'episodes')::integer - (v_s0 ->> 'episodes')::integer));
     r := r || ('Estadísticas: con notas de host distintas (8.5 y 4.0)|1|' || ((v_s1 ->> 'with_different_host_scores')::integer - (v_s0 ->> 'with_different_host_scores')::integer));
-    r := r || ('Estadísticas: con género (Acción y Drama)|2|' || ((v_s1 ->> 'with_genre')::integer - (v_s0 ->> 'with_genre')::integer));
-    r := r || ('Estadísticas: frases activas de Juan (Hola, uno/dos; la apagada no cuenta)|2|' || ((v_s1 ->> 'active_quotes_juan')::integer - (v_s0 ->> 'active_quotes_juan')::integer));
+    r := r || ('Estadísticas: con género (Acción, Drama y Z)|3|' || ((v_s1 ->> 'with_genre')::integer - (v_s0 ->> 'with_genre')::integer));
+    r := r || ('Estadísticas: frases activas de Juan (Hola, uno/dos, q3 y q4; la apagada no cuenta)|4|' || ((v_s1 ->> 'active_quotes_juan')::integer - (v_s0 ->> 'active_quotes_juan')::integer));
     r := r || ('Estadísticas: frases activas de Diego|2|' || ((v_s1 ->> 'active_quotes_diego')::integer - (v_s0 ->> 'active_quotes_diego')::integer));
 
     -- 5. Restricciones de las tablas.

@@ -150,7 +150,9 @@ export default async function PodcastViewPage({
                   <span className="flex min-w-0 flex-col gap-1">
                   <span className="flex flex-wrap items-baseline gap-x-2">
                     {episode.episode_number !== null && (
-                      <span className="text-xs font-bold text-accent">#{episode.episode_number}</span>
+                      <span className="text-xs font-bold text-accent">
+                        {episode.season_label ? `${episode.season_label} · ` : ""}#{episode.episode_number}
+                      </span>
                     )}
                     <span className="font-bold text-fg">{episode.work_title}</span>
                     {episode.air_date && (

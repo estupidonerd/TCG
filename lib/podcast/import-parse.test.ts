@@ -57,6 +57,42 @@ test("frases: los caracteres se cuentan como los cuenta Postgres (emoji = 1)", (
   assert.equal(r.errors.length, 0);
 });
 
+test("frases: temporada y episodio son opcionales (el archivo viejo de tres columnas sigue sirviendo)", () => {
+  const r = parseQuotesCsv("obra,quien,frase\nMatrix,juan,Hola\n");
+  assert.equal(r.fatal, null);
+  assert.equal(r.rows[0].episode_number, null);
+  assert.equal(r.rows[0].season_label, null);
+});
+
+test("frases: la plantilla nueva (episodio, temporada, obra, quien, frase)", () => {
+  const r = parseQuotesCsv("episodio,temporada,obra,quien,frase\n12,Temporada 2,Matrix,juan,\"Hola, mundo\"\n,,Alien,diego,Chao\n");
+  assert.equal(r.fatal, null);
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(r.rows[0], {
+    row: 2,
+    episode_number: 12,
+    season_label: "Temporada 2",
+    work_title: "Matrix",
+    speaker: "juan",
+    quote_text: "Hola, mundo",
+  });
+  assert.equal(r.rows[1].episode_number, null);
+  assert.equal(r.rows[1].season_label, null);
+});
+
+test("frases: con punto y coma y las columnas en otro orden", () => {
+  const r = parseQuotesCsv("frase;quien;obra;temporada;episodio\nHola;juan;Matrix;T1;3\n");
+  assert.equal(r.fatal, null);
+  assert.equal(r.rows[0].season_label, "T1");
+  assert.equal(r.rows[0].episode_number, 3);
+});
+
+test("frases: episodio que no es un entero positivo", () => {
+  const r = parseQuotesCsv("episodio,obra,quien,frase\n0,A,juan,x\nuno,A,juan,x\n2.5,A,juan,x\n3,A,juan,x\n");
+  assert.deepEqual(r.errors.map((e) => e.row), [2, 3, 4]);
+  assert.equal(r.rows[0].episode_number, 3);
+});
+
 test("frases: falta una columna", () => {
   const r = parseQuotesCsv("obra,frase\nMatrix,Hola\n");
   assert.match(r.fatal ?? "", /«quien»/);

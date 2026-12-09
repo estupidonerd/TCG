@@ -27,6 +27,9 @@ export type EpisodeInputRow = {
 
 export type QuoteInputRow = {
   row: number;
+  // Opcionales: si vienen, el episodio también tiene que coincidir en esto.
+  episode_number: number | null;
+  season_label: string | null;
   work_title: string;
   speaker: "juan" | "diego";
   quote_text: string;
@@ -63,8 +66,8 @@ export const EPISODE_EXAMPLE = [
   "Ciencia ficción",
   "Rápido",
 ];
-export const QUOTE_HEADERS = ["obra", "quien", "frase"];
-export const QUOTE_EXAMPLE = ["Matrix", "juan", "Esa película cambió mi manera de ver las cosas."];
+export const QUOTE_HEADERS = ["episodio", "temporada", "obra", "quien", "frase"];
+export const QUOTE_EXAMPLE = ["12", "Temporada 2", "Matrix", "juan", "Esa película cambió mi manera de ver las cosas."];
 
 // «Género» -> "genero", «Nota Juan» -> "nota_juan".
 function normalizeHeader(h: string): string {
@@ -93,7 +96,9 @@ const EPISODE_ALIASES: FieldAliases<
   trait: ["rasgo", "trait"],
 };
 
-const QUOTE_ALIASES: FieldAliases<"work" | "speaker" | "quote"> = {
+const QUOTE_ALIASES: FieldAliases<"episode" | "season" | "work" | "speaker" | "quote"> = {
+  episode: ["episodio", "numero", "numero_episodio", "numero_de_episodio", "n_episodio", "episode_number"],
+  season: ["temporada", "season_label"],
   work: ["obra", "titulo", "titulo_de_la_obra", "work_title"],
   speaker: ["quien", "hablante", "host", "dicho_por", "speaker"],
   quote: ["frase", "cita", "quote", "quote_text"],
@@ -285,6 +290,14 @@ export function parseQuotesCsv(text: string): ParsedImport<QuoteInputRow> {
     const work = cell(rec.cells, index.work).replace(/\s+/g, " ");
     if (work === "") problems.push("La obra está vacía.");
 
+    let episode: number | null = null;
+    const rawEpisode = cell(rec.cells, index.episode);
+    if (rawEpisode !== "") {
+      if (/^\d+$/.test(rawEpisode) && Number(rawEpisode) >= 1 && Number(rawEpisode) <= 100000) episode = Number(rawEpisode);
+      else problems.push(`El número de episodio «${rawEpisode}» no sirve: tiene que ser un entero de 1 en adelante.`);
+    }
+    const season = cell(rec.cells, index.season).replace(/\s+/g, " ") || null;
+
     const speaker = cell(rec.cells, index.speaker).toLowerCase();
     if (speaker !== "juan" && speaker !== "diego") {
       problems.push(
@@ -301,7 +314,14 @@ export function parseQuotesCsv(text: string): ParsedImport<QuoteInputRow> {
       for (const message of problems) errors.push({ row: rec.row, message });
       continue;
     }
-    rows.push({ row: rec.row, work_title: work, speaker: speaker as "juan" | "diego", quote_text: quote });
+    rows.push({
+      row: rec.row,
+      episode_number: episode,
+      season_label: season,
+      work_title: work,
+      speaker: speaker as "juan" | "diego",
+      quote_text: quote,
+    });
   }
   return { rows, errors, ignoredColumns: ignored, fatal: null };
 }
