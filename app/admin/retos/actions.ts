@@ -29,7 +29,8 @@ export type BannerResult = { ok: true; banner: ChallengeBanner } | { ok: false; 
 export type SimpleResult = { ok: true } | { ok: false; error: string };
 
 const EXTENSIONS: Record<string, string> = { "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png" };
-const COLUMNS = "slot, title, subtitle, title_color, subtitle_color, image_url, alt_image_url, show_alt, updated_at";
+const COLUMNS =
+  "slot, title, subtitle, title_color, subtitle_color, image_url, alt_image_url, show_alt, content_below, alt_content_below, updated_at";
 
 function parseSlot(value: unknown): ChallengeSlot | null {
   return (CHALLENGE_SLOTS as readonly string[]).includes(String(value)) ? (String(value) as ChallengeSlot) : null;
@@ -126,6 +127,9 @@ export async function saveBanner(formData: FormData): Promise<BannerResult> {
     const altUrl = newAlt?.url ?? current.alt_image_url;
     // La imagen especial solo se puede mostrar si existe.
     const showAlt = (formData.get("show_alt") === "on" || formData.get("show_alt") === "true") && Boolean(altUrl);
+    // «Contenido debajo de la imagen»: una casilla por imagen, y solo cuenta si la imagen existe.
+    const contentBelow = formData.get("content_below") === "true" && Boolean(imageUrl);
+    const altContentBelow = formData.get("alt_content_below") === "true" && Boolean(altUrl);
 
     const { data, error } = await admin
       .from("challenge_banners")
@@ -137,6 +141,8 @@ export async function saveBanner(formData: FormData): Promise<BannerResult> {
         image_url: imageUrl,
         alt_image_url: altUrl,
         show_alt: showAlt,
+        content_below: contentBelow,
+        alt_content_below: altContentBelow,
         updated_at: new Date().toISOString(),
       })
       .eq("slot", slot)
@@ -171,8 +177,8 @@ export async function removeBannerImage(slotValue: string, which: "main" | "alt"
 
   const patch =
     which === "main"
-      ? { image_url: null, updated_at: new Date().toISOString() }
-      : { alt_image_url: null, show_alt: false, updated_at: new Date().toISOString() };
+      ? { image_url: null, content_below: false, updated_at: new Date().toISOString() }
+      : { alt_image_url: null, show_alt: false, alt_content_below: false, updated_at: new Date().toISOString() };
   const { data, error } = await admin.from("challenge_banners").update(patch).eq("slot", slot).select(COLUMNS).single();
   if (error) return { ok: false, error: "No se pudo quitar la imagen. Intenta de nuevo." };
 

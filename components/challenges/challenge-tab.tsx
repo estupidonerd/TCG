@@ -1,7 +1,14 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getChallengesConfig } from "@/lib/challenges/get-config";
-import { enabledTabs, tabBySlot, visibleBannerImage, type ChallengeBanner as BannerRow, type ChallengeSlot } from "@/lib/challenges/types";
+import {
+  enabledTabs,
+  tabBySlot,
+  visibleBannerImage,
+  visibleContentBelow,
+  type ChallengeBanner as BannerRow,
+  type ChallengeSlot,
+} from "@/lib/challenges/types";
 import { ChallengeBanner } from "./challenge-banner";
 import { ComingSoon } from "./coming-soon";
 
@@ -20,14 +27,28 @@ export async function ChallengeTab({ slot }: { slot: ChallengeSlot }) {
 
   const { data } = await supabase
     .from("challenge_banners")
-    .select("slot, title, subtitle, title_color, subtitle_color, image_url, alt_image_url, show_alt")
+    .select(
+      "slot, title, subtitle, title_color, subtitle_color, image_url, alt_image_url, show_alt, content_below, alt_content_below",
+    )
     .eq("slot", slot)
     .maybeSingle();
-  const banner = data as Pick<BannerRow, "slot" | "title" | "subtitle" | "title_color" | "subtitle_color" | "image_url" | "alt_image_url" | "show_alt"> | null;
+  const banner = data as Pick<
+    BannerRow,
+    | "slot"
+    | "title"
+    | "subtitle"
+    | "title_color"
+    | "subtitle_color"
+    | "image_url"
+    | "alt_image_url"
+    | "show_alt"
+    | "content_below"
+    | "alt_content_below"
+  > | null;
   const tab = tabBySlot(slot);
 
   return (
-    <main className="mx-auto flex min-h-svh w-full max-w-5xl flex-col gap-6 px-4 pb-12 pt-4 sm:px-6">
+    <main className="min-h-svh pb-12">
       <ChallengeBanner
         title={banner?.title ?? null}
         subtitle={banner?.subtitle ?? null}
@@ -35,8 +56,13 @@ export async function ChallengeTab({ slot }: { slot: ChallengeSlot }) {
         subtitleColor={banner?.subtitle_color}
         imageUrl={banner ? visibleBannerImage(banner) : null}
         heading={tab.label}
-      />
-      <ComingSoon name={tab.label} />
+        contentBelow={banner ? visibleContentBelow(banner) : false}
+      >
+        {/* El contenido de la subpestaña, en la columna de siempre. */}
+        <div className="mx-auto w-full max-w-5xl px-4 pt-6 sm:px-6">
+          <ComingSoon name={tab.label} />
+        </div>
+      </ChallengeBanner>
     </main>
   );
 }

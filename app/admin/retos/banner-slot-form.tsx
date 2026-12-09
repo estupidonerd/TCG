@@ -7,20 +7,21 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   BANNER_MAX_BYTES,
   BANNER_RECOMMENDED_SIZE,
+  BANNER_RECOMMENDED_WIDTH,
   BANNER_SUBTITLE_MAX,
   BANNER_TITLE_MAX,
   type ChallengeBanner,
 } from "@/lib/challenges/types";
 import { removeBannerImage, saveBanner } from "./actions";
-import { BannerImageField } from "./banner-image-field";
+import { BannerImageField, type Dims } from "./banner-image-field";
 
 const inputClass =
   "w-full rounded border border-line-strong bg-surface px-3 py-2 text-sm text-fg focus:border-accent focus:outline-none";
 const primaryButton =
   "min-h-11 rounded bg-primary px-4 py-2 text-sm font-semibold text-on-primary-soft transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50";
 
-const MAIN_HINT = `Súbela ya en WebP, de ${BANNER_RECOMMENDED_SIZE}. También sirven JPG y PNG, hasta 1 MB. Lo importante del dibujo va en el centro y el tercio inferior izquierdo tranquilo, porque ahí va el título. La imagen no lleva texto dibujado.`;
-const ALT_HINT = `La imagen especial se puede mostrar en lugar de la normal (por ejemplo, en una fecha especial). Mismas reglas: WebP de ${BANNER_RECOMMENDED_SIZE} (o JPG/PNG), hasta 1 MB.`;
+const MAIN_HINT = `Súbela en WebP, de ${BANNER_RECOMMENDED_WIDTH} px de ancho. El alto lo eliges tú: ${BANNER_RECOMMENDED_SIZE} es un buen punto de partida, y puedes hacerla más baja o más alta según el evento. También sirven JPG y PNG, hasta 1 MB. Si es más angosta que la pantalla, se agranda para llegar de lado a lado y se verá más suave. Lo importante del dibujo va en el centro, y el tercio inferior izquierdo tranquilo, porque ahí va el título. La imagen no lleva texto dibujado.`;
+const ALT_HINT = `La imagen especial se puede mostrar en lugar de la normal (por ejemplo, en una fecha especial). Mismas reglas: WebP de ${BANNER_RECOMMENDED_WIDTH} px de ancho y el alto que quieras (o JPG/PNG), hasta 1 MB. Tiene su propia casilla de «contenido debajo».`;
 
 // Una ranura: título, subtítulo, las dos imágenes, el interruptor de la imagen
 // especial y la vista previa en celular y en escritorio (con lo que se escribe y
@@ -30,6 +31,10 @@ export function BannerSlotForm({ slot, label, initial }: { slot: string; label: 
   const [title, setTitle] = useState(initial.title ?? "");
   const [subtitle, setSubtitle] = useState(initial.subtitle ?? "");
   const [showAlt, setShowAlt] = useState(initial.show_alt);
+  const [contentBelow, setContentBelow] = useState(initial.content_below);
+  const [altContentBelow, setAltContentBelow] = useState(initial.alt_content_below);
+  const [mainDims, setMainDims] = useState<Dims | null>(null);
+  const [altDims, setAltDims] = useState<Dims | null>(null);
   const [titleColor, setTitleColor] = useState(initial.title_color);
   const [subtitleColor, setSubtitleColor] = useState(initial.subtitle_color);
   const [mainPreview, setMainPreview] = useState<string | null>(null);
@@ -46,7 +51,11 @@ export function BannerSlotForm({ slot, label, initial }: { slot: string; label: 
   const mainUrl = mainPreview ?? saved.image_url;
   const altUrl = altPreview ?? saved.alt_image_url;
   const canShowAlt = Boolean(altUrl);
-  const previewImage = showAlt && altUrl ? altUrl : mainUrl;
+  const showingAlt = showAlt && Boolean(altUrl);
+  const previewImage = showingAlt ? altUrl : mainUrl;
+  const previewBelow = showingAlt ? altContentBelow : contentBelow;
+  const shownDims = showingAlt ? altDims : mainDims;
+  const previewRatio = shownDims ? shownDims.height / shownDims.width : undefined;
 
   const tooHeavy = (mainFile?.size ?? 0) > BANNER_MAX_BYTES || (altFile?.size ?? 0) > BANNER_MAX_BYTES;
 
@@ -56,6 +65,8 @@ export function BannerSlotForm({ slot, label, initial }: { slot: string; label: 
     const formData = new FormData(event.currentTarget);
     formData.set("slot", slot);
     formData.set("show_alt", showAlt && canShowAlt ? "true" : "false");
+    formData.set("content_below", contentBelow && mainUrl ? "true" : "false");
+    formData.set("alt_content_below", altContentBelow && altUrl ? "true" : "false");
     setError(null);
     setNotice(null);
     startTransition(async () => {
@@ -69,6 +80,8 @@ export function BannerSlotForm({ slot, label, initial }: { slot: string; label: 
         setTitle(result.banner.title ?? "");
         setSubtitle(result.banner.subtitle ?? "");
         setShowAlt(result.banner.show_alt);
+        setContentBelow(result.banner.content_below);
+        setAltContentBelow(result.banner.alt_content_below);
         setTitleColor(result.banner.title_color);
         setSubtitleColor(result.banner.subtitle_color);
         setMainPreview(null);
@@ -97,6 +110,8 @@ export function BannerSlotForm({ slot, label, initial }: { slot: string; label: 
         }
         setSaved(result.banner);
         if (which === "alt") setShowAlt(false);
+        if (which === "main") setContentBelow(false);
+        else setAltContentBelow(false);
         setNotice(which === "main" ? "Imagen quitada." : "Imagen especial quitada.");
       } catch {
         setError("No se pudo quitar la imagen. Intenta de nuevo.");
@@ -105,6 +120,27 @@ export function BannerSlotForm({ slot, label, initial }: { slot: string; label: 
       }
     });
   };
+
+  // La vista previa: el mismo banner que ven los jugadores, con una caja de contenido de ejemplo.
+  const renderPreview = () => (
+    <Banner
+      title={title || null}
+      subtitle={subtitle || null}
+      imageUrl={previewImage}
+      heading={label}
+      titleColor={titleColor}
+      subtitleColor={subtitleColor}
+      contentBelow={previewBelow}
+      minRatio={previewRatio}
+      asDiv
+    >
+      <div className="px-[4cqw] pb-[4cqw] pt-[3cqw]">
+        <div className="flex h-[16cqw] min-h-14 items-center justify-center rounded-lg border border-line bg-surface text-xs font-semibold text-muted">
+          Contenido de {label}
+        </div>
+      </div>
+    </Banner>
+  );
 
   return (
     <section aria-label={`Banner de ${label}`} className="flex flex-col gap-5 rounded-lg border border-line bg-surface p-4">
@@ -167,6 +203,9 @@ export function BannerSlotForm({ slot, label, initial }: { slot: string; label: 
             disabled={pending}
             hint={MAIN_HINT}
             resetKey={resetKey}
+            onDims={setMainDims}
+            contentBelow={contentBelow}
+            onContentBelowChange={setContentBelow}
           />
           <BannerImageField
             label="Imagen especial"
@@ -182,6 +221,9 @@ export function BannerSlotForm({ slot, label, initial }: { slot: string; label: 
             disabled={pending}
             hint={ALT_HINT}
             resetKey={resetKey}
+            onDims={setAltDims}
+            contentBelow={altContentBelow}
+            onContentBelowChange={setAltContentBelow}
           />
         </div>
 
@@ -210,30 +252,14 @@ export function BannerSlotForm({ slot, label, initial }: { slot: string; label: 
           <div className="grid gap-4 min-[900px]:grid-cols-[minmax(0,375px)_minmax(0,1fr)]">
             <figure className="flex flex-col gap-1">
               <figcaption className="text-xs font-semibold text-muted">Celular (375 px)</figcaption>
-              <div className="w-full max-w-[375px] rounded-xl border border-line bg-page p-3">
-                <Banner
-                  title={title || null}
-                  subtitle={subtitle || null}
-                  imageUrl={previewImage}
-                  heading={label}
-                  titleColor={titleColor}
-                  subtitleColor={subtitleColor}
-                  asDiv
-                />
+              <div className="w-full max-w-[375px] overflow-hidden rounded-xl border border-line bg-page">
+                {renderPreview()}
               </div>
             </figure>
             <figure className="flex flex-col gap-1">
-              <figcaption className="text-xs font-semibold text-muted">Escritorio</figcaption>
-              <div className="w-full rounded-xl border border-line bg-page p-4">
-                <Banner
-                  title={title || null}
-                  subtitle={subtitle || null}
-                  imageUrl={previewImage}
-                  heading={label}
-                  titleColor={titleColor}
-                  subtitleColor={subtitleColor}
-                  asDiv
-                />
+              <figcaption className="text-xs font-semibold text-muted">Escritorio (de lado a lado)</figcaption>
+              <div className="w-full overflow-hidden rounded-xl border border-line bg-page">
+                {renderPreview()}
               </div>
             </figure>
           </div>

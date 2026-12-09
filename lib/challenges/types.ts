@@ -44,6 +44,10 @@ export type ChallengeBanner = {
   image_url: string | null;
   alt_image_url: string | null;
   show_alt: boolean;
+  // true: el contenido va debajo de la imagen. false: empieza en la línea 16:7 y se
+  // superpone si la imagen es más alta. Una opción por imagen.
+  content_below: boolean;
+  alt_content_below: boolean;
   updated_at: string;
 };
 
@@ -61,9 +65,13 @@ export const BANNER_ALLOWED_MIME = ["image/webp", "image/jpeg", "image/png"] as 
 export const BANNER_MAX_BYTES = 1024 * 1024; // 1 MB, tope duro
 // El aviso por encima de 500 KB y su texto salen de lib/splash/types (weightWarning).
 export const BANNER_CACHE_CONTROL = "31536000"; // un año: cada archivo tiene nombre único
-export const BANNER_RECOMMENDED_SIZE = "1600 × 700";
-// Proporción del banner: 16:7.
-export const BANNER_ASPECT = 16 / 7;
+// Ancho recomendado: el banner va de lado a lado de la pantalla; el alto lo elige quien
+// sube la imagen. 1920 × 840 es un punto de partida (la proporción de siempre, 16:7).
+export const BANNER_RECOMMENDED_WIDTH = 1920;
+export const BANNER_RECOMMENDED_SIZE = "1920 × 840";
+// El contenido de la subpestaña empieza, como mucho, en la línea 16:7: el 43,75 % del
+// ancho de la pantalla (7 / 16). Si la imagen es más baja, empieza donde ella termina.
+export const BANNER_OVERLAP_PERCENT = 43.75;
 
 export function tabBySlot(slot: ChallengeSlot) {
   return CHALLENGE_TABS.find((t) => t.slot === slot)!;
@@ -100,6 +108,14 @@ export function bannerPathFromUrl(url: string | null): string | null {
     return null;
   }
   return path.startsWith(`${BANNER_FOLDER}/`) && !path.includes("..") ? path : null;
+}
+
+// Lo que se muestra: la imagen (la especial si está encendida y existe; si no, la normal)
+// y si para esa imagen el contenido va debajo.
+export function visibleContentBelow(
+  banner: Pick<ChallengeBanner, "alt_image_url" | "show_alt" | "content_below" | "alt_content_below">,
+): boolean {
+  return banner.show_alt && banner.alt_image_url ? banner.alt_content_below : banner.content_below;
 }
 
 // La imagen que se muestra: la especial si está encendida y existe; si no, la normal.

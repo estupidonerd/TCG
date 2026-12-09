@@ -1,6 +1,7 @@
 -- ============================================================================
--- PRUEBA: sección de retos (migraciones 20261010000000_challenges_tab y
--- 20261011000000_challenge_banner_colors). Para el SQL Editor de PRUEBAS.
+-- PRUEBA: sección de retos (migraciones 20261010000000_challenges_tab,
+-- 20261011000000_challenge_banner_colors y 20261012000000_challenge_banner_layout).
+-- Para el SQL Editor de PRUEBAS.
 -- NO DEJA DATOS: todo corre dentro de un bloque que siempre se deshace
 -- (rollback interno provocado a propósito) y al final se comprueba que los
 -- banners y game_settings quedaron como estaban. Muestra una tabla con cada
@@ -11,6 +12,7 @@
 --   3. game_settings: el nombre del menú (1 a 24 caracteres, no solo espacios) y el
 --      JSON de pestañas (las seis claves, cada una true o false, ninguna más).
 --   3b. Colores del título y del subtítulo: por defecto blanco, solo #rrggbb.
+--   3c. Disposición del contenido: dos casillas por banner, desactivadas por defecto.
 --   4. Permisos: anon nada; authenticated solo lee challenge_banners (una sola
 --      política); service_role todo; las columnas nuevas de game_settings las lee
 --      cualquiera, pero ningún jugador las cambia.
@@ -99,6 +101,18 @@ begin
     ] loop
       begin execute f; v_msg := 'no falló'; exception when check_violation or not_null_violation then v_msg := 'falla'; end;
       r := r || ('Color: ' || split_part(split_part(f, ' set ', 2), ' where', 1) || '|' || case when f like '%#ff3333%' or f like '%#8100CC%' then 'no falló' else 'falla' end || '|' || v_msg);
+    end loop;
+
+    -- 3c. Disposición del contenido (migración 20261012000000_challenge_banner_layout).
+    r := r || ('Disposición: valor por defecto de las dos casillas|false y false|' || (select string_agg(column_default, ' y ' order by column_name desc) from information_schema.columns where table_schema = 'public' and table_name = 'challenge_banners' and column_name in ('content_below', 'alt_content_below')));
+    foreach f in array array[
+      'update public.challenge_banners set content_below = true where slot = ''daily''',
+      'update public.challenge_banners set alt_content_below = true where slot = ''daily''',
+      'update public.challenge_banners set content_below = null where slot = ''daily''',
+      'update public.challenge_banners set alt_content_below = null where slot = ''daily'''
+    ] loop
+      begin execute f; v_msg := 'no falló'; exception when check_violation or not_null_violation then v_msg := 'falla'; end;
+      r := r || ('Disposición: ' || split_part(split_part(f, ' set ', 2), ' where', 1) || '|' || case when f like '%true%' then 'no falló' else 'falla' end || '|' || v_msg);
     end loop;
 
     -- 4. Permisos.
