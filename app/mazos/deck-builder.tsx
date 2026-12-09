@@ -179,16 +179,16 @@ export function DeckBuilder({
               value={name}
               onChange={(event) => setName(event.target.value)}
               placeholder="Nombre del mazo"
-              className="min-w-0 flex-1 rounded-xl border border-marca-noche/20 bg-white px-4 py-2.5 text-lg font-semibold focus:border-marca-violeta focus:outline-none"
+              className="min-w-0 flex-1 rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-lg font-semibold focus:border-accent focus:outline-none"
             />
           </div>
 
-          <label className="flex w-fit cursor-pointer items-center gap-2 text-sm font-medium text-marca-noche/70">
+          <label className="flex w-fit cursor-pointer items-center gap-2 text-sm font-medium text-fg/70">
             <input
               type="checkbox"
               checked={autoRelease}
               onChange={(event) => setAutoRelease(event.target.checked)}
-              className="h-4 w-4 accent-marca-violeta"
+              className="h-4 w-4 accent-accent"
             />
             Liberar cartas automáticamente al quitarlas (si no las usa otro mazo)
           </label>
@@ -199,12 +199,12 @@ export function DeckBuilder({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Buscar carta por nombre…"
-              className="min-w-0 flex-1 rounded-lg border border-marca-noche/20 px-3 py-2 text-sm focus:border-marca-violeta focus:outline-none sm:flex-none sm:w-56"
+              className="min-w-0 flex-1 rounded-lg border border-line-strong px-3 py-2 text-sm focus:border-accent focus:outline-none sm:flex-none sm:w-56"
             />
             <select
               value={genreFilter}
               onChange={(event) => setGenreFilter(event.target.value)}
-              className="rounded border border-marca-noche/20 bg-white px-3 py-2 text-sm"
+              className="rounded border border-line-strong bg-surface px-3 py-2 text-sm"
             >
               <option value="">Todos los géneros</option>
               {genres.map((g) => (
@@ -216,7 +216,7 @@ export function DeckBuilder({
             <select
               value={traitFilter}
               onChange={(event) => setTraitFilter(event.target.value)}
-              className="rounded border border-marca-noche/20 bg-white px-3 py-2 text-sm"
+              className="rounded border border-line-strong bg-surface px-3 py-2 text-sm"
             >
               <option value="">Todos los rasgos</option>
               {traits.map((t) => (
@@ -229,7 +229,7 @@ export function DeckBuilder({
               <select
                 value={limitFilter}
                 onChange={(event) => setLimitFilter(event.target.value as LimitFilter)}
-                className="rounded border border-marca-noche/20 bg-white px-3 py-2 text-sm"
+                className="rounded border border-line-strong bg-surface px-3 py-2 text-sm"
               >
                 <option value="">Todos los límites</option>
                 <option value="unlimited">Ilimitado</option>
@@ -241,18 +241,18 @@ export function DeckBuilder({
                   type="button"
                   onClick={() => setShowInfo((v) => !v)}
                   aria-label="Qué significa el límite de copias"
-                  className="flex h-11 w-11 shrink-0 touch-manipulation items-center justify-center rounded-full border border-marca-noche/30 text-xs font-bold text-marca-noche/60"
+                  className="flex h-11 w-11 shrink-0 touch-manipulation items-center justify-center rounded-full border border-fg/30 text-xs font-bold text-muted"
                 >
                   i
                 </button>
                 {showInfo && (
-                  <div className="absolute right-0 z-20 mt-2 w-64 rounded-lg border border-marca-noche/10 bg-white p-3 text-xs leading-relaxed text-marca-noche shadow-lg">
+                  <div className="absolute right-0 z-20 mt-2 w-64 rounded-lg border border-line bg-surface p-3 text-xs leading-relaxed text-fg shadow-lg">
                     Cada carta tiene un límite de copias por mazo: algunas son ilimitadas, otras
                     admiten hasta 3 y unas pocas hasta 1 sola.
                     <button
                       type="button"
                       onClick={() => setShowInfo(false)}
-                      className="mt-2 block font-semibold text-marca-violeta"
+                      className="mt-2 block font-semibold text-accent"
                     >
                       Entendido
                     </button>
@@ -263,7 +263,7 @@ export function DeckBuilder({
             <select
               value={sortBy}
               onChange={(event) => setSortBy(event.target.value as SortBy)}
-              className="rounded border border-marca-noche/20 bg-white px-3 py-2 text-sm"
+              className="rounded border border-line-strong bg-surface px-3 py-2 text-sm"
             >
               <option value="name">Ordenar por nombre</option>
               <option value="genre">Ordenar por género</option>
@@ -273,7 +273,7 @@ export function DeckBuilder({
         </div>
 
         {filteredCards.length === 0 ? (
-          <p className="py-12 text-center text-sm text-marca-noche/50">
+          <p className="py-12 text-center text-sm text-fg/50">
             Ninguna carta coincide con los filtros.
           </p>
         ) : (
@@ -297,11 +297,11 @@ export function DeckBuilder({
 
       {/* Panel fijo: total + chips + guardar. Abajo en móvil, al costado
           (sticky) en escritorio. */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-marca-noche/10 bg-marca-claro/95 backdrop-blur-sm lg:static lg:w-72 lg:shrink-0 lg:rounded-xl lg:border lg:bg-white lg:backdrop-blur-none">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-page/95 backdrop-blur-sm lg:static lg:w-72 lg:shrink-0 lg:rounded-xl lg:border lg:bg-surface lg:backdrop-blur-none">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 p-3 lg:sticky lg:top-24 lg:p-4">
           <div className="flex items-center justify-between">
             <p
-              className={`text-sm font-bold ${total === DECK_SIZE ? "text-green-600" : "text-marca-noche"}`}
+              className={`text-sm font-bold ${total === DECK_SIZE ? "text-green-600" : "text-fg"}`}
             >
               {total} / {DECK_SIZE} cartas
             </p>
@@ -320,7 +320,7 @@ export function DeckBuilder({
                     key={cardId}
                     type="button"
                     onClick={() => changeQty(cardId, 0)}
-                    className="touch-manipulation rounded-full border border-marca-violeta bg-marca-violeta/10 px-2 py-1 text-[11px] font-semibold text-marca-violeta"
+                    className="touch-manipulation rounded-full border border-accent bg-accent/10 px-2 py-1 text-[11px] font-semibold text-accent"
                     title={`Quitar ${card.name}`}
                   >
                     {card.name} ×{qty} ✕
@@ -330,7 +330,7 @@ export function DeckBuilder({
             </div>
           )}
 
-          {saveError && <p className="text-xs font-semibold text-marca-rojo">{saveError}</p>}
+          {saveError && <p className="text-xs font-semibold text-danger">{saveError}</p>}
 
           <button
             type="button"
@@ -338,14 +338,14 @@ export function DeckBuilder({
             disabled={saving || name.trim() === ""}
             className={`touch-manipulation rounded-xl px-4 py-3 text-sm font-bold transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 ${
               total === DECK_SIZE
-                ? "bg-marca-violeta text-white"
-                : "bg-marca-amarillo text-marca-noche"
+                ? "bg-accent text-on-primary"
+                : "bg-highlight text-fg"
             }`}
           >
             {saving ? "Guardando…" : "Guardar mazo"}
           </button>
 
-          <p className="text-[11px] leading-snug text-marca-noche/50">
+          <p className="text-[11px] leading-snug text-fg/50">
             Al guardar, estas cartas quedan protegidas de intercambios automáticamente. Puedes
             liberarlas después desde tu colección.
           </p>

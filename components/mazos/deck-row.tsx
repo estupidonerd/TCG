@@ -67,14 +67,14 @@ export function DeckRow({
   return (
     <div
       className={`flex items-center gap-3 rounded-lg border p-2 ${
-        isSelected ? "border-marca-violeta bg-marca-violeta/5" : "border-marca-noche/10 bg-white"
+        isSelected ? "border-accent bg-accent/5" : "border-line bg-surface"
       }`}
     >
       <Link
         href={`/coleccion/${card.slug}`}
         target="_blank"
         rel="noopener noreferrer"
-        className="card-relief relative h-14 w-10 shrink-0 overflow-hidden rounded border border-marca-noche/10 bg-gray-200"
+        className="card-relief relative h-14 w-10 shrink-0 overflow-hidden rounded border border-line bg-gray-200"
       >
         {card.image_front_url ? (
           <>
@@ -117,28 +117,28 @@ export function DeckRow({
           href={`/coleccion/${card.slug}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="block truncate text-sm font-semibold text-marca-noche hover:underline"
+          className="block truncate text-sm font-semibold text-fg hover:underline"
         >
           {card.name}
         </Link>
         <div className="mt-0.5 flex flex-wrap items-center gap-1">
           {genreName && (
-            <span className="rounded-full bg-marca-noche/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-marca-noche/70">
+            <span className="rounded-full bg-fg/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-fg/70">
               {genreName}
             </span>
           )}
           {traitName && (
-            <span className="rounded-full bg-marca-noche/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-marca-noche/70">
+            <span className="rounded-full bg-fg/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-fg/70">
               {traitName}
             </span>
           )}
-          <span className="rounded-full border border-marca-noche/15 px-1.5 py-0.5 text-[10px] font-semibold text-marca-noche/60">
+          <span className="rounded-full border border-fg/15 px-1.5 py-0.5 text-[10px] font-semibold text-muted">
             {copyLimitLabel(card.power)}
           </span>
         </div>
       </div>
 
-      <span className="shrink-0 text-xs text-marca-noche/50">
+      <span className="shrink-0 text-xs text-fg/50">
         Tienes {card.owned}
       </span>
 
@@ -149,7 +149,7 @@ export function DeckRow({
             onClick={() => onChange(quantity - 1)}
             disabled={quantity === 0}
             aria-label={`Quitar ${card.name} del mazo`}
-            className="flex h-11 w-11 touch-manipulation items-center justify-center rounded-full border border-marca-noche/20 text-lg font-bold leading-none disabled:cursor-not-allowed disabled:opacity-30"
+            className="flex h-11 w-11 touch-manipulation items-center justify-center rounded-full border border-line-strong text-lg font-bold leading-none disabled:cursor-not-allowed disabled:opacity-30"
           >
             −
           </button>
@@ -159,13 +159,13 @@ export function DeckRow({
             onClick={() => onChange(quantity + 1)}
             disabled={atMax}
             aria-label={`Agregar ${card.name} al mazo`}
-            className="flex h-11 w-11 touch-manipulation items-center justify-center rounded-full border border-marca-noche/20 text-lg font-bold leading-none disabled:cursor-not-allowed disabled:opacity-30"
+            className="flex h-11 w-11 touch-manipulation items-center justify-center rounded-full border border-line-strong text-lg font-bold leading-none disabled:cursor-not-allowed disabled:opacity-30"
           >
             +
           </button>
         </div>
         {atMax && (
-          <span className="text-[9px] font-semibold text-marca-rojo">
+          <span className="text-[9px] font-semibold text-primary">
             {card.owned <= copyLimit(card.power) ? "No tienes más" : "Máximo del mazo"}
           </span>
         )}

@@ -86,14 +86,14 @@ export function DecksList({
             type="button"
             disabled
             aria-describedby="limite-mazos"
-            className="cursor-not-allowed rounded-xl border border-marca-noche/15 px-4 py-2.5 text-sm font-semibold text-marca-noche/40"
+            className="cursor-not-allowed rounded-xl border border-fg/15 px-4 py-2.5 text-sm font-semibold text-fg/40"
           >
             Crear mazo
           </button>
         ) : (
           <Link
             href="/mazos/nuevo"
-            className="touch-manipulation rounded-xl bg-marca-rojo px-4 py-2.5 text-sm font-bold text-marca-claro transition-opacity hover:opacity-90"
+            className="touch-manipulation rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-on-primary-soft transition-opacity hover:opacity-90"
           >
             Crear mazo
           </Link>
@@ -101,13 +101,13 @@ export function DecksList({
       </div>
 
       {atLimit && (
-        <p id="limite-mazos" className="-mt-3 text-right text-sm font-semibold text-marca-noche/60">
+        <p id="limite-mazos" className="-mt-3 text-right text-sm font-semibold text-muted">
           Llegaste al máximo de mazos
         </p>
       )}
 
       {error && (
-        <p className="rounded border border-marca-rojo/40 bg-marca-rojo/10 px-3 py-2 text-sm text-marca-rojo">
+        <p className="rounded border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
           {error}
         </p>
       )}
@@ -124,22 +124,22 @@ export function DecksList({
             return (
               <li
                 key={deck.id}
-                className="flex flex-col gap-3 rounded-xl border border-marca-noche/10 bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <p className="truncate font-semibold text-marca-noche">{deck.name}</p>
+                    <p className="truncate font-semibold text-fg">{deck.name}</p>
                     {deck.is_complete ? (
                       <span className="shrink-0 rounded-full border border-green-400 bg-green-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-green-700">
                         Completo
                       </span>
                     ) : (
-                      <span className="shrink-0 rounded-full border border-marca-amarillo bg-marca-amarillo/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-marca-noche">
+                      <span className="shrink-0 rounded-full border border-highlight bg-highlight/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-fg">
                         Borrador
                       </span>
                     )}
                   </div>
-                  <p className="text-sm text-marca-noche/60">
+                  <p className="text-sm text-muted">
                     {count}/{DECK_SIZE} cartas
                   </p>
                 </div>
@@ -147,7 +147,7 @@ export function DecksList({
                 <div className="flex shrink-0 gap-2">
                   <Link
                     href={`/mazos/${deck.id}`}
-                    className="touch-manipulation rounded-full bg-marca-rojo px-3 py-2 text-xs font-bold text-marca-claro transition-opacity hover:opacity-90"
+                    className="touch-manipulation rounded-full bg-primary px-3 py-2 text-xs font-bold text-on-primary-soft transition-opacity hover:opacity-90"
                   >
                     Editar
                   </Link>
@@ -156,14 +156,14 @@ export function DecksList({
                     onClick={() => handleDuplicate(deck)}
                     disabled={duplicatingId === deck.id || atLimit}
                     aria-describedby={atLimit ? "limite-mazos" : undefined}
-                    className="touch-manipulation rounded-full border border-marca-noche/20 px-3 py-2 text-xs font-semibold text-marca-noche disabled:cursor-not-allowed disabled:opacity-40"
+                    className="touch-manipulation rounded-full border border-line-strong px-3 py-2 text-xs font-semibold text-fg disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     {duplicatingId === deck.id ? "Duplicando…" : "Duplicar"}
                   </button>
                   <button
                     type="button"
                     onClick={() => setDeletingDeck(deck)}
-                    className="touch-manipulation rounded-full border border-marca-noche/20 px-3 py-2 text-xs font-semibold text-marca-noche/60 hover:border-marca-rojo hover:text-marca-rojo"
+                    className="touch-manipulation rounded-full border border-line-strong px-3 py-2 text-xs font-semibold text-muted hover:border-primary hover:text-primary"
                   >
                     Borrar
                   </button>
