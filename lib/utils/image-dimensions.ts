@@ -52,22 +52,96 @@ export function svgSize(text: string): ImageSize | null {
   return null;
 }
 
-// Un SVG puede llevar scripts y referencias externas. Como <img> no los ejecuta,
-// pero si alguien abre el archivo directo sí podría: por eso no se aceptan.
-// Devuelve el motivo del rechazo, o null si parece seguro.
+// ---- Limpieza de SVG por LISTA BLANCA -----------------------------------
+// Un SVG puede llevar scripts, enlaces y referencias externas. Como <img> no los
+// ejecuta no es un problema al mostrarlo, pero si alguien abre el archivo directo
+// sí podría serlo. Una lista negra («busco cosas peligrosas») se salta con
+// codificaciones (entidades HTML, tabulaciones…); por eso aquí se hace al revés:
+// solo se aceptan las formas simples que necesita un ícono, y todo lo demás se
+// rechaza.
+//
+// - Etiquetas permitidas: solo las de dibujo. Nada de <a>, <style>, <image>,
+//   <use>, <set>, <animate>, <script>, <foreignObject>, <filter>, <text>…
+// - Atributos: cualquier href o xlink:href, cualquier evento (onload…) y src se
+//   rechazan; un url(…) solo puede apuntar a algo del mismo archivo (url(#id)).
+// - Se rechazan DOCTYPE, entidades, CDATA e instrucciones de procesamiento
+//   (se permite solo la declaración <?xml …?>).
+// Los SVG exportados por editores (Illustrator, Inkscape) suelen traer etiquetas
+// extra: hay que exportarlos «limpios/optimizados» (por ejemplo con SVGO).
+const ALLOWED_TAGS = new Set([
+  "svg", "g", "path", "circle", "ellipse", "rect", "line", "polyline", "polygon",
+  "defs", "lineargradient", "radialgradient", "stop", "clippath", "mask", "pattern",
+  "title", "desc",
+]);
+
+const FORBIDDEN_ATTRS = new Set(["src", "xml:base", "action", "formaction", "srcset"]);
+
+function decodeEntities(value: string): string {
+  return value
+    .replace(/&#x([0-9a-f]+);?/gi, (_, h: string) => String.fromCodePoint(parseInt(h, 16) || 32))
+    .replace(/&#(\d+);?/g, (_, d: string) => String.fromCodePoint(parseInt(d, 10) || 32));
+}
+
+// Devuelve el motivo del rechazo, o null si el SVG pasa la lista blanca.
 export function unsafeSvgReason(text: string): string | null {
-  const rules: [RegExp, string][] = [
-    [/<script\b/i, "un script"],
-    [/\bon[a-z]+\s*=/i, "un evento (onload, onclick…)"],
-    [/javascript\s*:/i, "un enlace javascript:"],
-    [/<foreignObject\b/i, "un foreignObject"],
-    [/<(iframe|embed|object)\b/i, "un elemento incrustado"],
-    [/<!ENTITY/i, "una entidad externa"],
-    [/\b(?:xlink:)?href\s*=\s*["']\s*(?:https?:)?\/\//i, "una referencia a otra dirección"],
-    [/url\(\s*["']?\s*(?:https?:)?\/\//i, "una referencia a otra dirección"],
-  ];
-  for (const [pattern, reason] of rules) {
-    if (pattern.test(text)) return reason;
+  let i = 0;
+  let sawSvg = false;
+  while ((i = text.indexOf("<", i)) !== -1) {
+    // Comentarios: se saltan.
+    if (text.startsWith("<!--", i)) {
+      const end = text.indexOf("-->", i + 4);
+      if (end === -1) return "un comentario sin cerrar";
+      i = end + 3;
+      continue;
+    }
+    // <?xml …?> sí; cualquier otra instrucción (por ejemplo xml-stylesheet) no.
+    if (text.startsWith("<?", i)) {
+      if (!/^<\?xml[\s?]/i.test(text.slice(i, i + 8))) return "una instrucción de procesamiento";
+      const end = text.indexOf("?>", i + 2);
+      if (end === -1) return "una declaración sin cerrar";
+      i = end + 2;
+      continue;
+    }
+    if (text.startsWith("<!", i)) return "un DOCTYPE, una entidad o un CDATA";
+
+    // Una etiqueta: se lee hasta su «>» respetando las comillas.
+    let j = i + 1;
+    let quote = "";
+    while (j < text.length) {
+      const c = text[j];
+      if (quote) {
+        if (c === quote) quote = "";
+      } else if (c === '"' || c === "'") quote = c;
+      else if (c === ">") break;
+      j++;
+    }
+    if (j >= text.length) return "una etiqueta sin cerrar";
+    const tag = text.slice(i, j + 1);
+    i = j + 1;
+
+    const nameMatch = tag.match(/^<\/?\s*([^\s/>]+)/);
+    if (!nameMatch) return "una etiqueta que no se entiende";
+    const name = nameMatch[1].toLowerCase();
+    if (!ALLOWED_TAGS.has(name)) return `una etiqueta no permitida (<${nameMatch[1]}>)`;
+    if (name === "svg" && !tag.startsWith("</")) sawSvg = true;
+
+    const rest = tag.slice(nameMatch[0].length, tag.endsWith("/>") ? -2 : -1);
+    const attrs = rest.matchAll(/([^\s=/"'>]+)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s>]+))?/g);
+    for (const attr of attrs) {
+      const attrName = attr[1].toLowerCase();
+      const raw = attr[2] ?? "";
+      const value = decodeEntities(raw.replace(/^["']|["']$/g, ""));
+      if (attrName === "href" || attrName.endsWith(":href")) return "un enlace (href)";
+      if (attrName.startsWith("on")) return `un evento (${attr[1]})`;
+      if (FORBIDDEN_ATTRS.has(attrName)) return `un atributo no permitido (${attr[1]})`;
+      // Un url(…) solo puede apuntar a algo del mismo archivo.
+      for (const ref of value.matchAll(/url\s*\(\s*["']?\s*([^)"']*)/gi)) {
+        if (!ref[1].trim().startsWith("#")) return "una referencia a otra dirección (url)";
+      }
+      if (/@import/i.test(value)) return "un @import";
+      if (/j\s*a\s*v\s*a\s*s\s*c\s*r\s*i\s*p\s*t\s*:|data\s*:/i.test(value)) return "un enlace javascript: o data:";
+    }
   }
+  if (!sawSvg) return "contenido que no es un SVG";
   return null;
 }
