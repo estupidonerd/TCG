@@ -1,0 +1,5 @@
+Tres SVG para probar la limpieza de SVG en /admin/monedas › Ícono:
+  1-limpio.svg      debe aceptarse («Ícono actualizado.»).
+  2-con-enlace.svg  debe rechazarse («Ese SVG no se puede usar: tiene una etiqueta no permitida (<a>).»).
+  3-con-estilo.svg  debe rechazarse («… tiene una etiqueta no permitida (<style>).»).
+Después de probar, usa «Quitar ícono» para volver al ícono por defecto.

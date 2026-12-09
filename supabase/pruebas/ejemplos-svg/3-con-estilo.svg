@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Ícono de prueba: se debe rechazar (tiene un style)</title>
+  <style>@import "https://ejemplo.invalid/a.css";</style>
+  <circle cx="32" cy="32" r="29" fill="#F2D80A" stroke="#000021" stroke-width="4"/>
+</svg>
