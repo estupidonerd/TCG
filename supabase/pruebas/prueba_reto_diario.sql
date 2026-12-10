@@ -355,6 +355,9 @@ begin
     select coalesce(balance, 0) into v_saldo_b from public.user_wallets where user_id = v_b;
     v_saldo_b := coalesce(v_saldo_b, 0);
     delete from public.daily_attempts where user_id in (v_a, v_b);
+    -- Los movimientos del reto que estas dos cuentas ya tengan de pruebas anteriores se apartan (todo
+    -- esto se deshace al final), para que los conteos del libro sean solo los de este script.
+    delete from public.coin_ledger where user_id in (v_a, v_b) and reason in ('daily_correct', 'daily_perfect');
 
     v_j := pg_temp.jug(v_a, 'public.get_daily_round()');
     r := r || ('get_daily_round antes de empezar: sin empezar, 3 preguntas, sin texto ni respuestas|not_started, 3, sí|' || (v_j ->> 'status') || ', ' || (v_j ->> 'question_count') || ', ' || case when position('prompt' in v_j::text) = 0 and position('correct_index' in v_j::text) = 0 then 'sí' else 'no' end);
