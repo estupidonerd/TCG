@@ -98,7 +98,7 @@ export function SummaryView({ state }: { state: DailyState }) {
                   >
                     {item.position}
                   </span>
-                  <span className="min-w-0 flex-1 text-sm font-semibold text-fg">
+                  <span className="min-w-0 flex-1 text-sm font-normal text-fg">
                     <span className="sr-only">{item.is_correct ? "Acertada. " : item.timed_out ? "Sin tiempo. " : "Fallada. "}</span>
                     {item.prompt}
                   </span>
