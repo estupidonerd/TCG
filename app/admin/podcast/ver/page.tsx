@@ -1,3 +1,4 @@
+import Form from "next/form";
 import Link from "next/link";
 import { requireAdminOrRedirect } from "@/lib/admin/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -125,12 +126,15 @@ export default async function PodcastViewPage({
 
   return (
     <div className="flex flex-col gap-4">
-      <form method="get" action="/admin/podcast/ver" className="flex flex-wrap gap-2">
+      {/* Form de Next.js: busca sin recargar la página (el menú, el resumen y el lugar donde estás se quedan). */}
+      <Form action="/admin/podcast/ver" scroll={false} className="flex flex-wrap gap-2">
         <label className="flex-1">
           <span className="sr-only">Buscar obra</span>
           <input
             type="search"
             name="q"
+            // key: al «Quitar búsqueda» el campo se vacía (si no, conservaría lo escrito).
+            key={q}
             defaultValue={q}
             maxLength={100}
             placeholder="Buscar por obra…"
@@ -146,12 +150,13 @@ export default async function PodcastViewPage({
         {q && (
           <Link
             href="/admin/podcast/ver"
+            scroll={false}
             className="flex min-h-11 items-center rounded border border-line-strong bg-surface px-4 text-sm font-semibold text-fg hover:border-accent hover:text-accent"
           >
             Quitar búsqueda
           </Link>
         )}
-      </form>
+      </Form>
 
       <p role="status" className="text-sm text-muted">
         {total === 0
