@@ -235,9 +235,11 @@ export function DailyChallenge({ info }: { info: DailyInfo | null }) {
         },
       });
       announceDailyPending(!outcome.completed);
-      refreshWallet();
+      // El saldo del encabezado NO se actualiza aquí aunque la base ya haya pagado al
+      // completar la ronda: sube al abrir el resultado (showSummary), para que las
+      // monedas lleguen en ese momento y no antes.
     },
-    [refreshWallet],
+    [],
   );
 
   const handleAnswerError = useCallback(
