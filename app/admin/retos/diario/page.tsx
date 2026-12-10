@@ -128,6 +128,8 @@ export default async function DailyAdminPage({ searchParams }: { searchParams: P
               <Link
                 key={link}
                 href={link === today ? "/admin/retos/diario" : `/admin/retos/diario?dia=${link}`}
+                // Cambiar de día no sube la página: te quedas mirando la ronda.
+                scroll={false}
                 aria-current={active ? "page" : undefined}
                 className={`flex min-h-11 items-center rounded border px-3 text-sm font-semibold ${
                   active ? "border-accent bg-accent/10 text-accent" : "border-line-strong bg-surface text-fg/80 hover:border-accent"
