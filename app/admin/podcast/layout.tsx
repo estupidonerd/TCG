@@ -28,7 +28,7 @@ export default async function PodcastLayout({ children }: { children: React.Reac
         <section aria-label="Resumen de los datos del podcast" className="flex flex-col gap-2">
           <dl className="grid grid-cols-2 gap-2 min-[640px]:grid-cols-5">
             {[
-              { label: "Episodios", value: stats.episodes },
+              { label: "Obras", value: stats.episodes },
               { label: "Con notas de Juan y Diego distintas", value: stats.with_different_host_scores },
               { label: "Con género", value: stats.with_genre },
               { label: "Frases activas de Juan", value: stats.active_quotes_juan },
@@ -41,7 +41,7 @@ export default async function PodcastLayout({ children }: { children: React.Reac
             ))}
           </dl>
           <p className="text-xs text-muted">
-            Cuantos más episodios con notas distintas, género y frases activas, más días de reto distintos se
+            Cuantas más obras con notas distintas, género y frases activas, más días de reto distintos se
             pueden generar.
           </p>
         </section>

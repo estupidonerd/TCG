@@ -69,9 +69,9 @@ async function runEpisodes(text: string, dryRun: boolean): Promise<ImportReview>
     applied: !dryRun,
     rowCount: parsed.rows.length + new Set(parsed.errors.map((e) => e.row)).size,
     summary: [
-      { label: dryRun ? "Episodios nuevos" : "Episodios nuevos guardados", value: counts.new, tone: "good" },
+      { label: dryRun ? "Obras nuevas" : "Obras nuevas guardadas", value: counts.new, tone: "good" },
       {
-        label: dryRun ? "Actualizarían uno que ya existe" : "Episodios actualizados",
+        label: dryRun ? "Actualizarían una que ya existe" : "Obras actualizadas",
         value: counts.updated,
         tone: "good",
       },
@@ -84,7 +84,7 @@ async function runEpisodes(text: string, dryRun: boolean): Promise<ImportReview>
     ignoredColumns: parsed.ignoredColumns,
     note:
       counts.linked_cards > 0
-        ? `${plural(counts.linked_cards, "episodio nuevo", "episodios nuevos")} ${dryRun ? "quedaría vinculado" : "quedó vinculado"} a una carta por su nombre.`
+        ? `${plural(counts.linked_cards, "obra nueva", "obras nuevas")} ${dryRun ? "quedaría vinculada" : "quedó vinculada"} a una carta por su nombre.`
         : null,
   };
 }
@@ -107,7 +107,7 @@ async function runQuotes(text: string, dryRun: boolean): Promise<ImportReview> {
   const parsed = parseQuotesCsv(text);
   if (parsed.fatal) return { ok: false, error: parsed.fatal };
 
-  let counts = { new: 0, duplicates: 0 };
+  let counts = { new: 0, duplicates: 0, unspecified: 0 };
   let dbErrors: RpcErrors = [];
   if (parsed.rows.length > 0) {
     const admin = createAdminClient();
@@ -117,7 +117,7 @@ async function runQuotes(text: string, dryRun: boolean): Promise<ImportReview> {
     });
     if (error) return rpcFailure(error.message);
     const r = data as typeof counts & { errors: RpcErrors };
-    counts = { new: r.new, duplicates: r.duplicates };
+    counts = { new: r.new, duplicates: r.duplicates, unspecified: r.unspecified ?? 0 };
     dbErrors = r.errors;
   }
   const errors = mergeErrors(parsed.errors, dbErrors);
@@ -129,6 +129,9 @@ async function runQuotes(text: string, dryRun: boolean): Promise<ImportReview> {
     rowCount: parsed.rows.length + new Set(parsed.errors.map((e) => e.row)).size,
     summary: [
       { label: dryRun ? "Frases nuevas" : "Frases nuevas guardadas", value: counts.new, tone: "good" },
+      ...(counts.unspecified > 0
+        ? [{ label: "…de ellas, con la obra sin precisar (se enlazan a la primera obra del episodio)", value: counts.unspecified }]
+        : []),
       { label: "Ya estaban (se omiten)", value: counts.duplicates },
       { label: "Filas con error (no se guardan)", value: new Set(errors.map((e) => e.row)).size, tone: "bad" },
     ],

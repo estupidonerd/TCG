@@ -145,31 +145,50 @@ begin
       jsonb_build_object('row', 3, 'work_title', 'VO ' || v_s || ' Pilgrim (película)', 'season_label', 'Temporada 2', 'episode_number', 987100, 'speaker', 'diego', 'quote_text', 'Frase de la película'),
       jsonb_build_object('row', 4, 'work_title', 'VO ' || v_s || ' Pilgrim (película)', 'speaker', 'juan', 'quote_text', 'Frase de la película sin temporada')
     ), false);
-    r := r || ('Frases de las dos obras del mismo episodio: nuevas y errores|3, 0|' || (v_rq ->> 'new') || ', ' || jsonb_array_length(v_rq -> 'errors'));
+    r := r || ('Frases de las dos obras del mismo episodio: nuevas, errores y sin precisar|3, 0, 0|' || (v_rq ->> 'new') || ', ' || jsonb_array_length(v_rq -> 'errors') || ', ' || (v_rq ->> 'unspecified'));
     r := r || ('…cada frase quedó en su obra|cómic, película, película|' || (select string_agg(case when e.work_title like '%cómic)' then 'cómic' else 'película' end, ', ' order by q.quote_text desc) from public.podcast_quotes q join public.podcast_episodes e on e.id = q.episode_id where e.work_title like 'VO ' || v_s || ' Pilgrim%'));
-    v_rq := public.admin_import_podcast_quotes(jsonb_build_array(
+    r := r || ('…y ninguna quedó marcada como obra sin precisar|0|' || (select count(*) from public.podcast_quotes where work_unspecified));
+    -- Obra sin precisar: vacía o sin el paréntesis final, en un episodio con varias obras.
+    foreach v_dry in array array[true, false] loop
+      v_rq := public.admin_import_podcast_quotes(jsonb_build_array(
+        jsonb_build_object('row', 2, 'work_title', '', 'season_label', 'Temporada 2', 'episode_number', 987100, 'speaker', 'juan', 'quote_text', 'Sin obra en un episodio con dos obras'),
+        jsonb_build_object('row', 3, 'work_title', 'VO ' || v_s || ' Pilgrim', 'season_label', 'Temporada 2', 'episode_number', 987100, 'speaker', 'diego', 'quote_text', 'Con el título sin el paréntesis'),
+        jsonb_build_object('row', 4, 'work_title', '', 'speaker', 'juan', 'quote_text', 'Sin obra ni episodio'),
+        jsonb_build_object('row', 5, 'work_title', '', 'season_label', 'Temporada 2', 'episode_number', 987999, 'speaker', 'juan', 'quote_text', 'Episodio que no existe'),
+        jsonb_build_object('row', 6, 'work_title', '', 'episode_number', 987100, 'speaker', 'diego', 'quote_text', 'Sin obra ni temporada, solo el episodio')
+      ), v_dry);
+      r := r || ('Sin obra / sin el paréntesis, en un episodio con DOS obras (' || case when v_dry then 'simulacro' else 'al aplicar' end || '): nuevas, sin precisar, filas con error|3, 3, 4,5|' || (v_rq ->> 'new') || ', ' || (v_rq ->> 'unspecified') || ', ' || (select string_agg(e ->> 'row', ',' order by (e ->> 'row')::integer) from jsonb_array_elements(v_rq -> 'errors') e));
+    end loop;
+    r := r || ('Sin obra y sin episodio|Falta la obra: escríbela, o pon la temporada y el episodio.|' || (v_rq -> 'errors' -> 0 ->> 'message'));
+    r := r || ('Sin obra y con un episodio que no existe|Sin coincidencia: no hay una obra cargada en ese episodio.|' || (v_rq -> 'errors' -> 1 ->> 'message'));
+    r := r || ('Esas 3 frases quedaron enlazadas a la PRIMERA obra del episodio (el cómic) y marcadas|3 en el cómic, 3 marcadas|' || (select count(*) from public.podcast_quotes q join public.podcast_episodes e on e.id = q.episode_id where q.work_unspecified and e.work_title = 'VO ' || v_s || ' Pilgrim (cómic)') || ' en el cómic, ' || (select count(*) from public.podcast_quotes where work_unspecified) || ' marcadas');
+    r := r || ('Reimportar esas frases: no repite|0 nuevas, 3 repetidas|' || (public.admin_import_podcast_quotes(jsonb_build_array(
       jsonb_build_object('row', 2, 'work_title', '', 'season_label', 'Temporada 2', 'episode_number', 987100, 'speaker', 'juan', 'quote_text', 'Sin obra en un episodio con dos obras'),
-      jsonb_build_object('row', 3, 'work_title', '', 'speaker', 'juan', 'quote_text', 'Sin obra ni episodio'),
-      jsonb_build_object('row', 4, 'work_title', '', 'season_label', 'Temporada 2', 'episode_number', 987999, 'speaker', 'juan', 'quote_text', 'Episodio que no existe'),
-      jsonb_build_object('row', 5, 'work_title', '', 'season_label', 'Temporada 2', 'episode_number', 987104, 'speaker', 'diego', 'quote_text', 'Episodio con dos obras (sin fecha en una)')
-    ), true);
-    r := r || ('Sin obra, con temporada y episodio de DOS obras: obra ambigua|Obra ambigua: ese episodio tiene 2 obras; escribe la obra de la frase.|' || (v_rq -> 'errors' -> 0 ->> 'message'));
-    r := r || ('Sin obra y sin episodio|Falta la obra: escríbela, o pon la temporada y el episodio.|' || (v_rq -> 'errors' -> 1 ->> 'message'));
-    r := r || ('Sin obra y con un episodio que no existe|Sin coincidencia: no hay una obra cargada en ese episodio.|' || (v_rq -> 'errors' -> 2 ->> 'message'));
-    r := r || ('Filas con error de ese archivo|2,3,4,5|' || (select string_agg(e ->> 'row', ',' order by (e ->> 'row')::integer) from jsonb_array_elements(v_rq -> 'errors') e));
-    -- Un episodio con UNA sola obra: la frase sin obra se enlaza sola.
+      jsonb_build_object('row', 3, 'work_title', 'VO ' || v_s || ' Pilgrim', 'season_label', 'Temporada 2', 'episode_number', 987100, 'speaker', 'diego', 'quote_text', 'Con el título sin el paréntesis'),
+      jsonb_build_object('row', 6, 'work_title', '', 'episode_number', 987100, 'speaker', 'diego', 'quote_text', 'Sin obra ni temporada, solo el episodio')
+    ), false) ->> 'new') || ' nuevas, 3 repetidas');
+    -- Sin temporada ni episodio, el título sin paréntesis de UN solo episodio: se enlaza (no es ambiguo).
     v_rq := public.admin_import_podcast_quotes(jsonb_build_array(
-      jsonb_build_object('row', 2, 'work_title', '', 'season_label', 'Temporada 3', 'episode_number', 987101, 'speaker', 'diego', 'quote_text', 'Frase enlazada solo por el episodio')
+      jsonb_build_object('row', 2, 'work_title', 'VO ' || v_s || ' Pilgrim', 'speaker', 'juan', 'quote_text', 'Solo el título sin paréntesis')
     ), false);
-    r := r || ('Sin obra, con temporada y episodio de UNA obra: se enlaza sola|1 nueva, 0 errores|' || (v_rq ->> 'new') || ' nueva, ' || jsonb_array_length(v_rq -> 'errors') || ' errores');
+    r := r || ('Título sin paréntesis, sin temporada ni episodio, y está en UN solo episodio: se enlaza y se marca|1 nueva, 1 sin precisar, 0 errores|' || (v_rq ->> 'new') || ' nueva, ' || (v_rq ->> 'unspecified') || ' sin precisar, ' || jsonb_array_length(v_rq -> 'errors') || ' errores');
+    -- Un episodio con UNA sola obra: se enlaza sola y NO se marca.
+    insert into public.podcast_episodes (episode_number, season_label, work_title) values (987105, 'Temporada 2', 'VO ' || v_s || ' Solo (película)');
+    v_rq := public.admin_import_podcast_quotes(jsonb_build_array(
+      jsonb_build_object('row', 2, 'work_title', '', 'season_label', 'Temporada 3', 'episode_number', 987101, 'speaker', 'diego', 'quote_text', 'Frase enlazada solo por el episodio'),
+      jsonb_build_object('row', 3, 'work_title', 'VO ' || v_s || ' Solo', 'season_label', 'Temporada 2', 'episode_number', 987105, 'speaker', 'juan', 'quote_text', 'Con el título sin paréntesis, episodio de una obra')
+    ), false);
+    r := r || ('Episodio con UNA obra (obra vacía o sin paréntesis): nuevas y sin precisar|2, 0|' || (v_rq ->> 'new') || ', ' || (v_rq ->> 'unspecified'));
     r := r || ('…a la obra correcta|VO ' || v_s || ' Repetida / Temporada 3|' || (select e.work_title || ' / ' || e.season_label from public.podcast_quotes q join public.podcast_episodes e on e.id = q.episode_id where q.quote_text = 'Frase enlazada solo por el episodio'));
-    -- «Obra ambigua» solo cuando varias filas coinciden de verdad.
+    -- «Obra ambigua» solo cuando la obra coincide con episodios DISTINTOS y no trae temporada y episodio.
     v_rq := public.admin_import_podcast_quotes(jsonb_build_array(
       jsonb_build_object('row', 2, 'work_title', 'VO ' || v_s || ' Repetida', 'speaker', 'juan', 'quote_text', 'Solo la obra'),
-      jsonb_build_object('row', 3, 'work_title', 'VO ' || v_s || ' Repetida', 'season_label', 'Temporada 2', 'episode_number', 987101, 'speaker', 'juan', 'quote_text', 'Obra, temporada y episodio')
+      jsonb_build_object('row', 3, 'work_title', 'VO ' || v_s || ' Repetida', 'season_label', 'Temporada 2', 'episode_number', 987101, 'speaker', 'juan', 'quote_text', 'Obra, temporada y episodio'),
+      jsonb_build_object('row', 4, 'work_title', '', 'episode_number', 987101, 'speaker', 'juan', 'quote_text', 'Sin obra ni temporada, el número está en dos temporadas')
     ), false);
-    r := r || ('La misma obra en dos episodios: sin más datos es ambigua, con temporada y episodio no|1 nueva, error en la fila 2|' || (v_rq ->> 'new') || ' nueva, error en la fila ' || (v_rq -> 'errors' -> 0 ->> 'row'));
+    r := r || ('La misma obra en dos episodios: sin más datos es ambigua; con temporada y episodio no|1 nueva, errores en las filas 2,4|' || (v_rq ->> 'new') || ' nueva, errores en las filas ' || (select string_agg(e ->> 'row', ',' order by (e ->> 'row')::integer) from jsonb_array_elements(v_rq -> 'errors') e));
     r := r || ('…y el mensaje|Obra ambigua: está en 2 episodios; agrega temporada y episodio.|' || (v_rq -> 'errors' -> 0 ->> 'message'));
+    r := r || ('Sin obra, el número de episodio está en dos temporadas|Obra ambigua: ese número de episodio existe en 2 temporadas; agrega la temporada.|' || (v_rq -> 'errors' -> 1 ->> 'message'));
 
     -- ===== 3. Restricciones, índices y permisos =====
     foreach f in array array[
@@ -289,6 +308,39 @@ begin
       select count(*) from public.daily_questions q
       where q.day >= date '2046-07-02'
         and (select count(distinct pg_temp.ekey(x::uuid)) from jsonb_array_elements_text(q.source -> 'episodes') x) < 2));
+
+    -- Frases con la obra sin precisar: el reto no las usa en quote_work y no nombra la obra concreta.
+    delete from public.daily_rounds;
+    delete from public.podcast_quotes;
+    delete from public.podcast_episodes;
+    update public.game_settings set daily_question_count = 1, daily_kind_weights = pg_temp.pesos('who_said');
+    insert into public.podcast_episodes (episode_number, season_label, work_title, genre, juan_score, diego_score)
+    values (14, 'Temporada 2', 'VO ' || v_s || ' Pilgrim (cómic)', 'Comedia', 8, 7),
+           (14, 'Temporada 2', 'VO ' || v_s || ' Pilgrim (película)', 'Drama', 6, 9),
+           (15, 'Temporada 2', 'VO ' || v_s || ' Otra', 'Terror', 7, 7);
+    insert into public.podcast_quotes (episode_id, speaker, quote_text, work_unspecified)
+    select id, 'juan', 'Frase sin precisar', true from public.podcast_episodes where work_title like '%(cómic)';
+    perform public.ensure_daily_round(date '2046-08-01');
+    r := r || ('who_said con una frase sin precisar: dice «Sobre {título sin paréntesis}, temporada, episodio» y no nombra la obra concreta|sí|' || case when (select prompt like '%Sobre VO ' || v_s || ' Pilgrim, temporada 2, episodio 14' and prompt not like '%cómic%' and prompt not like '%película%' from public.daily_questions where day = date '2046-08-01') then 'sí' else 'no' end);
+    delete from public.daily_rounds;
+    update public.game_settings set daily_kind_weights = pg_temp.pesos('season_of_quote');
+    perform public.ensure_daily_round(date '2046-08-02');
+    r := r || ('season_of_quote con una frase sin precisar: «Sobre {título sin paréntesis}, episodio {n}», sin la temporada (es la respuesta)|sí|' || case when (select prompt like '%Sobre VO ' || v_s || ' Pilgrim, episodio 14' and prompt not like '%temporada 2%' and prompt not like '%cómic%' from public.daily_questions where day = date '2046-08-02') then 'sí' else 'no' end);
+    delete from public.daily_rounds;
+    update public.game_settings set daily_kind_weights = pg_temp.pesos('quote_work');
+    perform public.ensure_daily_round(date '2046-08-03');
+    r := r || ('quote_work excluye las frases sin precisar: con solo esa frase no hay ronda|false|' || coalesce((select 'true' from public.daily_rounds where day = date '2046-08-03'), 'false'));
+    insert into public.podcast_quotes (episode_id, speaker, quote_text)
+    select id, 'diego', 'Frase normal' from public.podcast_episodes where work_title like '% Otra';
+    perform public.ensure_daily_round(date '2046-08-04');
+    r := r || ('…y con una frase normal, quote_work usa esa|sí|' || case when (select prompt like '%Frase normal%' and prompt not like '%Frase sin precisar%' from public.daily_questions where day = date '2046-08-04') then 'sí' else 'no' end);
+
+    -- genre_two: una sola fila por pregunta, y nunca dos preguntas del mismo episodio.
+    delete from public.daily_rounds;
+    update public.game_settings set daily_question_count = 3, daily_kind_weights = pg_temp.pesos('genre_two');
+    perform public.ensure_daily_round(date '2046-08-05');
+    r := r || ('genre_two con 3 obras en 2 episodios: la ronda trae 2 preguntas (una por episodio)|2|' || (select question_count from public.daily_rounds where day = date '2046-08-05'));
+    r := r || ('…y cada una nombra una sola obra (ninguna pareja)|sí|' || case when (select bool_and(jsonb_array_length(source -> 'episodes') = 1) from public.daily_questions where day = date '2046-08-05') then 'sí' else 'no' end);
 
     -- Deshace TODO lo de arriba (rollback interno a propósito).
     raise exception 'DESHACER_PRUEBA';

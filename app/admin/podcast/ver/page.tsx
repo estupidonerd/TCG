@@ -23,7 +23,14 @@ type Episode = {
   trait: string | null;
   card_id: string | null;
 };
-type Quote = { id: string; episode_id: string; speaker: "juan" | "diego"; quote_text: string; active: boolean };
+type Quote = {
+  id: string;
+  episode_id: string;
+  speaker: "juan" | "diego";
+  quote_text: string;
+  active: boolean;
+  work_unspecified: boolean;
+};
 type CardRow = { id: string; name: string };
 
 const score = (v: number | null) => (v === null ? "—" : String(v).replace(".", ","));
@@ -58,7 +65,7 @@ export default async function PodcastViewPage({
   if (error) {
     return (
       <p className="rounded border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
-        No se pudieron leer los episodios. ¿Ya corriste la migración 20261008000000_podcast_data.sql en este
+        No se pudieron leer las obras. ¿Ya corriste la migración 20261008000000_podcast_data.sql en este
         proyecto?
       </p>
     );
@@ -90,7 +97,7 @@ export default async function PodcastViewPage({
       ? Promise.resolve([] as Quote[])
       : admin
           .from("podcast_quotes")
-          .select("id, episode_id, speaker, quote_text, active")
+          .select("id, episode_id, speaker, quote_text, active, work_unspecified")
           .in("episode_id", ids)
           .order("created_at")
           .order("id")
@@ -120,7 +127,7 @@ export default async function PodcastViewPage({
     <div className="flex flex-col gap-4">
       <form method="get" action="/admin/podcast/ver" className="flex flex-wrap gap-2">
         <label className="flex-1">
-          <span className="sr-only">Buscar episodio por obra</span>
+          <span className="sr-only">Buscar obra</span>
           <input
             type="search"
             name="q"
@@ -149,9 +156,9 @@ export default async function PodcastViewPage({
       <p role="status" className="text-sm text-muted">
         {total === 0
           ? q
-            ? `Ningún episodio coincide con «${q}».`
-            : "Todavía no hay episodios. Importa un CSV en la primera pestaña."
-          : `${total.toLocaleString("es-CO")} ${total === 1 ? "episodio" : "episodios"}${q ? ` con «${q}»` : ""} · página ${page} de ${pages}`}
+            ? `Ninguna obra coincide con «${q}».`
+            : "Todavía no hay obras. Importa un CSV en la primera pestaña."
+          : `${total.toLocaleString("es-CO")} ${total === 1 ? "obra" : "obras"}${q ? ` con «${q}»` : ""} · página ${page} de ${pages}`}
       </p>
 
       <ul className="flex flex-col gap-2">
@@ -256,14 +263,24 @@ export default async function PodcastViewPage({
                   )}
 
                   {list.length === 0 ? (
-                    <p className="text-sm text-muted">Este episodio no tiene frases todavía.</p>
+                    <p className="text-sm text-muted">Esta obra no tiene frases todavía.</p>
                   ) : (
                     <ul className="flex flex-col divide-y divide-line">
                       {list.map((quote) => (
                         <li key={quote.id} className="flex items-start justify-between gap-3 py-2">
                           <div className="flex min-w-0 flex-col gap-0.5">
-                            <span className="text-xs font-bold uppercase text-accent">
-                              {quote.speaker === "juan" ? "Juan" : "Diego"}
+                            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                              <span className="text-xs font-bold uppercase text-accent">
+                                {quote.speaker === "juan" ? "Juan" : "Diego"}
+                              </span>
+                              {quote.work_unspecified && (
+                                <span
+                                  title="La frase no decía a qué obra del episodio pertenece: se enlazó a la primera. El reto no la usa para preguntar «¿de qué obra es?»."
+                                  className="rounded-full bg-highlight/40 px-2 py-0.5 text-xs font-semibold text-fg"
+                                >
+                                  Obra sin precisar
+                                </span>
+                              )}
                             </span>
                             <span
                               className={`whitespace-pre-line break-words text-sm ${quote.active ? "text-fg" : "text-muted line-through"}`}

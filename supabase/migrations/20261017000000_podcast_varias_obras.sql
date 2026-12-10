@@ -14,14 +14,19 @@
 --     obra dos veces en el mismo episodio dentro del archivo sigue siendo error; dos
 --     obras distintas con el mismo número ya NO lo son. Si comparten número pero sus
 --     fechas difieren, sale una ADVERTENCIA (campo `warnings`, no error).
---   * admin_import_podcast_quotes: la obra puede ir vacía si la fila trae el número de
---     episodio: se enlaza sola si ese episodio tiene una sola obra; si tiene varias,
---     «Obra ambigua». Con obra, funciona como antes (ya distinguía obras del mismo episodio).
+--   * admin_import_podcast_quotes: la obra puede ir vacía (o sin su paréntesis final, «Scott Pilgrim»
+--     frente a «Scott Pilgrim (cómic)») si la fila trae el número de episodio: se enlaza sola si ese
+--     episodio tiene una sola obra; si tiene VARIAS, se enlaza a la primera y la frase queda marcada como
+--     OBRA SIN PRECISAR (columna nueva podcast_quotes.work_unspecified, false por defecto). «Obra
+--     ambigua» solo sale cuando la obra coincide con filas de episodios DISTINTOS y la fila no trae
+--     temporada y episodio. Con obra exacta, funciona como antes.
 --   * Reto diario: «una sola pregunta por episodio» en una ronda cuenta por (temporada,
 --     número) y no por fila (ensure_daily_round); which_first y quote_work nunca juntan
 --     dos obras del mismo episodio; compare_scores SÍ puede compararlas. La regla de no
---     repetir en 60 días sigue por fila. Nuevas internas: daily_same_episode y
---     daily_episode_siblings (solo service_role).
+--     repetir en 60 días sigue por fila. quote_work no usa las frases con obra sin precisar; who_said y
+--     season_of_quote dicen «Sobre {título sin el paréntesis final}, ...» en esas frases (season_of_quote
+--     sin la temporada, porque es la respuesta). Nuevas internas: daily_same_episode,
+--     daily_episode_siblings y podcast_work_base_title (solo service_role).
 --
 -- Aditiva: no renombra ni borra columnas ni toca datos (sí se reemplaza un índice por uno
 -- más permisivo: lo que ya estaba cargado cumple el nuevo sin cambiar nada).
@@ -40,6 +45,23 @@ create unique index podcast_episodes_season_number_work_key
     lower(regexp_replace(btrim(work_title), '\s+', ' ', 'g'))
   )
   where episode_number is not null;
+
+-- Frases cuya obra no se precisó (la fila traía la obra vacía o sin su paréntesis final y el
+-- episodio tiene varias obras): quedan enlazadas a la primera y marcadas.
+alter table public.podcast_quotes add column work_unspecified boolean not null default false;
+comment on column public.podcast_quotes.work_unspecified is
+  'true = la obra de la frase no se precisó (el episodio tiene varias): está enlazada a la primera. El reto no la usa en quote_work y no nombra la obra concreta.';
+
+-- El título de una obra SIN su paréntesis final: «Scott Pilgrim (cómic)» -> «Scott Pilgrim».
+create or replace function public.podcast_work_base_title(p_title text)
+returns text
+language sql
+immutable
+security definer
+set search_path = public
+as $$
+  select coalesce(nullif(btrim(regexp_replace(coalesce(p_title, ''), '\s*\([^()]*\)\s*$', '')), ''), btrim(coalesce(p_title, '')));
+$$;
 
 -- ¿Dos filas son obras del MISMO episodio? (misma temporada y mismo número; sin número, nunca.)
 create or replace function public.daily_same_episode(p_a uuid, p_b uuid)
@@ -328,12 +350,18 @@ declare
   v_num integer;
   v_season text;
   v_norm_text text;
-  v_matches integer;
+  v_rows integer;
+  v_eps integer;
+  v_first uuid;
+  v_all integer;
+  v_base boolean;
+  v_unspec boolean;
   v_episode uuid;
   v_key text;
   v_seen text[] := '{}';
   v_new integer := 0;
   v_dups integer := 0;
+  v_unspecified integer := 0;
   v_errors jsonb := '[]'::jsonb;
 begin
   if p_rows is null or jsonb_typeof(p_rows) <> 'array' then
@@ -365,33 +393,76 @@ begin
       -- Temporada y episodio son opcionales; si vienen, también tienen que coincidir.
       v_num := nullif(btrim(coalesce(r->>'episode_number', '')), '')::integer;
       v_season := nullif(lower(regexp_replace(btrim(coalesce(r->>'season_label', '')), '\s+', ' ', 'g')), '');
-      -- La obra puede ir vacía si la fila trae el número de episodio (y, mejor, la
-      -- temporada): se enlaza sola cuando ese episodio tiene UNA sola obra.
+      -- La obra puede ir vacía si la fila trae el número de episodio.
       if v_title = '' and v_num is null then
         raise exception 'Falta la obra: escríbela, o pon la temporada y el episodio.';
       end if;
 
-      select count(*), (array_agg(e.id))[1] into v_matches, v_episode
-      from public.podcast_episodes e
-      where (v_title = '' or lower(regexp_replace(btrim(e.work_title), '\s+', ' ', 'g')) = v_title)
-        and (v_season is null
-             or lower(regexp_replace(btrim(coalesce(e.season_label, '')), '\s+', ' ', 'g')) = v_season)
-        and (v_num is null or e.episode_number = v_num);
-      if v_matches = 0 then
+      -- 1) Obra exacta (o, con la obra vacía, cualquier obra), filtrada por temporada y episodio si vienen.
+      v_base := false;
+      select count(*), count(distinct c.ep_key), (array_agg(c.id order by c.created_at, c.work_title, c.id))[1]
+        into v_rows, v_eps, v_first
+      from (
+        select e.id, e.created_at, e.work_title,
+               case when e.episode_number is null then e.id::text
+                    else lower(regexp_replace(btrim(coalesce(e.season_label, '')), '\s+', ' ', 'g')) || '|' || e.episode_number end as ep_key
+        from public.podcast_episodes e
+        where (v_title = '' or lower(regexp_replace(btrim(e.work_title), '\s+', ' ', 'g')) = v_title)
+          and (v_season is null
+               or lower(regexp_replace(btrim(coalesce(e.season_label, '')), '\s+', ' ', 'g')) = v_season)
+          and (v_num is null or e.episode_number = v_num)
+      ) c;
+
+      -- 2) Obra sin su paréntesis final: «Scott Pilgrim» frente a «Scott Pilgrim (cómic)».
+      if v_rows = 0 and v_title <> '' then
+        select count(*), count(distinct c.ep_key), (array_agg(c.id order by c.created_at, c.work_title, c.id))[1]
+          into v_rows, v_eps, v_first
+        from (
+          select e.id, e.created_at, e.work_title,
+                 case when e.episode_number is null then e.id::text
+                      else lower(regexp_replace(btrim(coalesce(e.season_label, '')), '\s+', ' ', 'g')) || '|' || e.episode_number end as ep_key
+          from public.podcast_episodes e
+          where lower(regexp_replace(btrim(public.podcast_work_base_title(e.work_title)), '\s+', ' ', 'g')) = v_title
+            and (v_season is null
+                 or lower(regexp_replace(btrim(coalesce(e.season_label, '')), '\s+', ' ', 'g')) = v_season)
+            and (v_num is null or e.episode_number = v_num)
+        ) c;
+        v_base := v_rows > 0;
+      end if;
+
+      if v_rows = 0 then
         if v_title = '' then
           raise exception 'Sin coincidencia: no hay una obra cargada en ese episodio.';
         end if;
         raise exception 'Sin coincidencia: no hay un episodio cargado con esa obra%.',
           case when v_season is not null or v_num is not null then ' y esa temporada o ese episodio' else '' end;
       end if;
-      if v_matches > 1 and v_title = '' then
-        raise exception 'Obra ambigua: ese episodio tiene % obras; escribe la obra de la frase.', v_matches;
-      end if;
-      if v_matches > 1 then
+
+      -- «Obra ambigua» solo cuando las coincidencias son de episodios DISTINTOS.
+      if v_eps > 1 then
         if v_season is null and v_num is null then
-          raise exception 'Obra ambigua: está en % episodios; agrega temporada y episodio.', v_matches;
+          raise exception 'Obra ambigua: está en % episodios; agrega temporada y episodio.', v_eps;
         end if;
-        raise exception 'Obra ambigua: con esa temporada o ese episodio sigue habiendo % episodios; agrega los dos.', v_matches;
+        if v_title = '' then
+          raise exception 'Obra ambigua: ese número de episodio existe en % temporadas; agrega la temporada.', v_eps;
+        end if;
+        raise exception 'Obra ambigua: con esa temporada o ese episodio sigue habiendo % episodios; agrega los dos.', v_eps;
+      end if;
+
+      -- Un solo episodio: la frase se enlaza a la primera fila (por orden de carga). Si la obra vino
+      -- vacía o sin su paréntesis final y el episodio tiene VARIAS obras, queda marcada como obra
+      -- sin precisar.
+      v_episode := v_first;
+      v_unspec := false;
+      if v_title = '' or v_base then
+        select count(*) into v_all
+        from public.podcast_episodes e, public.podcast_episodes f
+        where f.id = v_first
+          and (e.id = f.id
+               or (f.episode_number is not null and e.episode_number = f.episode_number
+                   and lower(regexp_replace(btrim(coalesce(e.season_label, '')), '\s+', ' ', 'g'))
+                     = lower(regexp_replace(btrim(coalesce(f.season_label, '')), '\s+', ' ', 'g'))));
+        v_unspec := v_all > 1;
       end if;
 
       v_key := v_episode::text || '|' || v_norm_text;
@@ -404,10 +475,13 @@ begin
         v_dups := v_dups + 1;
       else
         if not p_dry_run then
-          insert into public.podcast_quotes (episode_id, speaker, quote_text)
-          values (v_episode, v_speaker, v_text);
+          insert into public.podcast_quotes (episode_id, speaker, quote_text, work_unspecified)
+          values (v_episode, v_speaker, v_text, v_unspec);
         end if;
         v_new := v_new + 1;
+        if v_unspec then
+          v_unspecified := v_unspecified + 1;
+        end if;
       end if;
       v_seen := v_seen || v_key;
     exception
@@ -424,6 +498,7 @@ begin
     'applied', not p_dry_run,
     'new', v_new,
     'duplicates', v_dups,
+    'unspecified', v_unspecified,
     'errors', v_errors
   );
 end;
@@ -612,7 +687,7 @@ begin
     join public.podcast_episodes e on e.id = q.episode_id
     left join public.daily_episode_use(p_day) ue on ue.episode_id = e.id
     left join public.daily_quote_use(p_day) uq on uq.quote_id = q.id
-    where q.active and e.id <> all (coalesce(p_used, '{}'::uuid[]) || v_tried)
+    where q.active and not q.work_unspecified and e.id <> all (coalesce(p_used, '{}'::uuid[]) || v_tried)
     order by (ue.dist is not null or uq.dist is not null), coalesce(least(ue.dist, uq.dist), 0) desc, random()
     limit 1;
     exit when not found;
@@ -649,15 +724,105 @@ begin
 end;
 $$;
 
+create or replace function public.daily_gen_who_said(p_day date, p_used uuid[])
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_q record;
+  v_s integer;
+  v_where text;
+begin
+  select q.id as qid, q.speaker, q.quote_text, q.work_unspecified, e.id as eid, e.work_title, e.episode_number, e.season_label,
+         (ue.dist is not null or uq.dist is not null) as reused
+    into v_q
+  from public.podcast_quotes q
+  join public.podcast_episodes e on e.id = q.episode_id
+  left join public.daily_episode_use(p_day) ue on ue.episode_id = e.id
+  left join public.daily_quote_use(p_day) uq on uq.quote_id = q.id
+  where q.active and e.id <> all (coalesce(p_used, '{}'::uuid[]))
+  order by (ue.dist is not null or uq.dist is not null), coalesce(least(ue.dist, uq.dist), 0) desc, random()
+  limit 1;
+  if not found then
+    return null;
+  end if;
+  v_s := public.daily_season_number(v_q.season_label);
+  -- «Sobre {obra}, temporada {t}, episodio {n}» con lo que exista.
+  v_where := case when v_q.work_unspecified then public.podcast_work_base_title(v_q.work_title) else v_q.work_title end
+    || coalesce(', ' || nullif(concat_ws(', ',
+         case when v_s is not null then 'temporada ' || v_s end,
+         case when v_q.episode_number is not null then 'episodio ' || v_q.episode_number end), ''), '');
+  return jsonb_build_object(
+    'kind', 'who_said',
+    'difficulty', 2,
+    'prompt', '¿Quién dijo esto?' || E'\n\n' || '“' || v_q.quote_text || '”' || E'\n\n' || 'Sobre ' || v_where,
+    'options', jsonb_build_array('Juan', 'Diego'),
+    'correct_index', case when v_q.speaker = 'juan' then 0 else 1 end,
+    'fact', concat_ws(' ', 'Lo dijo ' || initcap(v_q.speaker) || '.', nullif(public.daily_episode_fact(v_q.eid), '')),
+    'source', jsonb_build_object('episodes', jsonb_build_array(v_q.eid), 'quotes', jsonb_build_array(v_q.qid)),
+    'has_quote', true,
+    'reused', v_q.reused);
+end;
+$$;
+
+create or replace function public.daily_gen_season_of_quote(p_day date, p_used uuid[])
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_q record;
+  v_s integer;
+  v_ds integer[];
+  v_n integer;
+begin
+  select q.id as qid, q.speaker, q.quote_text, q.work_unspecified, e.id as eid, e.work_title, e.episode_number, e.season_label,
+         (ue.dist is not null or uq.dist is not null) as reused
+    into v_q
+  from public.podcast_quotes q
+  join public.podcast_episodes e on e.id = q.episode_id
+  left join public.daily_episode_use(p_day) ue on ue.episode_id = e.id
+  left join public.daily_quote_use(p_day) uq on uq.quote_id = q.id
+  where q.active and e.id <> all (coalesce(p_used, '{}'::uuid[]))
+    and public.daily_season_number(e.season_label) is not null
+  order by (ue.dist is not null or uq.dist is not null), coalesce(least(ue.dist, uq.dist), 0) desc, random()
+  limit 1;
+  if not found then
+    return null;
+  end if;
+  v_s := public.daily_season_number(v_q.season_label);
+  v_ds := array(select d from generate_series(-1, 1) d where v_s + d >= 1);
+  v_n := v_s + v_ds[1 + floor(random() * cardinality(v_ds))::integer];
+  return jsonb_build_object(
+    'kind', 'season_of_quote',
+    'difficulty', 3,
+    'prompt', '¿En qué temporada se dijo esto?' || E'\n\n' || '“' || v_q.quote_text || '”' || E'\n\n'
+      || 'Sobre ' || case when v_q.work_unspecified
+           then public.podcast_work_base_title(v_q.work_title) || ', episodio ' || v_q.episode_number
+           else public.daily_work_label(v_q.eid, false) end,
+    'options', jsonb_build_array('Antes de la temporada ' || v_n, 'De la temporada ' || v_n || ' en adelante'),
+    'correct_index', case when v_s < v_n then 0 else 1 end,
+    'fact', concat_ws(' ', 'Lo dijo ' || initcap(v_q.speaker) || '.', nullif(public.daily_episode_fact(v_q.eid), '')),
+    'source', jsonb_build_object('episodes', jsonb_build_array(v_q.eid), 'quotes', jsonb_build_array(v_q.qid)),
+    'has_quote', true,
+    'reused', v_q.reused);
+end;
+$$;
+
 revoke execute on function
   public.admin_import_podcast_episodes(jsonb, boolean), public.admin_import_podcast_quotes(jsonb, boolean),
-  public.daily_same_episode(uuid, uuid), public.daily_episode_siblings(uuid[]),
-  public.ensure_daily_round(date), public.daily_gen_which_first(date, uuid[]), public.daily_gen_quote_work(date, uuid[])
+  public.daily_same_episode(uuid, uuid), public.daily_episode_siblings(uuid[]), public.podcast_work_base_title(text),
+  public.ensure_daily_round(date), public.daily_gen_which_first(date, uuid[]), public.daily_gen_quote_work(date, uuid[]),
+  public.daily_gen_who_said(date, uuid[]), public.daily_gen_season_of_quote(date, uuid[])
   from public, anon, authenticated;
 grant execute on function
   public.admin_import_podcast_episodes(jsonb, boolean), public.admin_import_podcast_quotes(jsonb, boolean),
-  public.daily_same_episode(uuid, uuid), public.daily_episode_siblings(uuid[]),
-  public.ensure_daily_round(date), public.daily_gen_which_first(date, uuid[]), public.daily_gen_quote_work(date, uuid[])
+  public.daily_same_episode(uuid, uuid), public.daily_episode_siblings(uuid[]), public.podcast_work_base_title(text),
+  public.ensure_daily_round(date), public.daily_gen_which_first(date, uuid[]), public.daily_gen_quote_work(date, uuid[]),
+  public.daily_gen_who_said(date, uuid[]), public.daily_gen_season_of_quote(date, uuid[])
   to service_role;
 
 -- ----------------------------------------------------------------------------
@@ -692,7 +857,10 @@ begin
     'public.daily_episode_siblings(uuid[])',
     'public.ensure_daily_round(date)',
     'public.daily_gen_which_first(date, uuid[])',
-    'public.daily_gen_quote_work(date, uuid[])'
+    'public.daily_gen_quote_work(date, uuid[])',
+    'public.daily_gen_who_said(date, uuid[])',
+    'public.daily_gen_season_of_quote(date, uuid[])',
+    'public.podcast_work_base_title(text)'
   ] loop
     select p.oid::regprocedure::text into v_abierta
     from pg_proc p
@@ -713,8 +881,16 @@ begin
   if position('v_warnings' in v_def) = 0 then
     raise exception 'admin_import_podcast_episodes no quedó con la versión nueva. Se deshace todo.';
   end if;
+  if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'podcast_quotes'
+                 and column_name = 'work_unspecified' and data_type = 'boolean' and is_nullable = 'NO' and column_default = 'false') then
+    raise exception 'Falta podcast_quotes.work_unspecified (boolean, not null, false). Se deshace todo.';
+  end if;
+  if public.podcast_work_base_title('Scott Pilgrim (cómic)') <> 'Scott Pilgrim' or public.podcast_work_base_title('Matrix') <> 'Matrix'
+     or public.podcast_work_base_title('(Solo paréntesis)') <> '(Solo paréntesis)' then
+    raise exception 'podcast_work_base_title no devuelve lo esperado. Se deshace todo.';
+  end if;
   select pg_get_functiondef('public.admin_import_podcast_quotes(jsonb, boolean)'::regprocedure) into v_def;
-  if position('Falta la obra' in v_def) = 0 then
+  if position('work_unspecified' in v_def) = 0 then
     raise exception 'admin_import_podcast_quotes no quedó con la versión nueva. Se deshace todo.';
   end if;
   if position('daily_episode_siblings' in pg_get_functiondef('public.ensure_daily_round(date)'::regprocedure)) = 0

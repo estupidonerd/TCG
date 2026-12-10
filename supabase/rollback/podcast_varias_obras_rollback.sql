@@ -7,6 +7,9 @@
 -- transacción entera se deshace y no cambia nada; hay que decidir antes qué fila de cada
 -- par se conserva (o renumerar una) y volver a correr este rollback. Nada se borra solo.
 --
+-- También quita la columna podcast_quotes.work_unspecified: se pierde la marca de «obra sin
+-- precisar» de las frases que la tengan (siguen enlazadas a la misma fila).
+--
 -- Es seguro correrlo más de una vez. No se ejecuta automáticamente.
 -- ============================================================================
 
@@ -224,6 +227,92 @@ begin
       'reused', (v_q.reused or b.reused));
   end loop;
   return null;
+end;
+$$;
+
+create or replace function public.daily_gen_who_said(p_day date, p_used uuid[])
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_q record;
+  v_s integer;
+  v_where text;
+begin
+  select q.id as qid, q.speaker, q.quote_text, e.id as eid, e.work_title, e.episode_number, e.season_label,
+         (ue.dist is not null or uq.dist is not null) as reused
+    into v_q
+  from public.podcast_quotes q
+  join public.podcast_episodes e on e.id = q.episode_id
+  left join public.daily_episode_use(p_day) ue on ue.episode_id = e.id
+  left join public.daily_quote_use(p_day) uq on uq.quote_id = q.id
+  where q.active and e.id <> all (coalesce(p_used, '{}'::uuid[]))
+  order by (ue.dist is not null or uq.dist is not null), coalesce(least(ue.dist, uq.dist), 0) desc, random()
+  limit 1;
+  if not found then
+    return null;
+  end if;
+  v_s := public.daily_season_number(v_q.season_label);
+  -- «Sobre {obra}, temporada {t}, episodio {n}» con lo que exista.
+  v_where := v_q.work_title
+    || coalesce(', ' || nullif(concat_ws(', ',
+         case when v_s is not null then 'temporada ' || v_s end,
+         case when v_q.episode_number is not null then 'episodio ' || v_q.episode_number end), ''), '');
+  return jsonb_build_object(
+    'kind', 'who_said',
+    'difficulty', 2,
+    'prompt', '¿Quién dijo esto?' || E'\n\n' || '“' || v_q.quote_text || '”' || E'\n\n' || 'Sobre ' || v_where,
+    'options', jsonb_build_array('Juan', 'Diego'),
+    'correct_index', case when v_q.speaker = 'juan' then 0 else 1 end,
+    'fact', concat_ws(' ', 'Lo dijo ' || initcap(v_q.speaker) || '.', nullif(public.daily_episode_fact(v_q.eid), '')),
+    'source', jsonb_build_object('episodes', jsonb_build_array(v_q.eid), 'quotes', jsonb_build_array(v_q.qid)),
+    'has_quote', true,
+    'reused', v_q.reused);
+end;
+$$;
+
+create or replace function public.daily_gen_season_of_quote(p_day date, p_used uuid[])
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_q record;
+  v_s integer;
+  v_ds integer[];
+  v_n integer;
+begin
+  select q.id as qid, q.speaker, q.quote_text, e.id as eid, e.season_label,
+         (ue.dist is not null or uq.dist is not null) as reused
+    into v_q
+  from public.podcast_quotes q
+  join public.podcast_episodes e on e.id = q.episode_id
+  left join public.daily_episode_use(p_day) ue on ue.episode_id = e.id
+  left join public.daily_quote_use(p_day) uq on uq.quote_id = q.id
+  where q.active and e.id <> all (coalesce(p_used, '{}'::uuid[]))
+    and public.daily_season_number(e.season_label) is not null
+  order by (ue.dist is not null or uq.dist is not null), coalesce(least(ue.dist, uq.dist), 0) desc, random()
+  limit 1;
+  if not found then
+    return null;
+  end if;
+  v_s := public.daily_season_number(v_q.season_label);
+  v_ds := array(select d from generate_series(-1, 1) d where v_s + d >= 1);
+  v_n := v_s + v_ds[1 + floor(random() * cardinality(v_ds))::integer];
+  return jsonb_build_object(
+    'kind', 'season_of_quote',
+    'difficulty', 3,
+    'prompt', '¿En qué temporada se dijo esto?' || E'\n\n' || '“' || v_q.quote_text || '”' || E'\n\n'
+      || 'Sobre ' || public.daily_work_label(v_q.eid, false),
+    'options', jsonb_build_array('Antes de la temporada ' || v_n, 'De la temporada ' || v_n || ' en adelante'),
+    'correct_index', case when v_s < v_n then 0 else 1 end,
+    'fact', concat_ws(' ', 'Lo dijo ' || initcap(v_q.speaker) || '.', nullif(public.daily_episode_fact(v_q.eid), '')),
+    'source', jsonb_build_object('episodes', jsonb_build_array(v_q.eid), 'quotes', jsonb_build_array(v_q.qid)),
+    'has_quote', true,
+    'reused', v_q.reused);
 end;
 $$;
 
@@ -540,12 +629,19 @@ $$;
 
 revoke execute on function
   public.admin_import_podcast_episodes(jsonb, boolean), public.admin_import_podcast_quotes(jsonb, boolean),
-  public.ensure_daily_round(date), public.daily_gen_which_first(date, uuid[]), public.daily_gen_quote_work(date, uuid[])
+  public.ensure_daily_round(date), public.daily_gen_which_first(date, uuid[]), public.daily_gen_quote_work(date, uuid[]),
+  public.daily_gen_who_said(date, uuid[]), public.daily_gen_season_of_quote(date, uuid[])
   from public, anon, authenticated;
 grant execute on function
   public.admin_import_podcast_episodes(jsonb, boolean), public.admin_import_podcast_quotes(jsonb, boolean),
-  public.ensure_daily_round(date), public.daily_gen_which_first(date, uuid[]), public.daily_gen_quote_work(date, uuid[])
+  public.ensure_daily_round(date), public.daily_gen_which_first(date, uuid[]), public.daily_gen_quote_work(date, uuid[]),
+  public.daily_gen_who_said(date, uuid[]), public.daily_gen_season_of_quote(date, uuid[])
   to service_role;
+
+-- La columna de obra sin precisar y su ayuda (se pierde solo esa marca; las frases siguen
+-- enlazadas a las filas a las que quedaron).
+alter table public.podcast_quotes drop column if exists work_unspecified;
+drop function if exists public.podcast_work_base_title(text);
 
 -- Índice: si hay dos obras en un mismo episodio, esto falla y se deshace todo.
 drop index if exists public.podcast_episodes_season_number_work_key;
