@@ -24,7 +24,10 @@ export function SummaryView({ state }: { state: DailyState }) {
       url: `${window.location.origin}/retos/diario`,
     });
     try {
-      if (typeof navigator.share === "function") {
+      // La hoja de compartir del sistema solo en pantallas táctiles (celular y tableta);
+      // en un computador se copia directo, que es lo que se espera ahí.
+      const touch = window.matchMedia("(pointer: coarse)").matches;
+      if (touch && typeof navigator.share === "function") {
         await navigator.share({ text });
         return;
       }
