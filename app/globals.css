@@ -25,6 +25,11 @@
   --accent: var(--marca-violeta); /* activo, selección, foco */
   --danger: var(--marca-rojo); /* errores */
   --highlight: var(--marca-amarillo); /* destacados */
+  /* Único color fuera de la paleta de marca, con permiso expreso: el verde del
+     acierto en el reto diario (con el rojo de --danger para el fallo). Solo se usa
+     en components/challenges/daily/. */
+  --acierto: #15803d;
+  --on-acierto: #ffffff;
 }
 
 /* Modo oscuro: DEFINIDO PERO APAGADO. Nada en la app pone data-theme="dark"
@@ -46,6 +51,8 @@
   --accent: color-mix(in oklab, var(--marca-violeta) 60%, var(--marca-claro));
   --danger: var(--marca-rojo);
   --highlight: var(--marca-amarillo);
+  --acierto: #4ade80;
+  --on-acierto: var(--marca-noche);
 }
 
 @theme inline {
@@ -78,6 +85,8 @@
   --color-accent: var(--accent);
   --color-danger: var(--danger);
   --color-highlight: var(--highlight);
+  --color-acierto: var(--acierto);
+  --color-on-acierto: var(--on-acierto);
 }
 
 body {

@@ -8,6 +8,7 @@ import { usePathname } from "next/navigation";
 const TABS = [
   { href: "/admin/retos/banners", label: "Banners" },
   { href: "/admin/retos/pestanas", label: "Pestañas activas" },
+  { href: "/admin/retos/diario", label: "Diario" },
 ];
 
 export function RetosTabs() {

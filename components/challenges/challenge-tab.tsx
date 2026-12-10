@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getChallengesConfig } from "@/lib/challenges/get-config";
@@ -13,9 +14,9 @@ import { ChallengeBanner } from "./challenge-banner";
 import { ComingSoon } from "./coming-soon";
 
 // Página de una subpestaña de /retos: su banner arriba y debajo su espacio de
-// contenido (por ahora «Muy pronto»). Si la subpestaña está apagada, lleva a la
+// contenido (lo que le pasen como children; si no hay nada, «Muy pronto»). Si la subpestaña está apagada, lleva a la
 // primera activa; si no hay ninguna, es un 404.
-export async function ChallengeTab({ slot }: { slot: ChallengeSlot }) {
+export async function ChallengeTab({ slot, children }: { slot: ChallengeSlot; children?: ReactNode }) {
   const supabase = await createClient();
   const config = await getChallengesConfig(supabase);
 
@@ -60,7 +61,7 @@ export async function ChallengeTab({ slot }: { slot: ChallengeSlot }) {
       >
         {/* El contenido de la subpestaña, en la columna de siempre. */}
         <div className="mx-auto w-full max-w-5xl px-4 pt-6 sm:px-6">
-          <ComingSoon name={tab.label} />
+          {children ?? <ComingSoon name={tab.label} />}
         </div>
       </ChallengeBanner>
     </main>
