@@ -1,6 +1,6 @@
 -- ============================================================================
--- PRUEBA: reto diario, PARTES 1 y 2 (migraciones 20261013000000_daily_challenge_base y
--- 20261014000000_daily_challenge_types2).
+-- PRUEBA: reto diario, PARTES 1 y 2 (migraciones 20261013000000_daily_challenge_base,
+-- 20261014000000_daily_challenge_types2 y la corrección 20261015000000_daily_fix_hosts_agree).
 -- Para el SQL Editor de PRUEBAS. NO DEJA DATOS: todo corre dentro de un bloque que
 -- siempre se deshace (rollback interno provocado a propósito). Al final muestra una
 -- tabla con cada comprobación.
@@ -13,6 +13,7 @@
 -- Usa dos cuentas cualesquiera de Pruebas. Las llamadas «como jugador» se hacen con
 -- el rol authenticated y su id en la sesión simulada, igual que desde el navegador.
 --
+--   0. Sin datos (o solo con títulos): ningún tipo devuelve una pregunta.
 --   1. Formato y datos curiosos.
 --   2. Cada tipo de pregunta (los 14), 30 días cada uno: la opción
 --      correcta coincide con los datos, el umbral nunca iguala al valor real, las
@@ -93,6 +94,25 @@ begin
     delete from public.daily_rounds;
     delete from public.podcast_quotes;
     delete from public.podcast_episodes;
+    -- ===== 0. Sin datos: ningún tipo arma una pregunta (ni una rota) =====
+    select count(*) into v_cnt
+    from unnest(array['true_false', 'who_said', 'who_scored_more', 'who_scored_less', 'score_threshold', 'season_of_work',
+      'season_of_quote', 'compare_scores', 'which_first', 'quote_work', 'date_threshold', 'genre_two', 'hosts_agree',
+      'host_vs_podcast']) k
+    where public.daily_generate(k, date '2099-01-01', '{}'::uuid[]) is not null;
+    r := r || ('Sin ningún dato del podcast: los 14 tipos devuelven null (sin pregunta rota)|0|' || v_cnt);
+    insert into public.podcast_episodes (work_title) values ('Solo título'), ('Solo otro título');
+    select count(*) into v_cnt
+    from unnest(array['true_false', 'who_said', 'who_scored_more', 'who_scored_less', 'score_threshold', 'season_of_work',
+      'season_of_quote', 'compare_scores', 'which_first', 'quote_work', 'date_threshold', 'genre_two', 'hosts_agree',
+      'host_vs_podcast']) k
+    where public.daily_generate(k, date '2099-01-01', '{}'::uuid[]) is not null;
+    r := r || ('Con episodios que solo tienen título: los 14 tipos devuelven null|0|' || v_cnt);
+    delete from public.podcast_episodes;
+    insert into public.podcast_episodes (work_title, juan_score, genre) values ('Solo nota de Juan', 8, 'Drama');
+    r := r || ('hosts_agree con una sola nota de anfitrión: null|nulo|' || coalesce(public.daily_generate('hosts_agree', date '2099-01-01', '{}'::uuid[])::text, 'nulo'));
+    delete from public.podcast_episodes;
+
     insert into public.podcast_episodes
       (episode_number, work_title, air_date, season_label, juan_score, diego_score, podcast_score, genre)
     select i, 'Obra ' || i, date '2024-01-01' + i * 20, 'Temporada ' || ((i - 1) % 4 + 1),
