@@ -113,7 +113,7 @@ Tokens de color (definidos en `app/globals.css`, salen de las variables
 modo oscuro están en el mismo archivo, apagados hasta que se active.
 - Ningún componente nuevo escribe colores a mano; se usan los tokens.
 - Única excepción a la paleta, con permiso expreso de Juan: el token `acierto`
-  (verde) con `on-acierto`, solo para el feedback de acierto del reto diario
+  (verde #00D664) con `on-acierto` (texto azul casi negro), solo para el feedback de acierto del reto diario
   (`components/challenges/daily/`); el fallo usa el `danger` de la marca.
 - Las cartas, sus marcos, los íconos de género y rasgo, los colores de rareza,
   el foil, la apertura del sobre y el detalle oscuro siguen con sus colores

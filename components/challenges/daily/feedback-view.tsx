@@ -25,11 +25,9 @@ export type Feedback = {
   perfect?: boolean;
 };
 
-const LETTERS = ["A", "B", "C", "D", "E", "F"];
-
 function Check() {
   return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M5 12.5l4.5 4.5L19 7.5" />
     </svg>
   );
@@ -37,7 +35,7 @@ function Check() {
 
 function Cross() {
   return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
       <path d="M6 6l12 12M18 6L6 18" />
     </svg>
   );
@@ -86,32 +84,36 @@ export function FeedbackView({
         </p>
       )}
 
-      <p className="text-lg font-bold leading-snug text-fg">{feedback.prompt}</p>
+      <p className="text-lg font-normal leading-snug text-fg">{feedback.prompt}</p>
 
-      <ul className="flex flex-col gap-2">
+      <ul className="grid grid-cols-2 gap-3">
         {feedback.options.map((option, index) => {
           const isCorrect = index === feedback.correctIndex;
           const isChosenWrong = index === feedback.choice && !isCorrect;
           return (
             <li
               key={index}
-              className={`flex min-h-12 items-center gap-3 rounded-xl border-2 px-4 py-2.5 text-base ${
+              className={`flex min-h-16 items-center justify-center gap-2 rounded-xl border-2 px-3 py-3 text-center text-base leading-tight ${
+                feedback.options.length % 2 === 1 && index === feedback.options.length - 1 ? "col-span-2" : ""
+              } ${
                 isCorrect
-                  ? "border-acierto bg-acierto/10 font-bold text-fg"
+                  ? "border-acierto bg-acierto/20 font-black text-fg"
                   : isChosenWrong
-                    ? "border-danger bg-danger/10 font-semibold text-fg"
-                    : "border-line bg-surface text-fg/60"
+                    ? "border-danger bg-danger/10 font-black text-fg"
+                    : "border-line bg-surface font-black text-fg/50"
               }`}
             >
-              <span
-                aria-hidden="true"
-                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-black ${
-                  isCorrect ? "bg-acierto text-on-acierto" : isChosenWrong ? "bg-danger text-on-primary" : "bg-line text-fg/60"
-                }`}
-              >
-                {isCorrect ? <Check /> : isChosenWrong ? <Cross /> : (LETTERS[index] ?? index + 1)}
-              </span>
-              <span className="min-w-0 flex-1 break-words">{option}</span>
+              {isCorrect && (
+                <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-acierto text-on-acierto">
+                  <Check />
+                </span>
+              )}
+              {isChosenWrong && (
+                <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-danger text-on-primary">
+                  <Cross />
+                </span>
+              )}
+              <span className="min-w-0 break-words">{option}</span>
               {isCorrect && <span className="sr-only">(respuesta correcta)</span>}
               {isChosenWrong && <span className="sr-only">(tu respuesta)</span>}
             </li>

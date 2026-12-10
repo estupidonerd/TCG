@@ -1,7 +1,7 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useWallet } from "@/components/providers/wallet-provider";
 import { usePrefersReducedMotion } from "@/lib/hooks/use-prefers-reduced-motion";
 import {
@@ -76,6 +76,11 @@ export function DailyChallenge({ info }: { info: DailyInfo | null }) {
   const [notice, setNotice] = useState<string | null>(null);
   const answeringRef = useRef(false);
   const focusRef = useRef<HTMLDivElement>(null);
+  const previousViewRef = useRef<View["name"]>("loading");
+  // Alto mínimo de la tarjeta: el más alto que ha tenido en esta visita. Así, al pasar
+  // de una pantalla a otra la página no se acorta de golpe y el navegador no te sube
+  // solo hasta el banner (había que volver a bajar con el dedo, y eso cuesta tiempo).
+  const [minHeight, setMinHeight] = useState(0);
   const questionRef = useRef<{ question: DailyQuestion } | null>(null);
 
   const showSummary = useCallback(
@@ -189,6 +194,24 @@ export function DailyChallenge({ info }: { info: DailyInfo | null }) {
     target?.focus({ preventScroll: true });
   }, [viewName, viewPosition]);
 
+  useLayoutEffect(() => {
+    const card = focusRef.current;
+    if (!card) return;
+    const height = card.offsetHeight;
+    setMinHeight((current) => (height > current ? height : current));
+  }, [viewName, viewPosition]);
+
+  // Al pasar de la entrada a la primera pregunta, la tarjeta sube hasta quedar
+  // completa en pantalla (el banner de arriba puede dejarla a medias). Después, nada
+  // mueve la página: de pregunta en pregunta te quedas donde estás.
+  useEffect(() => {
+    const previous = previousViewRef.current;
+    previousViewRef.current = viewName;
+    if (previous === "intro" && viewName === "question") {
+      focusRef.current?.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
+    }
+  }, [viewName, reduced]);
+
   const applyAnswer = useCallback(
     (question: DailyQuestion, choice: number | null, outcome: DailyAnswerResult) => {
       setResults((current) => ({ ...current, [question.position]: outcome.is_correct }));
@@ -299,21 +322,21 @@ export function DailyChallenge({ info }: { info: DailyInfo | null }) {
     <div
       ref={focusRef}
       aria-busy={view.name === "loading"}
-      className="mx-auto w-full max-w-2xl rounded-2xl border border-line bg-surface p-4 sm:p-6"
+      style={minHeight > 0 ? { minHeight } : undefined}
+      className="mx-auto w-full max-w-2xl scroll-mt-3 rounded-2xl border border-line bg-surface p-4 sm:p-6"
     >
       {notice && (
         <p role="status" className="mb-4 rounded-lg bg-highlight/30 px-3 py-2 text-sm font-semibold text-fg">
           {notice}
         </p>
       )}
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={key}
-          initial={reduced ? false : { opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={reduced ? { opacity: 1 } : { opacity: 0, y: -8 }}
-          transition={reduced ? { duration: 0 } : { duration: 0.2, ease: "easeOut" }}
-        >
+      {/* Sin animación de salida a propósito: la pantalla nueva entra en el mismo sitio y la página no se acorta ni se mueve entre una pregunta y otra. */}
+      <motion.div
+        key={key}
+        initial={reduced ? false : { opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={reduced ? { duration: 0 } : { duration: 0.18, ease: "easeOut" }}
+      >
           {view.name === "loading" && (
             <div className="flex flex-col gap-4" role="status" aria-label="Cargando el reto de hoy">
               <div className="h-6 w-1/2 rounded bg-line motion-safe:animate-pulse" />
@@ -363,8 +386,7 @@ export function DailyChallenge({ info }: { info: DailyInfo | null }) {
             <FeedbackView feedback={view.feedback} results={results} busy={busy} onNext={() => void next()} />
           )}
           {view.name === "summary" && <SummaryView state={view.state} />}
-        </motion.div>
-      </AnimatePresence>
+      </motion.div>
     </div>
   );
 }

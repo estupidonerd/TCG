@@ -6,8 +6,6 @@ import type { DailyQuestion } from "@/lib/challenges/daily/types";
 import { ProgressDots, dotStates } from "./progress-dots";
 import { useCountdown } from "./use-countdown";
 
-const LETTERS = ["A", "B", "C", "D", "E", "F"];
-
 // Una pregunta por pantalla. La barra de tiempo se dibuja con lo que quedaba cuando
 // la base entregó la pregunta (seconds_left): recargar no reinicia el reloj, porque
 // el reloj de verdad vive en la base. Al llegar a 0 se bloquean las opciones y se
@@ -83,13 +81,14 @@ export function QuestionView({
         </div>
       )}
 
-      <p id="pregunta-actual" tabIndex={-1} className="text-xl font-bold leading-snug text-fg outline-none sm:text-2xl">
+      <p id="pregunta-actual" tabIndex={-1} className="text-xl font-normal leading-snug text-fg outline-none sm:text-2xl">
         {question.prompt}
       </p>
 
-      <ul className="flex flex-col gap-3">
+      {/* Las opciones, una al lado de la otra (de dos en dos); si queda una sola en la última fila, ocupa todo el ancho. */}
+      <ul className="grid grid-cols-2 gap-3">
         {question.options.map((option, index) => (
-          <li key={index}>
+          <li key={index} className={question.options.length % 2 === 1 && index === question.options.length - 1 ? "col-span-2" : ""}>
             <button
               type="button"
               disabled={locked}
@@ -98,19 +97,13 @@ export function QuestionView({
                 setChosen(index);
                 onChoose(index);
               }}
-              className={`flex min-h-14 w-full touch-manipulation items-center gap-3 rounded-xl border-2 px-4 py-3 text-left text-base font-semibold text-fg transition-colors motion-reduce:transition-none ${
+              className={`flex min-h-16 w-full touch-manipulation items-center justify-center rounded-xl border-2 px-3 py-3 text-center text-base font-black leading-tight text-fg transition-colors motion-reduce:transition-none ${
                 chosen === index
                   ? "border-accent bg-accent/10"
                   : "border-line-strong bg-surface hover:border-accent active:bg-accent/10"
               } disabled:cursor-default ${locked && chosen !== index ? "opacity-60" : ""}`}
             >
-              <span
-                aria-hidden="true"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-line text-sm font-black text-fg"
-              >
-                {LETTERS[index] ?? index + 1}
-              </span>
-              <span className="min-w-0 flex-1 break-words">{option}</span>
+              <span className="min-w-0 break-words">{option}</span>
             </button>
           </li>
         ))}
