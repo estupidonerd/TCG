@@ -15,7 +15,7 @@
 -- ============================================================================
 
 with buscar(texto) as (
-  values ('scott pilgrim')
+  values ('scott pilgrim'), ('justice league'), ('thor'), ('stranger things'), ('dark'), ('the room'), ('disaster artist')
 ),
 filas as (
   select e.id, e.season_label, e.episode_number, e.work_title, e.air_date, e.juan_score, e.diego_score,
