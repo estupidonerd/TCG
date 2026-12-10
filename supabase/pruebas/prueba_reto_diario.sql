@@ -20,7 +20,8 @@
 --      opciones no se repiten.
 --   3. La ronda: tipos distintos, una pregunta por episodio, orden por dificultad,
 --      sin repetir en 60 días, y con muy pocos datos reutiliza lo menos reciente.
---   4. El jugador: 3 aciertos = 3 × 10 + 20; fallar una no da bono; responder dos
+--   4. El jugador: 3 aciertos = 3 × 10 + 20 (se pagan al completar la ronda, no antes);
+--      fallar una no da bono; responder dos
 --      veces falla sin cobrar dos veces; el plazo (pasado, recargar, cerrar y volver);
 --      get_daily_round no filtra nada.
 --   5. El admin y los permisos desde el navegador.
@@ -370,16 +371,16 @@ begin
     r := r || ('null antes de que se acabe el tiempo|tiempo_no_vencido|' || (pg_temp.jug(v_a, 'public.answer_daily_question(1, null)') ->> '__error'));
     r := r || ('Alguien sin intento no puede responder|sin_intento|' || (pg_temp.jug(v_b, 'public.answer_daily_question(1, 0)') ->> '__error'));
     v_j := pg_temp.jug(v_a, 'public.answer_daily_question(1, ' || v_qa[1].correct_index || ')');
-    r := r || ('Acierta la 1: +10 y el dato curioso|true, 10, sí|' || (v_j ->> 'is_correct') || ', ' || (v_j ->> 'coins_earned') || ', ' || case when v_j ->> 'fact' = v_qa[1].fact then 'sí' else 'no' end);
+    r := r || ('Acierta la 1: sin monedas todavía (se pagan al completar la ronda) y el dato curioso|true, 0, sí|' || (v_j ->> 'is_correct') || ', ' || (v_j ->> 'coins_earned') || ', ' || case when v_j ->> 'fact' = v_qa[1].fact then 'sí' else 'no' end);
     r := r || ('Responder dos veces la misma: falla|ronda_en_curso_pregunta_no_actual|' || replace('ronda_en_curso_' || (pg_temp.jug(v_a, 'public.answer_daily_question(1, ' || v_qa[1].correct_index || ')') ->> '__error'), 'ronda_en_curso_pregunta_no_actual', 'ronda_en_curso_pregunta_no_actual'));
-    r := r || ('…y no cobra dos veces (saldo +10)|10|' || ((select balance from public.user_wallets where user_id = v_a) - v_saldo_a));
+    r := r || ('Con 1 acierto y la ronda abierta: el saldo no se mueve y no hay movimientos|0, 0|' || ((select coalesce(sum(balance), 0) from public.user_wallets where user_id = v_a) - v_saldo_a) || ', ' || (select count(*) from public.coin_ledger where user_id = v_a and idem_key like 'daily%'));
     perform pg_temp.jug(v_a, 'public.start_daily_question()');
     perform pg_temp.jug(v_a, 'public.answer_daily_question(2, ' || v_qa[2].correct_index || ')');
     perform pg_temp.jug(v_a, 'public.start_daily_question()');
     v_j := pg_temp.jug(v_a, 'public.answer_daily_question(3, ' || v_qa[3].correct_index || ')');
-    r := r || ('Acierta las 3: completa, perfecta y 10 + 20 en la última|true, true, 30, 3|' || (v_j ->> 'completed') || ', ' || (v_j ->> 'perfect') || ', ' || (v_j ->> 'coins_earned') || ', ' || (v_j ->> 'correct_count'));
-    r := r || ('3 × 10 + 20 = 50 monedas|50|' || ((select balance from public.user_wallets where user_id = v_a) - v_saldo_a));
-    r := r || ('Motivos del libro|daily_correct ×3, daily_perfect ×1|' || (select 'daily_correct ×' || count(*) filter (where reason = 'daily_correct') || ', daily_perfect ×' || count(*) filter (where reason = 'daily_perfect') from public.coin_ledger where user_id = v_a and idem_key like 'daily%' || v_today::text || '%'));
+    r := r || ('Acierta las 3: completa, perfecta y las 50 monedas llegan al completar|true, true, 50, 3|' || (v_j ->> 'completed') || ', ' || (v_j ->> 'perfect') || ', ' || (v_j ->> 'coins_earned') || ', ' || (v_j ->> 'correct_count'));
+    r := r || ('3 × 10 + 20 = 50 monedas, de una vez|50|' || ((select balance from public.user_wallets where user_id = v_a) - v_saldo_a));
+    r := r || ('Libro: un movimiento por los aciertos (30) y uno por el bono (20)|daily_correct ×1 (30), daily_perfect ×1 (20)|' || (select 'daily_correct ×' || count(*) filter (where reason = 'daily_correct') || ' (' || coalesce(sum(amount) filter (where reason = 'daily_correct'), 0) || '), daily_perfect ×' || count(*) filter (where reason = 'daily_perfect') || ' (' || coalesce(sum(amount) filter (where reason = 'daily_perfect'), 0) || ')' from public.coin_ledger where user_id = v_a and idem_key like 'daily%' || v_today::text || '%'));
     r := r || ('Después de completar: responder falla|ronda_completada|' || (pg_temp.jug(v_a, 'public.answer_daily_question(3, 0)') ->> '__error'));
     v_j := pg_temp.jug(v_a, 'public.get_daily_round()');
     r := r || ('Estado completado: aciertos, monedas, perfecta, 3 respondidas|completed, 3, 50, true, 3|' || (v_j ->> 'status') || ', ' || (v_j ->> 'correct_count') || ', ' || (v_j ->> 'coins_awarded') || ', ' || (v_j ->> 'perfect') || ', ' || jsonb_array_length(v_j -> 'answered'));
@@ -392,9 +393,10 @@ begin
     r := r || ('B falla la 1: sin monedas y se muestra la correcta|false, 0, ' || v_qa[1].correct_index || '|' || (v_j ->> 'is_correct') || ', ' || (v_j ->> 'coins_earned') || ', ' || (v_j ->> 'correct_index'));
     perform pg_temp.jug(v_b, 'public.start_daily_question()');
     perform pg_temp.jug(v_b, 'public.answer_daily_question(2, ' || v_qa[2].correct_index || ')');
+    r := r || ('B con 1 acierto a mitad de ronda: saldo sin cambios|0|' || ((select coalesce(sum(balance), 0) from public.user_wallets where user_id = v_b) - v_saldo_b));
     perform pg_temp.jug(v_b, 'public.start_daily_question()');
     v_j := pg_temp.jug(v_b, 'public.answer_daily_question(3, ' || v_qa[3].correct_index || ')');
-    r := r || ('B: completa sin bono, 2 aciertos|true, false, 2|' || (v_j ->> 'completed') || ', ' || (v_j ->> 'perfect') || ', ' || (v_j ->> 'correct_count'));
+    r := r || ('B: completa sin bono, 2 aciertos y 20 monedas al completar|true, false, 2, 20|' || (v_j ->> 'completed') || ', ' || (v_j ->> 'perfect') || ', ' || (v_j ->> 'correct_count') || ', ' || (v_j ->> 'coins_earned'));
     r := r || ('Saldo de B: 2 × 10|20|' || ((select balance from public.user_wallets where user_id = v_b) - v_saldo_b));
     r := r || ('El libro de B no tiene bono|0|' || (select count(*) from public.coin_ledger where user_id = v_b and reason = 'daily_perfect'));
     r := r || ('El día cuenta como completado aunque falle una|true|' || (select (completed_at is not null)::text from public.daily_attempts where user_id = v_b and day = v_today));
@@ -416,6 +418,23 @@ begin
     v_off := v_off + 1; update public.game_settings set test_clock_offset_minutes = v_off;
     v_j := pg_temp.jug(v_a, 'public.start_daily_question()');
     r := r || ('start con la 3 vencida: expired y la ronda queda completa sin monedas|expired, completed, 0|' || (v_j ->> 'status') || ', ' || (v_j -> 'state' ->> 'status') || ', ' || (v_j -> 'state' ->> 'coins_awarded'));
+    -- Pago al completar: la última pregunta vence con el jugador ausente.
+    delete from public.daily_attempts where user_id = v_a;
+    delete from public.coin_ledger where user_id = v_a and idem_key like 'daily%';
+    update public.user_wallets set balance = 0 where user_id = v_a;
+    perform pg_temp.jug(v_a, 'public.start_daily_question()');
+    perform pg_temp.jug(v_a, 'public.answer_daily_question(1, ' || v_qa[1].correct_index || ')');
+    perform pg_temp.jug(v_a, 'public.start_daily_question()');
+    perform pg_temp.jug(v_a, 'public.answer_daily_question(2, ' || v_qa[2].correct_index || ')');
+    perform pg_temp.jug(v_a, 'public.start_daily_question()');
+    r := r || ('A medias con 2 aciertos: nada pagado|0|' || (select coalesce(sum(balance), 0) from public.user_wallets where user_id = v_a));
+    v_off := v_off + 1; update public.game_settings set test_clock_offset_minutes = v_off;
+    v_j := pg_temp.jug(v_a, 'public.get_daily_round()');
+    r := r || ('La última vence con el jugador ausente: la ronda se completa y se pagan los 2 aciertos, sin bono|completed, 2, 20, false|' || (v_j ->> 'status') || ', ' || (v_j ->> 'correct_count') || ', ' || (v_j ->> 'coins_awarded') || ', ' || (v_j ->> 'perfect'));
+    perform pg_temp.jug(v_a, 'public.get_daily_round()');
+    perform pg_temp.jug(v_a, 'public.start_daily_question()');
+    r := r || ('Volver a consultar no paga de nuevo (saldo 20, un solo movimiento)|20, 1|' || (select coalesce(sum(balance), 0) from public.user_wallets where user_id = v_a) || ', ' || (select count(*) from public.coin_ledger where user_id = v_a and idem_key like 'daily%'));
+    r := r || ('daily_pay_attempt llamada otra vez no paga nada|0|' || public.daily_pay_attempt(v_a, public.game_day(public.game_now())));
     -- Un día que se acaba a mitad de ronda.
     delete from public.daily_attempts where user_id = v_a;
     v_day := public.game_day(public.game_now());
@@ -498,7 +517,7 @@ begin
     end loop;
     r := r || ('authenticated lee SOLO sus intentos|1|' || (pg_temp.jug(v_a, 'jsonb_build_object(''n'', (select count(*) from public.daily_attempts))') ->> 'n'));
     r := r || ('…y de B no ve nada|0|' || (pg_temp.jug(v_a, 'jsonb_build_object(''n'', (select count(*) from public.daily_attempts where user_id = ''' || v_b || '''))') ->> 'n'));
-    foreach v_k in array array['ensure_daily_round(current_date)', 'admin_preview_daily_round(current_date)', 'admin_regenerate_round(current_date)', 'admin_daily_stats(14)', 'admin_list_question_reports()', 'daily_generate(''true_false'', current_date, ''{}''::uuid[])'] loop
+    foreach v_k in array array['ensure_daily_round(current_date)', 'admin_preview_daily_round(current_date)', 'admin_regenerate_round(current_date)', 'admin_daily_stats(14)', 'admin_list_question_reports()', 'daily_pay_attempt(''' || v_a::text || ''', current_date)', 'daily_settle_attempt(''' || v_a::text || ''', current_date)', 'daily_generate(''true_false'', current_date, ''{}''::uuid[])'] loop
       r := r || ('authenticated no ejecuta ' || split_part(v_k, '(', 1) || '|no pudo|' || case when pg_temp.jug(v_a, 'public.' || v_k) ? '__error' then 'no pudo' else 'pudo' end);
     end loop;
     foreach v_k in array array['get_daily_round()', 'start_daily_question()', 'get_my_daily_history(integer)'] loop

@@ -38,7 +38,7 @@ function resultsFrom(state: DailyState): Record<number, boolean> {
   return Object.fromEntries((state.answered ?? []).map((a) => [a.position, a.is_correct]));
 }
 
-function feedbackFromClosed(day: string, total: number, closed: DailyClosed): Feedback {
+function feedbackFromClosed(day: string, total: number, closed: DailyClosed, coinsPaid: number): Feedback {
   return {
     day,
     position: closed.position,
@@ -50,7 +50,8 @@ function feedbackFromClosed(day: string, total: number, closed: DailyClosed): Fe
     isCorrect: false,
     timedOut: true,
     fact: closed.fact,
-    coinsEarned: 0,
+    // Si esta pregunta cerró la ronda, las monedas ya se pagaron: vienen en el estado.
+    coinsEarned: closed.completed ? coinsPaid : 0,
     completed: closed.completed,
   };
 }
@@ -118,7 +119,7 @@ export function DailyChallenge({ info }: { info: DailyInfo | null }) {
       setResults(resultsFrom(data.state));
       setView({
         name: "feedback",
-        feedback: feedbackFromClosed(data.state.day, data.state.question_count ?? 0, data.closed),
+        feedback: feedbackFromClosed(data.state.day, data.state.question_count ?? 0, data.closed, data.state.coins_awarded ?? 0),
       });
       announceDailyPending(!data.closed.completed);
       return;

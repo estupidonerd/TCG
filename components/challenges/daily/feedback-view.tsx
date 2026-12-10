@@ -73,14 +73,13 @@ export function FeedbackView({
       >
         {verdict === "correct" ? <Check /> : <Cross />}
         <span>{verdict === "correct" ? "¡Correcto!" : verdict === "timeout" ? "Se acabó el tiempo" : "Incorrecto"}</span>
-        {verdict === "correct" && feedback.coinsEarned !== null && feedback.coinsEarned > 0 && (
-          <CoinAmount amount={feedback.coinsEarned} showSign className="ml-auto text-lg font-black" />
-        )}
       </div>
 
-      {feedback.perfect && (
-        <p className="-mt-2 text-center text-sm font-bold text-fg">
-          ¡Ronda perfecta! Las monedas incluyen el bono por acertar todas.
+      {/* Las monedas se pagan al completar la ronda: solo en la última pregunta se muestran. */}
+      {feedback.completed && feedback.coinsEarned !== null && feedback.coinsEarned > 0 && (
+        <p className="-mt-2 flex flex-wrap items-center justify-center gap-x-2 text-center text-sm font-bold text-fg">
+          <span>{feedback.perfect ? "¡Ronda perfecta! Ganaste" : "Terminaste la ronda: ganaste"}</span>
+          <CoinAmount amount={feedback.coinsEarned} className="rounded-full bg-highlight px-3 py-0.5 font-black" />
         </p>
       )}
 

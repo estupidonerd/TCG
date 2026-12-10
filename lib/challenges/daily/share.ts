@@ -35,7 +35,7 @@ export function buildShareText({
 }): string {
   const correct = answered.filter((a) => a.is_correct).length;
   return [
-    `Estúpido Nerd TCG · Reto diario`,
+    `Estúpido Reto diario`,
     `${formatDay(day)} · ${correct}/${total}`,
     shareSquares(answered, total),
     url,

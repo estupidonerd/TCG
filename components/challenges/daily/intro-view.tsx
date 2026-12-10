@@ -28,12 +28,15 @@ export function IntroView({
     if (info.coinsPerCorrect > 0) {
       items.push(
         <>
-          Cada acierto te da <CoinAmount amount={info.coinsPerCorrect} className="align-middle font-black" />
-          {info.perfectBonus > 0 && (
+          Cada acierto vale <CoinAmount amount={info.coinsPerCorrect} className="align-middle font-black" />
+          {info.perfectBonus > 0 ? (
             <>
               , y si aciertas todas ganas <CoinAmount amount={info.perfectBonus} className="align-middle font-black" /> más.
             </>
-          )}
+          ) : (
+            "."
+          )}{" "}
+          Las monedas se suman cuando terminas la ronda: si la dejas a medias y no vuelves hoy, no se pagan.
         </>,
       );
     }

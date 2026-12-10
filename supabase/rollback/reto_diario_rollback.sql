@@ -12,6 +12,9 @@
 
 begin;
 
+-- ---- Cambio de pago (migración 20261016000000_daily_pay_on_completion) ----------
+drop function if exists public.daily_pay_attempt(uuid, date);
+
 -- ---- Parte 2 (migración 20261014000000_daily_challenge_types2) -------------
 drop function if exists public.daily_gen_host_vs_podcast(date, uuid[]);
 drop function if exists public.daily_gen_hosts_agree(date, uuid[]);
