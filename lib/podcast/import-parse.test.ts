@@ -42,9 +42,25 @@ test("frases: errores con su número de fila", () => {
   );
   assert.equal(r.rows.length, 1);
   assert.deepEqual(r.errors.map((e) => e.row), [3, 4, 5, 6]);
-  assert.match(r.errors[0].message, /obra está vacía/);
+  assert.match(r.errors[0].message, /Falta la obra/);
   assert.match(r.errors[1].message, /juan o diego/);
   assert.match(r.errors[3].message, /281 caracteres/);
+});
+
+test("frases: la obra puede ir vacía si la fila trae el episodio (con o sin temporada)", () => {
+  const r = parseQuotesCsv(
+    ["episodio,temporada,obra,quien,frase", "14,Temporada 2,,juan,Sin obra", "14,,,diego,Solo episodio", ",Temporada 2,,juan,Solo temporada", ",,,juan,Nada"].join("\n"),
+  );
+  assert.equal(r.rows.length, 2);
+  assert.deepEqual(r.rows.map((x) => [x.work_title, x.episode_number, x.season_label]), [["", 14, "Temporada 2"], ["", 14, null]]);
+  assert.deepEqual(r.errors.map((e) => e.row), [4, 5]);
+  assert.match(r.errors[0].message, /Falta la obra/);
+});
+
+test("frases: con obra y episodio no cambia nada de siempre", () => {
+  const r = parseQuotesCsv("episodio,temporada,obra,quien,frase\n14,Temporada 2,Scott Pilgrim (cómic),juan,Hola\n");
+  assert.deepEqual(r.errors, []);
+  assert.equal(r.rows[0].work_title, "Scott Pilgrim (cómic)");
 });
 
 test("frases: 280 caracteres cabe", () => {

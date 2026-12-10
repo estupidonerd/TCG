@@ -48,6 +48,7 @@ async function runEpisodes(text: string, dryRun: boolean): Promise<ImportReview>
 
   let counts = { new: 0, updated: 0, unchanged: 0, linked_cards: 0 };
   let dbErrors: RpcErrors = [];
+  let warnings: RpcErrors = [];
   if (parsed.rows.length > 0) {
     const admin = createAdminClient();
     const { data, error } = await admin.rpc("admin_import_podcast_episodes", {
@@ -55,9 +56,10 @@ async function runEpisodes(text: string, dryRun: boolean): Promise<ImportReview>
       p_dry_run: dryRun,
     });
     if (error) return rpcFailure(error.message);
-    const r = data as typeof counts & { errors: RpcErrors };
+    const r = data as typeof counts & { errors: RpcErrors; warnings?: RpcErrors };
     counts = { new: r.new, updated: r.updated, unchanged: r.unchanged, linked_cards: r.linked_cards };
     dbErrors = r.errors;
+    warnings = r.warnings ?? [];
   }
   const errors = mergeErrors(parsed.errors, dbErrors);
   if (!dryRun) revalidatePath("/admin/podcast", "layout");
@@ -78,6 +80,7 @@ async function runEpisodes(text: string, dryRun: boolean): Promise<ImportReview>
     ],
     writable: counts.new + counts.updated,
     errors,
+    warnings,
     ignoredColumns: parsed.ignoredColumns,
     note:
       counts.linked_cards > 0
@@ -131,6 +134,7 @@ async function runQuotes(text: string, dryRun: boolean): Promise<ImportReview> {
     ],
     writable: counts.new,
     errors,
+    warnings: [],
     ignoredColumns: parsed.ignoredColumns,
     note: null,
   };

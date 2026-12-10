@@ -18,6 +18,9 @@ export type ImportReview =
       // Cuántas filas se guardan (o se guardaron): nuevas + actualizadas.
       writable: number;
       errors: RowError[];
+      // Avisos que no impiden guardar la fila (por ejemplo, dos obras del mismo episodio con
+      // fechas distintas).
+      warnings: RowError[];
       ignoredColumns: string[];
       note: string | null;
     }

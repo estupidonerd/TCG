@@ -121,7 +121,7 @@ begin
     foreach v_dry in array array[true, false] loop
       v_ra := public.admin_import_podcast_episodes(jsonb_build_array(
         jsonb_build_object('row', 2, 'episode_number', 987050, 'work_title', 'PP ' || v_s || ' RepA'),
-        jsonb_build_object('row', 3, 'episode_number', 987050, 'work_title', 'PP ' || v_s || ' RepB'),
+        jsonb_build_object('row', 3, 'episode_number', 987050, 'work_title', 'pp ' || v_s || '  repa'),
         jsonb_build_object('row', 4, 'work_title', 'PP ' || v_s || ' RepC', 'air_date', '2020-01-01'),
         jsonb_build_object('row', 5, 'work_title', 'pp ' || v_s || '  repc', 'air_date', '2020-01-01')
       ), v_dry);
@@ -178,7 +178,7 @@ begin
     foreach v_dry in array array[true, false] loop
       v_ra := public.admin_import_podcast_episodes(jsonb_build_array(
         jsonb_build_object('row', 2, 'episode_number', 987031, 'season_label', 'T9', 'work_title', 'PP ' || v_s || ' RepT1'),
-        jsonb_build_object('row', 3, 'episode_number', 987031, 'season_label', 't9', 'work_title', 'PP ' || v_s || ' RepT2'),
+        jsonb_build_object('row', 3, 'episode_number', 987031, 'season_label', 't9', 'work_title', 'pp ' || v_s || ' rept1'),
         jsonb_build_object('row', 4, 'episode_number', 987031, 'season_label', 'T8', 'work_title', 'PP ' || v_s || ' RepT3')
       ), v_dry);
       r := r || ('Mismo número y misma temporada en el archivo (' || case when v_dry then 'simulacro' else 'al aplicar' end || '): nuevos y fila con error|2 y 3|' || (v_ra ->> 'new') || ' y ' || (select string_agg(e ->> 'row', ',') from jsonb_array_elements(v_ra -> 'errors') e));
@@ -193,8 +193,8 @@ begin
     ), false);
     r := r || ('Mismo número sin temporada es otro episodio: nuevos, actualizados|1, 0|' || (v_ra ->> 'new') || ', ' || (v_ra ->> 'updated'));
     foreach f in array array[
-      'insert into public.podcast_episodes (episode_number, season_label, work_title) values (987030, '' TEMPORADA 1'', ''PP ' || v_s || ' x'')',
-      'insert into public.podcast_episodes (episode_number, work_title) values (987030, ''PP ' || v_s || ' x'')'
+      'insert into public.podcast_episodes (episode_number, season_label, work_title) values (987030, '' TEMPORADA 1'', '' pp ' || v_s || '  SERIE'')',
+      'insert into public.podcast_episodes (episode_number, work_title) values (987030, ''PP ' || v_s || ' Serie'')'
     ] loop
       begin
         execute f;
@@ -202,10 +202,10 @@ begin
       exception when unique_violation then
         v_msg := 'falla';
       end;
-      r := r || ('Restricción: ' || case when f like '%TEMPORADA 1%' then '(Temporada 1, 987030) repetido' else '(sin temporada, 987030) repetido' end || '|falla|' || v_msg);
+      r := r || ('Restricción: ' || case when f like '%TEMPORADA 1%' then '(Temporada 1, 987030, misma obra) repetido' else '(sin temporada, 987030, misma obra) repetido' end || '|falla|' || v_msg);
     end loop;
     insert into public.podcast_episodes (episode_number, season_label, work_title) values (987030, 'Temporada 3', 'PP ' || v_s || ' x');
-    r := r || ('(Temporada 3, 987030) sí se puede|sí|' || case when exists (select 1 from public.podcast_episodes where work_title = 'PP ' || v_s || ' x') then 'sí' else 'no' end);
+    r := r || ('(Temporada 3, 987030) sí se puede (otra temporada)|sí|' || case when exists (select 1 from public.podcast_episodes where work_title = 'PP ' || v_s || ' x') then 'sí' else 'no' end);
     delete from public.podcast_episodes where work_title = 'PP ' || v_s || ' x';
 
     v_rq := public.admin_import_podcast_quotes(jsonb_build_array(
@@ -243,7 +243,7 @@ begin
     -- 5. Restricciones de las tablas.
     foreach f in array array[
       'insert into public.podcast_episodes (work_title, juan_score) values (''z'', 10.1)',
-      'insert into public.podcast_episodes (episode_number, work_title) values (987001, ''z'')',
+      'insert into public.podcast_episodes (episode_number, work_title) values (987001, ''  pp ' || v_s || '   CARTA '')',
       'insert into public.podcast_episodes (work_title, air_date) values (''PP ' || v_s || ' OTRA'', ''2024-05-01'')',
       'insert into public.podcast_episodes (work_title) values (''PP ' || v_s || ' DOBLE'')',
       'insert into public.podcast_episodes (work_title) values (''   '')',

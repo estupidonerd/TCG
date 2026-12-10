@@ -288,7 +288,6 @@ export function parseQuotesCsv(text: string): ParsedImport<QuoteInputRow> {
     if (extra > 0) problems.push(tooManyColumns(extra, header.cells.length));
 
     const work = cell(rec.cells, index.work).replace(/\s+/g, " ");
-    if (work === "") problems.push("La obra está vacía.");
 
     let episode: number | null = null;
     const rawEpisode = cell(rec.cells, index.episode);
@@ -297,6 +296,9 @@ export function parseQuotesCsv(text: string): ParsedImport<QuoteInputRow> {
       else problems.push(`El número de episodio «${rawEpisode}» no sirve: tiene que ser un entero de 1 en adelante.`);
     }
     const season = cell(rec.cells, index.season).replace(/\s+/g, " ") || null;
+    // La obra puede ir vacía si la fila trae el número de episodio: la frase se enlaza sola
+    // cuando ese episodio tiene una sola obra (y si tiene varias, la base dice «obra ambigua»).
+    if (work === "" && episode === null) problems.push("Falta la obra: escríbela, o pon la temporada y el episodio.");
 
     const speaker = cell(rec.cells, index.speaker).toLowerCase();
     if (speaker !== "juan" && speaker !== "diego") {

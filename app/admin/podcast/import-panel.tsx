@@ -81,6 +81,7 @@ export function ImportPanel({ intro, rules, templateName, headers, example, revi
 
   const done = result?.ok && result.applied;
   const errors = result?.ok ? result.errors : [];
+  const warnings = result?.ok ? result.warnings : [];
 
   return (
     <div className="flex flex-col gap-6">
@@ -190,6 +191,23 @@ export function ImportPanel({ intro, rules, templateName, headers, example, revi
             <p className="text-sm text-muted">
               Estas columnas no se reconocen y se ignoran: {result.ignoredColumns.map((c) => `«${c}»`).join(", ")}.
             </p>
+          )}
+
+          {warnings.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <h3 className="text-sm font-bold text-fg">
+                Advertencias ({new Set(warnings.map((w) => w.row)).size}{" "}
+                {new Set(warnings.map((w) => w.row)).size === 1 ? "fila" : "filas"}) — se guardan igual, pero revísalas
+              </h3>
+              <ul className="flex max-h-60 flex-col gap-1 overflow-y-auto rounded border border-highlight/60 bg-highlight/20 p-2 text-sm">
+                {warnings.map((w, i) => (
+                  <li key={`${w.row}-${i}`} className="flex gap-2">
+                    <span className="shrink-0 font-bold text-fg">Fila {w.row}</span>
+                    <span className="text-fg">{w.message}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
 
           {errors.length > 0 && (

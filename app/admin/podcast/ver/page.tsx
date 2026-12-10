@@ -68,6 +68,23 @@ export default async function PodcastViewPage({
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   const ids = episodes.map((e) => e.id);
+  // Las filas con número de episodio, para saber qué episodios hablan de varias obras (misma
+  // temporada y mismo número).
+  const numbered = await fetchAllPages<{ id: string; season_label: string | null; episode_number: number; work_title: string }>(
+    (a, b) =>
+      admin
+        .from("podcast_episodes")
+        .select("id, season_label, episode_number, work_title")
+        .not("episode_number", "is", null)
+        .order("id")
+        .range(a, b),
+  );
+  const worksByEpisode = new Map<string, { id: string; title: string }[]>();
+  for (const row of numbered) {
+    const key = `${norm(row.season_label ?? "")}|${row.episode_number}`;
+    worksByEpisode.set(key, [...(worksByEpisode.get(key) ?? []), { id: row.id, title: row.work_title }]);
+  }
+
   const [quotes, cards] = await Promise.all([
     ids.length === 0
       ? Promise.resolve([] as Quote[])
@@ -143,6 +160,13 @@ export default async function PodcastViewPage({
           const activeCount = list.filter((x) => x.active).length;
           const linked = episode.card_id ? cardById.get(episode.card_id) : null;
           const matches = cardsByName.get(norm(episode.work_title)) ?? [];
+          // Otras obras del mismo episodio (misma temporada y número).
+          const others =
+            episode.episode_number === null
+              ? []
+              : (worksByEpisode.get(`${norm(episode.season_label ?? "")}|${episode.episode_number}`) ?? []).filter(
+                  (w) => w.id !== episode.id,
+                );
           return (
             <li key={episode.id} className="rounded-lg border border-line bg-surface">
               <details className="group">
@@ -155,6 +179,11 @@ export default async function PodcastViewPage({
                       </span>
                     )}
                     <span className="font-bold text-fg">{episode.work_title}</span>
+                    {others.length > 0 && (
+                      <span className="rounded-full bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent">
+                        Episodio con {others.length + 1} obras
+                      </span>
+                    )}
                     {episode.air_date && (
                       <span className="text-xs text-muted">
                         {dateFormat.format(new Date(`${episode.air_date.slice(0, 10)}T00:00:00Z`))}
@@ -196,6 +225,12 @@ export default async function PodcastViewPage({
                 </summary>
 
                 <div className="flex flex-col gap-3 border-t border-line px-3 py-3">
+                  {others.length > 0 && (
+                    <p className="text-sm text-fg">
+                      <span className="font-semibold">Otras obras de este episodio:</span>{" "}
+                      {others.map((w) => w.title).join(", ")}.
+                    </p>
+                  )}
                   <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm min-[640px]:grid-cols-4">
                     {[
                       ["Temporada", episode.season_label],

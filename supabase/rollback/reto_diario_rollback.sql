@@ -12,6 +12,12 @@
 
 begin;
 
+-- ---- Varias obras por episodio (migración 20261017000000_podcast_varias_obras) ----
+-- Solo las ayudas del reto; el índice y la importación del podcast se deshacen con
+-- supabase/rollback/podcast_varias_obras_rollback.sql.
+drop function if exists public.daily_episode_siblings(uuid[]);
+drop function if exists public.daily_same_episode(uuid, uuid);
+
 -- ---- Cambio de pago (migración 20261016000000_daily_pay_on_completion) ----------
 drop function if exists public.daily_pay_attempt(uuid, date);
 
