@@ -1,5 +1,6 @@
 -- ============================================================================
--- PRUEBA: reto diario, PARTE 1 (migración 20261013000000_daily_challenge_base).
+-- PRUEBA: reto diario, PARTES 1 y 2 (migraciones 20261013000000_daily_challenge_base y
+-- 20261014000000_daily_challenge_types2).
 -- Para el SQL Editor de PRUEBAS. NO DEJA DATOS: todo corre dentro de un bloque que
 -- siempre se deshace (rollback interno provocado a propósito). Al final muestra una
 -- tabla con cada comprobación.
@@ -13,7 +14,7 @@
 -- el rol authenticated y su id en la sesión simulada, igual que desde el navegador.
 --
 --   1. Formato y datos curiosos.
---   2. Cada tipo de pregunta (los 7 de esta parte), 30 días cada uno: la opción
+--   2. Cada tipo de pregunta (los 14), 30 días cada uno: la opción
 --      correcta coincide con los datos, el umbral nunca iguala al valor real, las
 --      opciones no se repiten.
 --   3. La ronda: tipos distintos, una pregunta por episodio, orden por dificultad,
@@ -127,7 +128,8 @@ begin
 
     -- ===== 2. Cada tipo, 30 días =====
     update public.game_settings set daily_question_count = 1;
-    foreach v_k in array array['true_false', 'who_said', 'who_scored_more', 'who_scored_less', 'score_threshold', 'season_of_work', 'season_of_quote'] loop
+    foreach v_k in array array['true_false', 'who_said', 'who_scored_more', 'who_scored_less', 'score_threshold', 'season_of_work', 'season_of_quote',
+      'compare_scores', 'which_first', 'quote_work', 'date_threshold', 'genre_two', 'hosts_agree', 'host_vs_podcast'] loop
       delete from public.daily_rounds;
       update public.game_settings set daily_kind_weights = pg_temp.solo(v_k);
       for v_i in 0..29 loop
@@ -139,6 +141,7 @@ begin
       from public.daily_questions q
       join public.podcast_episodes e on e.id = (q.source -> 'episodes' ->> 0)::uuid
       left join public.podcast_quotes pq on pq.id = (q.source -> 'quotes' ->> 0)::uuid
+      left join public.podcast_episodes e2 on e2.id = (q.source -> 'episodes' ->> 1)::uuid
       where q.kind = v_k and not (
         jsonb_array_length(q.options) = 2 and (q.options ->> 0) <> (q.options ->> 1)
         and case v_k
@@ -177,6 +180,50 @@ begin
             and abs((substring(q.options ->> 0 from '([0-9]+)$')::integer) - public.daily_season_number(e.season_label)) <= 1
             and (substring(q.options ->> 0 from '([0-9]+)$')::integer) >= 1 and q.seconds_limit = 20
             and q.correct_index = case when public.daily_season_number(e.season_label) < (substring(q.options ->> 0 from '([0-9]+)$')::integer) then 0 else 1 end
+          when 'compare_scores' then
+            q.difficulty = 1 and e2.id is not null and e.id <> e2.id
+            and q.options = jsonb_build_array(q.options ->> 0, q.options ->> 1)
+            and (q.options ->> 0) in (public.daily_work_label(e.id), public.daily_work_label(e2.id))
+            and (q.options ->> 1) in (public.daily_work_label(e.id), public.daily_work_label(e2.id))
+            and q.prompt in ('¿Cuál recibió mejor nota de Juan: ' || (q.options ->> 0) || ' o ' || (q.options ->> 1) || '?',
+                             '¿Cuál recibió mejor nota de Diego: ' || (q.options ->> 0) || ' o ' || (q.options ->> 1) || '?')
+            and abs((case when q.prompt like '%de Juan:%' then e.juan_score else e.diego_score end) - (case when q.prompt like '%de Juan:%' then e2.juan_score else e2.diego_score end)) >= 1
+            and (q.options ->> q.correct_index) = case
+              when (case when q.prompt like '%de Juan:%' then e.juan_score else e.diego_score end) > (case when q.prompt like '%de Juan:%' then e2.juan_score else e2.diego_score end)
+              then public.daily_work_label(e.id) else public.daily_work_label(e2.id) end
+          when 'which_first' then
+            q.difficulty = 1 and e2.id is not null and abs(e.air_date - e2.air_date) >= 30
+            and q.prompt = '¿Cuál se comentó primero en el podcast: ' || (q.options ->> 0) || ' o ' || (q.options ->> 1) || '?'
+            and (q.options ->> q.correct_index) = case when e.air_date < e2.air_date then public.daily_work_label(e.id) else public.daily_work_label(e2.id) end
+          when 'quote_work' then
+            q.difficulty = 2 and pq.active and e2.id is not null and e.id = pq.episode_id and q.seconds_limit = 20
+            and (q.options ->> q.correct_index) = public.daily_work_label(e.id)
+            and (q.options ->> 0) in (public.daily_work_label(e.id), public.daily_work_label(e2.id))
+            and (q.options ->> 1) in (public.daily_work_label(e.id), public.daily_work_label(e2.id))
+            and q.prompt like 'Esta frase, ¿es sobre ' || (q.options ->> 0) || ' o sobre ' || (q.options ->> 1) || '?' || E'\n\n“' || pq.quote_text || '”'
+          when 'date_threshold' then
+            q.difficulty = 2 and (
+              (q.prompt ~ ' se comentó antes o después de [0-9]{4}\?$'
+                and q.options = jsonb_build_array('Antes de ' || substring(q.prompt from '([0-9]{4})\?$'), 'En ' || substring(q.prompt from '([0-9]{4})\?$') || ' o después')
+                and abs(substring(q.prompt from '([0-9]{4})\?$')::integer - extract(year from e.air_date)::integer) <= 2
+                and q.correct_index = case when extract(year from e.air_date)::integer < substring(q.prompt from '([0-9]{4})\?$')::integer then 0 else 1 end)
+              or
+              (q.prompt ~ ' es anterior al episodio [0-9]+( de la temporada [0-9]+)?\?$'
+                and q.options = jsonb_build_array('Anterior', 'El ' || substring(q.prompt from 'al episodio ([0-9]+)') || ' o posterior')
+                and substring(q.prompt from 'al episodio ([0-9]+)')::integer >= 1
+                and abs(substring(q.prompt from 'al episodio ([0-9]+)')::integer - e.episode_number) <= 5
+                and q.correct_index = case when e.episode_number < substring(q.prompt from 'al episodio ([0-9]+)')::integer then 0 else 1 end))
+          when 'genre_two' then
+            q.difficulty = 1 and (q.options ->> q.correct_index) = e.genre
+            and exists (select 1 from public.podcast_episodes o where o.genre = (q.options ->> (1 - q.correct_index)) and o.genre <> e.genre)
+            and q.prompt like '%' || ' es de ' || (q.options ->> 0) || ' o de ' || (q.options ->> 1) || '?'
+          when 'hosts_agree' then
+            q.difficulty = 2 and q.options = '["Sí", "No"]'::jsonb and e.juan_score is not null and e.diego_score is not null
+            and q.correct_index = case when abs(e.juan_score - e.diego_score) <= 1 then 0 else 1 end
+          when 'host_vs_podcast' then
+            q.difficulty = 2 and q.options = '["Más", "Menos"]'::jsonb and e.podcast_score is not null
+            and (case when q.prompt like '¿Juan %' then e.juan_score else e.diego_score end) <> e.podcast_score
+            and q.correct_index = case when (case when q.prompt like '¿Juan %' then e.juan_score else e.diego_score end) > e.podcast_score then 0 else 1 end
           else false end);
       r := r || (v_k || ': ' || v_cnt || ' preguntas y ninguna con la opción mal|30 y 0|' || v_cnt || ' y ' || v_bad);
       if v_k = 'score_threshold' then
@@ -203,24 +250,25 @@ begin
     delete from public.daily_rounds;
     update public.game_settings set daily_question_count = 3,
       daily_kind_weights = pg_temp.solo('true_false', 'who_said', 'who_scored_more', 'who_scored_less',
-        'score_threshold', 'season_of_work', 'season_of_quote');
+        'score_threshold', 'season_of_work', 'season_of_quote', 'compare_scores', 'which_first', 'quote_work',
+        'date_threshold', 'genre_two', 'hosts_agree', 'host_vs_podcast');
     v_today := public.game_day(public.game_now());
     v_j := public.ensure_daily_round(v_today);
     r := r || ('Ronda de hoy: creada con 3 preguntas|true, 3|' || (v_j ->> 'created') || ', ' || (v_j ->> 'question_count'));
     r := r || ('Posiciones 1, 2 y 3|1,2,3|' || (select string_agg(position::text, ',' order by position) from public.daily_questions where day = v_today));
     r := r || ('Tres tipos distintos|3|' || (select count(distinct kind) from public.daily_questions where day = v_today));
     r := r || ('Orden por dificultad creciente|sí|' || case when (select bool_and(d.difficulty >= d.prev) from (select difficulty, coalesce(lag(difficulty) over (order by position), 0) prev from public.daily_questions where day = v_today) d) then 'sí' else 'no' end);
-    r := r || ('Una sola pregunta por episodio en la ronda|3|' || (select count(distinct e) from public.daily_questions q, jsonb_array_elements_text(q.source -> 'episodes') e where q.day = v_today));
+    r := r || ('Una sola pregunta por episodio en la ronda|sí|' || case when (select count(*) = count(distinct e) from public.daily_questions q, jsonb_array_elements_text(q.source -> 'episodes') e where q.day = v_today) then 'sí' else 'no' end);
     r := r || ('Dos opciones sin repetir y 15 s (20 con frase)|sí|' || case when (select bool_and(jsonb_array_length(options) = 2 and (options ->> 0) <> (options ->> 1)
-        and seconds_limit = case when kind in ('who_said', 'season_of_quote') then 20 else 15 end) from public.daily_questions where day = v_today) then 'sí' else 'no' end);
+        and seconds_limit = case when kind in ('who_said', 'season_of_quote', 'quote_work') then 20 else 15 end) from public.daily_questions where day = v_today) then 'sí' else 'no' end);
     v_j := public.ensure_daily_round(v_today);
     r := r || ('Volver a pedir la ronda no crea otra|false, 1|' || (v_j ->> 'created') || ', ' || (select count(*) from public.daily_rounds where day = v_today));
     r := r || ('ensure_daily_round toma un candado por día|sí|' || case when position('pg_advisory_xact_lock' in pg_get_functiondef('public.ensure_daily_round(date)'::regprocedure)) > 0 then 'sí' else 'no' end);
-    -- Tipos de la parte 2 con peso: se saltan sin fallar.
+    -- Solo salen los tipos con peso mayor que 0.
     delete from public.daily_rounds;
-    update public.game_settings set daily_kind_weights = jsonb_set(pg_temp.solo('true_false'), '{compare_scores}', '10');
+    update public.game_settings set daily_kind_weights = pg_temp.solo('true_false', 'compare_scores');
     v_j := public.ensure_daily_round(v_today);
-    r := r || ('Un tipo que aún no existe (compare_scores) se salta; la ronda sale completa con el que sí|3|' || (v_j ->> 'question_count'));
+    r := r || ('Solo salen los tipos con peso (true_false y compare_scores)|compare_scores, true_false|' || (select string_agg(distinct kind, ', ' order by kind) from public.daily_questions where day = v_today));
     delete from public.daily_rounds;
     update public.game_settings set daily_kind_weights = pg_temp.solo(variadic '{}'::text[]);
     r := r || ('Todos los pesos en 0: no hay reto y no falla|false|' || (public.ensure_daily_round(v_today) ->> 'exists'));
@@ -229,13 +277,34 @@ begin
     update public.game_settings set daily_kind_weights = pg_temp.solo('true_false', 'who_said', 'who_scored_more', 'who_scored_less',
         'score_threshold', 'season_of_work', 'season_of_quote');
     for v_i in 0..4 loop perform public.ensure_daily_round(date '2047-01-01' + v_i); end loop;
-    r := r || ('5 días seguidos (15 preguntas, 16 episodios): ningún episodio se repite|15 y 15|' || (select count(*) from public.daily_questions q, jsonb_array_elements_text(q.source -> 'episodes') e where q.day >= '2047-01-01') || ' y ' || (select count(distinct e) from public.daily_questions q, jsonb_array_elements_text(q.source -> 'episodes') e where q.day >= '2047-01-01'));
+    r := r || ('5 días seguidos (15 preguntas, 16 episodios, un episodio cada una): ningún episodio se repite|15 y 15|' || (select count(*) from public.daily_questions q, jsonb_array_elements_text(q.source -> 'episodes') e where q.day >= '2047-01-01') || ' y ' || (select count(distinct e) from public.daily_questions q, jsonb_array_elements_text(q.source -> 'episodes') e where q.day >= '2047-01-01'));
     r := r || ('…ni ninguna frase|sí|' || case when (select count(*) = count(distinct x) from public.daily_questions q, jsonb_array_elements_text(q.source -> 'quotes') x where q.day >= '2047-01-01') then 'sí' else 'no' end);
+    -- La ronda mezcla los 14 tipos según sus pesos y nunca repite tipo.
+    delete from public.daily_rounds;
+    update public.game_settings set daily_question_count = 5, daily_kind_weights = pg_temp.solo(variadic '{}'::text[]);
+    update public.game_settings set daily_kind_weights = (select jsonb_object_agg(k, 5) from unnest(array['true_false', 'who_said', 'who_scored_more', 'who_scored_less', 'score_threshold', 'season_of_work', 'season_of_quote', 'compare_scores', 'which_first', 'quote_work', 'date_threshold', 'genre_two', 'hosts_agree', 'host_vs_podcast']) k);
+    for v_i in 0..59 loop perform public.ensure_daily_round(date '2049-01-01' + v_i); end loop;
+    r := r || ('60 rondas de 5: ninguna repite tipo ni episodio|sí|' || case when not exists (
+        select 1 from public.daily_questions q where q.day >= '2049-01-01' group by q.day having count(*) <> count(distinct q.kind))
+      and not exists (select 1 from (select q.day, e from public.daily_questions q, jsonb_array_elements_text(q.source -> 'episodes') e where q.day >= '2049-01-01') x group by x.day having count(*) <> count(distinct x.e)) then 'sí' else 'no' end);
+    r := r || ('…con la dificultad creciente y 5 preguntas cada una|sí|' || case when not exists (
+        select 1 from public.daily_questions a join public.daily_questions b on b.day = a.day and b.position = a.position + 1 and b.difficulty < a.difficulty where a.day >= '2049-01-01')
+      and (select count(*) from public.daily_rounds where day >= '2049-01-01' and question_count = 5) = 60 then 'sí' else 'no' end);
+    r := r || ('Salen los 14 tipos|14|' || (select count(distinct kind) from public.daily_questions where day >= '2049-01-01'));
+    delete from public.daily_rounds;
+    update public.game_settings set daily_kind_weights = (select jsonb_object_agg(k, case when k = 'hosts_agree' then 10 else 1 end) from unnest(array['true_false', 'who_said', 'who_scored_more', 'who_scored_less', 'score_threshold', 'season_of_work', 'season_of_quote', 'compare_scores', 'which_first', 'quote_work', 'date_threshold', 'genre_two', 'hosts_agree', 'host_vs_podcast']) k);
+    for v_i in 0..79 loop perform public.ensure_daily_round(date '2053-01-01' + v_i); end loop;
+    r := r || ('Peso 10 contra 1: el tipo pesado sale más del doble que el promedio de los demás|sí|' || case when (select count(*) from public.daily_questions where kind = 'hosts_agree') > 2 * (select count(*)::numeric / 13 from public.daily_questions where kind <> 'hosts_agree') then 'sí' else 'no' end);
+    delete from public.daily_rounds;
+    update public.game_settings set daily_kind_weights = (select jsonb_object_agg(k, case when k in ('compare_scores', 'genre_two', 'quote_work') then 0 else 5 end) from unnest(array['true_false', 'who_said', 'who_scored_more', 'who_scored_less', 'score_threshold', 'season_of_work', 'season_of_quote', 'compare_scores', 'which_first', 'quote_work', 'date_threshold', 'genre_two', 'hosts_agree', 'host_vs_podcast']) k);
+    for v_i in 0..39 loop perform public.ensure_daily_round(date '2054-01-01' + v_i); end loop;
+    r := r || ('Los tipos con peso 0 nunca salen|0|' || (select count(*) from public.daily_questions where kind in ('compare_scores', 'genre_two', 'quote_work')));
+    update public.game_settings set daily_question_count = 3;
     -- Muy pocos datos: reutiliza lo menos reciente en vez de fallar.
     delete from public.daily_rounds;
     delete from public.podcast_quotes;
     delete from public.podcast_episodes where id not in (select id from public.podcast_episodes order by episode_number nulls last limit 3);
-    update public.game_settings set daily_kind_weights = pg_temp.solo('true_false', 'who_scored_more', 'who_scored_less', 'score_threshold', 'season_of_work');
+    update public.game_settings set daily_question_count = 3, daily_kind_weights = pg_temp.solo('true_false', 'who_scored_more', 'who_scored_less', 'score_threshold', 'season_of_work');
     v_cnt := 0;
     for v_i in 0..4 loop
       v_j := public.ensure_daily_round(date '2048-01-01' + v_i);

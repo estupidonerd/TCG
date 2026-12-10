@@ -12,6 +12,16 @@
 
 begin;
 
+-- ---- Parte 2 (migración 20261014000000_daily_challenge_types2) -------------
+drop function if exists public.daily_gen_host_vs_podcast(date, uuid[]);
+drop function if exists public.daily_gen_hosts_agree(date, uuid[]);
+drop function if exists public.daily_gen_genre_two(date, uuid[]);
+drop function if exists public.daily_gen_date_threshold(date, uuid[]);
+drop function if exists public.daily_gen_quote_work(date, uuid[]);
+drop function if exists public.daily_gen_which_first(date, uuid[]);
+drop function if exists public.daily_gen_compare_scores(date, uuid[]);
+drop function if exists public.daily_pair_fact(uuid, uuid);
+
 -- ---- Parte 1 (migración 20261013000000_daily_challenge_base) ----------------
 drop function if exists public.report_daily_question(date, integer, text);
 drop function if exists public.get_my_daily_history(integer);
