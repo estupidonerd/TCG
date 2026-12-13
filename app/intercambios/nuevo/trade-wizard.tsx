@@ -299,7 +299,7 @@ export function TradeWizard({
               onChange={(event) => setMessage(event.target.value)}
               maxLength={280}
               rows={3}
-              placeholder="Escribí algo corto…"
+              placeholder="Escribe algo corto…"
               className="w-full rounded-lg border border-line-strong px-3 py-2.5 text-sm focus:border-accent focus:outline-none"
             />
           </div>
