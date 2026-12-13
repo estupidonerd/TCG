@@ -9,6 +9,7 @@ const TABS = [
   { href: "/admin/retos/banners", label: "Banners" },
   { href: "/admin/retos/pestanas", label: "Pestañas activas" },
   { href: "/admin/retos/diario", label: "Diario" },
+  { href: "/admin/retos/semana", label: "Semana" },
 ];
 
 export function RetosTabs() {

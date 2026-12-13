@@ -191,7 +191,12 @@ export function PackOpening({
           initial={reducedMotion ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={reducedMotion ? { duration: 0 } : { duration: 0.3 }}
-          className="grid w-full grid-cols-2 gap-4 sm:grid-cols-3"
+          // Una sola carta (como la de la semana) va sola y centrada, no en media pantalla.
+          className={
+            cards.length === 1
+              ? "mx-auto grid w-full max-w-[14rem] grid-cols-1 gap-4"
+              : "grid w-full grid-cols-2 gap-4 sm:grid-cols-3"
+          }
         >
           {cards.map((card, index) => (
             <FlipCard

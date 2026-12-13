@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useUser } from "@/components/providers/user-provider";
 import { useChallenges } from "@/components/providers/challenges-provider";
 import { hasAnyTab } from "@/lib/challenges/types";
-import { DailyDot } from "@/components/challenges/daily/daily-dot";
+import { RetosDot } from "@/components/challenges/daily/daily-dot";
 import { TradeBadge } from "./trade-badge";
 
 // Duelos todavía es "próximamente": la página /duelos sigue existiendo, solo
@@ -70,7 +70,9 @@ export function SiteNav() {
           >
             {link.label}
             {link.href === "/intercambios" && <TradeBadge />}
-            {link.href === "/retos" && challenges.enabled.daily && <DailyDot />}
+            {link.href === "/retos" && (challenges.enabled.daily || challenges.enabled.weekly) && (
+              <RetosDot daily={challenges.enabled.daily} weekly={challenges.enabled.weekly} />
+            )}
           </Link>
         );
       })}
