@@ -16,6 +16,7 @@ import { capitalizeFirst } from "@/lib/utils/capitalize";
 import { formatScore } from "@/lib/utils/format-score";
 import { CardArtOverlay } from "@/components/cards/card-art-overlay";
 import { CardFoil, getFoilKind } from "@/components/cards/card-foil";
+import { VariantMark } from "@/components/cards/variant-mark";
 import { TradeAvailabilityControl } from "./trade-availability-control";
 
 export function CardDetail({
@@ -291,6 +292,13 @@ export function CardDetail({
             >
               {RARITY_LABELS[card.rarity]}
             </span>
+            {card.variant_of && (
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide ${badgeNeutralClass}`}
+              >
+                <VariantMark /> Variante
+              </span>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-3">

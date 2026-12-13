@@ -8,6 +8,7 @@ import type { CardTemplate, CollectionCard, Genre, Trait } from "@/lib/supabase/
 import { RARITY_BORDER_CLASS } from "@/lib/supabase/rarity-colors";
 import { CardArtOverlay } from "@/components/cards/card-art-overlay";
 import { CardFoil, getFoilKind } from "@/components/cards/card-foil";
+import { VariantMark } from "@/components/cards/variant-mark";
 
 // El delay de entrada escalonada se cubre solo para las primeras ~24
 // cartas (más o menos una pantalla): con cientos de cartas, seguir sumando
@@ -57,6 +58,7 @@ export function CollectionCardTile({
             área varias veces mientras el spring se asienta, disparando el
             barrido de nuevo cada vez. */}
         <div
+          className="relative"
           style={{ perspective: reducedMotion ? undefined : 600 }}
           onMouseEnter={triggerSweep}
           onTouchStart={triggerSweep}
@@ -112,12 +114,22 @@ export function CollectionCardTile({
               <CardFoil kind={foilKind} sweeping={sweeping} onSweepEnd={() => setSweeping(false)} />
             )}
 
-            {card.quantity > 1 && (
-              <span className="absolute right-1.5 top-1.5 rounded-full bg-marca-rojo px-2 py-0.5 text-xs font-bold text-white shadow">
-                x{card.quantity}
-              </span>
-            )}
           </motion.div>
+
+          {/* Las marcas van FUERA del marco (que recorta lo que sobresale), sobre su borde: las
+              copias (xN) en la esquina de arriba a la derecha y el ❖ de las variantes en el centro
+              del borde de arriba. */}
+          {card.quantity > 1 && (
+            <span className="pointer-events-none absolute -right-1.5 -top-2.5 z-10 rounded-full bg-marca-rojo px-2 py-0.5 text-xs font-bold text-white shadow">
+              x{card.quantity}
+            </span>
+          )}
+          {owned && card.variant_of && (
+            <VariantMark
+              size="sm"
+              className="pointer-events-none absolute left-1/2 top-px z-10 -translate-x-1/2 -translate-y-1/2"
+            />
+          )}
         </div>
         <p
           className={`mt-1 truncate text-center text-xs font-medium ${

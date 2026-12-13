@@ -1,5 +1,6 @@
 "use client";
 
+import { VariantMark } from "@/components/cards/variant-mark";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -17,6 +18,8 @@ export type BrowserCard = {
   rarity: Rarity;
   image_front_url: string | null;
   is_active: boolean;
+  // true si es una carta variante (se marca con ❖).
+  isVariant?: boolean;
 };
 
 type Option = { id: string; name: string };
@@ -107,7 +110,7 @@ export function CardsBrowser({
           return (
             <div
               key={card.id}
-              className={`flex items-center gap-2 rounded-lg border bg-white p-3 transition-colors ${
+              className={`relative flex items-center gap-2 rounded-lg border bg-white p-3 transition-colors ${
                 isSelected ? "border-marca-violeta" : "border-marca-noche/10"
               }`}
             >
@@ -137,6 +140,7 @@ export function CardsBrowser({
                   </span>
                 </div>
               </Link>
+              {card.isVariant && <VariantMark size="md" className="pointer-events-none absolute right-2.5 top-1" />}
             </div>
           );
         })}

@@ -19,6 +19,7 @@ import { FeedbackView, type Feedback } from "./feedback-view";
 import { IntroView } from "./intro-view";
 import { QuestionView } from "./question-view";
 import { SummaryView } from "./summary-view";
+import { announceWeeklyCheck } from "@/components/challenges/weekly/weekly-events";
 
 type View =
   | { name: "loading" }
@@ -90,6 +91,9 @@ export function DailyChallenge({ info }: { info: DailyInfo | null }) {
       setView({ name: "summary", state });
       announceDailyPending(false);
       refreshWallet();
+      // Completar el día 7 entrega la carta de la semana: si hay una entrega nueva, aparece la
+      // animación de revelar.
+      announceWeeklyCheck();
     },
     [refreshWallet],
   );

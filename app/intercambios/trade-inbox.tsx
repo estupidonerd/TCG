@@ -12,6 +12,7 @@ import { tradePartyLabel } from "@/lib/utils/profile-label";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CardArtOverlay } from "@/components/cards/card-art-overlay";
+import { VariantMark } from "@/components/cards/variant-mark";
 import type { CardTemplate, TradeStatus } from "@/lib/supabase/types";
 import type { TradeItemWithCard, TradeWithDetails } from "./page";
 
@@ -381,11 +382,13 @@ function ItemsColumn({
                   </>
                 )}
               </div>
-              <span className="truncate text-xs text-fg">
-                {item.card?.name ?? "Carta"}
-                {item.quantity > 1 && ` x${item.quantity}`}
-              </span>
-            </li>
+              <span className="flex min-w-0 items-center gap-1 text-xs text-fg">
+                <span className="truncate">
+                  {item.card?.name ?? "Carta"}
+                  {item.quantity > 1 && ` x${item.quantity}`}
+                </span>
+                {item.card?.isVariant && <VariantMark />}
+              </span>            </li>
           ))}
         </ul>
       )}
