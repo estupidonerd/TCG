@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useUser } from "@/components/providers/user-provider";
@@ -14,7 +14,9 @@ export function ContactsView({ contacts: initialContacts }: { contacts: ContactW
   const router = useRouter();
   const [contacts, setContacts] = useState(initialContacts);
   const [query, setQuery] = useState("");
+  const [showSearch, setShowSearch] = useState(false);
   const [showAddByCode, setShowAddByCode] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
 
@@ -26,6 +28,17 @@ export function ContactsView({ contacts: initialContacts }: { contacts: ContactW
       return label.includes(q);
     });
   }, [contacts, query]);
+
+  // Al abrir la barra de búsqueda, el cursor queda ahí. Al cerrarla se borra lo escrito, para que
+  // no quede un filtro activo que ya no se ve.
+  useEffect(() => {
+    if (showSearch) searchRef.current?.focus();
+  }, [showSearch]);
+
+  const toggleSearch = () => {
+    if (showSearch) setQuery("");
+    setShowSearch((v) => !v);
+  };
 
   const handleRemove = async (contactId: string) => {
     setRemovingId(contactId);
@@ -54,13 +67,37 @@ export function ContactsView({ contacts: initialContacts }: { contacts: ContactW
     <div className="mx-auto flex max-w-2xl flex-col gap-6">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-3xl sm:text-4xl">Amigos</h1>
-        <button
-          type="button"
-          onClick={() => setShowAddByCode((v) => !v)}
-          className="touch-manipulation rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-on-primary-soft transition-opacity hover:opacity-90"
-        >
-          Agregar por código
-        </button>
+        <div className="flex items-center gap-2">
+          {/* Lupa: muestra u oculta la barra para buscar entre tus amigos. */}
+          <button
+            type="button"
+            onClick={toggleSearch}
+            aria-label={showSearch ? "Ocultar la búsqueda" : "Buscar entre tus amigos"}
+            aria-expanded={showSearch}
+            className={`flex h-11 w-11 touch-manipulation items-center justify-center rounded-xl border-2 transition-colors ${
+              showSearch
+                ? "border-accent bg-accent/10 text-accent"
+                : "border-line-strong bg-surface text-fg hover:border-accent hover:text-accent"
+            }`}
+          >
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="6.5" />
+              <path d="M20 20l-4.8-4.8" />
+            </svg>
+          </button>
+          {/* +: agregar un amigo por su código (lo mismo que hacía «Agregar por código»). */}
+          <button
+            type="button"
+            onClick={() => setShowAddByCode((v) => !v)}
+            aria-label="Agregar un amigo por su código"
+            aria-expanded={showAddByCode}
+            className="flex h-11 w-11 touch-manipulation items-center justify-center rounded-xl bg-primary text-on-primary-soft transition-opacity hover:opacity-90"
+          >
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+        </div>
       </div>
 
       {showAddByCode && (
@@ -73,13 +110,20 @@ export function ContactsView({ contacts: initialContacts }: { contacts: ContactW
         />
       )}
 
-      <input
-        type="text"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-        placeholder="Buscar por apodo…"
-        className="w-full rounded-xl border border-line-strong bg-surface px-4 py-3 text-sm focus:border-accent focus:outline-none"
-      />
+      {showSearch && (
+        <input
+          ref={searchRef}
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") toggleSearch();
+          }}
+          aria-label="Buscar entre tus amigos"
+          placeholder="Buscar entre tus amigos…"
+          className="w-full rounded-xl border border-line-strong bg-surface px-4 py-3 text-sm focus:border-accent focus:outline-none"
+        />
+      )}
 
       {filtered.length === 0 && (
         <EmptyState
