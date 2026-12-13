@@ -8,8 +8,8 @@
 --     tercer día de la semana, el sábado, que queda perdido);
 --   * 1 escudo;
 --   * sin entrega de esta semana (si ya había una de una prueba anterior, se borra).
--- Con eso, en /retos/semanal puedes: cubrir el día perdido con el escudo y completar el reto
--- diario de HOY. Al completar el reto de hoy se completa la semana y aparece la animación.
+-- Con eso, en /retos/semanal: al abrirla, el escudo se usa SOLO sobre el sábado perdido; y al
+-- completar el reto diario de HOY se completa la semana y aparece la animación de revelar.
 --
 -- Lo que crea (para borrarlo después: supabase/pruebas/limpiar_semana_ui.sql): intentos del
 -- reto diario de esa cuenta en esos días (y las rondas vacías de esos días si no existían) y
@@ -62,7 +62,7 @@ begin
     values (v_uid, v_dia, public.game_now(), 3);
   end loop;
 
-  -- Un escudo (hasta el máximo).
+  -- Un escudo (hasta el máximo). Se da DESPUÉS de sembrar los días: se usará solo al abrir la semana.
   begin
     perform public.grant_item(v_uid, 'shield', 1, 'admin_adjust');
   exception when others then

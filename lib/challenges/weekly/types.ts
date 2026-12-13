@@ -35,8 +35,6 @@ export type WeekState = {
   seconds_left: number;
 };
 
-export type UseShieldResult = { ok: boolean; day: string; delivered: boolean };
-
 // Lo que muestra el admin de cada semana.
 export type AdminWeek = {
   week_start: string;

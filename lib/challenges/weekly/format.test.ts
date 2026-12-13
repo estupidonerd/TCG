@@ -1,15 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  coverableDays,
+  coveredDays,
   dayLetter,
   dayName,
   dayNumber,
   daysLabel,
   doneCount,
   formatTimeLeft,
+  joinDayNames,
+  missedDays,
   statusLabel,
-  weeklyErrorText,
 } from "./format.ts";
 import type { WeekDay } from "./types.ts";
 
@@ -52,9 +53,16 @@ test("el tiempo que queda de la semana", () => {
   assert.equal(formatTimeLeft(-5), "Terminó");
 });
 
-test("los días que se pueden cubrir: solo los perdidos y solo si quedan escudos", () => {
-  assert.deepEqual(coverableDays({ days: WEEK, shields: 1 }).map((d) => d.day), ["2026-12-26"]);
-  assert.deepEqual(coverableDays({ days: WEEK, shields: 0 }), []);
+test("los días perdidos y los que cubrió un escudo", () => {
+  assert.deepEqual(missedDays(WEEK).map((d) => d.day), ["2026-12-26"]);
+  assert.deepEqual(coveredDays(WEEK).map((d) => d.day), ["2026-12-25"]);
+});
+
+test("los nombres de los días, en una frase", () => {
+  assert.equal(joinDayNames([]), "");
+  assert.equal(joinDayNames([WEEK[1]]), "viernes 25");
+  assert.equal(joinDayNames([WEEK[1], WEEK[2]]), "viernes 25 y sábado 26");
+  assert.equal(joinDayNames([WEEK[0], WEEK[1], WEEK[2]]), "jueves 24, viernes 25 y sábado 26");
 });
 
 test("los días que cuentan son los completados y los cubiertos", () => {
@@ -65,11 +73,4 @@ test("el nombre de cada estado para quien usa lector de pantalla", () => {
   assert.equal(statusLabel("completed"), "completado");
   assert.equal(statusLabel("covered"), "cubierto con un escudo");
   assert.equal(statusLabel("future"), "todavía no llega");
-});
-
-test("los errores conocidos se muestran tal cual y el resto se resume", () => {
-  assert.equal(weeklyErrorText("Ese día ya está cubierto."), "Ese día ya está cubierto.");
-  assert.equal(weeklyErrorText("No tienes escudos."), "No tienes escudos.");
-  assert.equal(weeklyErrorText("permission denied for function use_shield"), "No se pudo completar. Intenta de nuevo.");
-  assert.equal(weeklyErrorText(null), "No se pudo completar. Intenta de nuevo.");
 });

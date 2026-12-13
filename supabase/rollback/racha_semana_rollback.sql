@@ -1,6 +1,6 @@
 -- ============================================================================
 -- ROLLBACK de 20261019000000_weekly_streak.sql (racha, escudo y carta de la semana, 2.7):
--- borra TODO lo nuevo: el trigger de daily_attempts, las nueve funciones, las tres tablas
+-- borra TODO lo nuevo: el trigger de daily_attempts, las funciones (nueve, más apply_auto_shields si ya se corrió el escudo automático), las tres tablas
 -- (weekly_claims, shield_uses, weekly_cards) y la columna weekly_streak_bonus_credits de
 -- game_settings. No toca nada que existiera antes (ni el reto diario, ni las monedas, ni
 -- los objetos, ni open_pack_for_user, redeem_code o create_trade).
@@ -18,6 +18,7 @@ begin;
 drop trigger if exists daily_attempts_settle_week on public.daily_attempts;
 
 drop function if exists public.weekly_settle_on_daily_completed();
+drop function if exists public.apply_auto_shields(uuid);
 drop function if exists public.get_my_week();
 drop function if exists public.use_shield(date);
 drop function if exists public.mark_weekly_reveal_seen(date);

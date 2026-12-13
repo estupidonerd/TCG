@@ -1,7 +1,7 @@
 -- ============================================================================
 -- PRUEBA: racha, escudo y carta de la semana (2.7, migración 20261019000000_weekly_streak).
 -- Para el SQL Editor de PRUEBAS. NO DEJA DATOS: todo corre dentro de un bloque que siempre se
--- deshace (rollback interno provocado a propósito). Crea diez cuentas de mentira (A a J) y
+-- deshace (rollback interno provocado a propósito). Crea trece cuentas de mentira (A a L y N) y
 -- siete cartas de mentira dentro de ese bloque, mueve el reloj de pruebas solo dentro del
 -- bloque y simula a los jugadores con el rol `authenticated` y un `auth.uid()` fijo. Dentro del
 -- bloque se apagan las demás cartas y expansiones y se vacían las tablas de la semana, así que da
@@ -12,10 +12,12 @@
 --      épica o legendaria, una variante, una carta oculta ni una de una expansión oculta.
 --   3. Completar los 7 días entrega la carta y el bono sin pulsar nada; faltar uno lo impide;
 --      completar el día 7 otra vez no entrega de nuevo (una fila en weekly_claims, una en el libro).
---   4. Con un escudo sobre el día perdido, la entrega ocurre al usarlo; usar escudo y completar
---      el último día, en cualquier orden, entrega una sola vez.
---   5. El escudo no se puede usar hoy, en el futuro, en otra semana, sobre un día completado o ya
---      cubierto, ni sin escudos, y esos intentos no gastan ninguno.
+--   4. El escudo se usa SOLO: al abrir la semana o al completar el reto de hoy cubre los días
+--      perdidos (del más viejo al más nuevo, mientras haya escudos); si con eso se completa la
+--      semana, la entrega ocurre sola y una sola vez.
+--   5. El escudo no se gasta en hoy, en el futuro, en días anteriores al primer reto del jugador ni
+--      sin días perdidos; sí cubre el último día de la semana pasada si el jugador vuelve al día
+--      siguiente. use_shield ya no existe.
 --   6. Con el bono en 0 se entrega solo la carta.
 --   7. El admin: cambiar la carta de una semana ya entregada falla; no se cambia una semana
 --      pasada; no admite variantes, ocultas ni inexistentes; «Elegir al azar»; el resumen.
@@ -160,6 +162,9 @@ declare
   v_h uuid := gen_random_uuid();
   v_i uuid := gen_random_uuid();
   v_j uuid := gen_random_uuid();
+  v_k uuid := gen_random_uuid();
+  v_l uuid := gen_random_uuid();
+  v_n uuid := gen_random_uuid();
   v_set uuid;
   v_set_off uuid;
   v_s text := substr(md5(random()::text), 1, 6);
@@ -199,7 +204,8 @@ begin
     insert into auth.users (id, email, raw_user_meta_data)
     select u, 'semana-' || k || '-' || u || '@prueba.local', json_build_object('full_name', 'Prueba ' || upper(k))::jsonb
     from (values (v_a, 'a'), (v_b, 'b'), (v_c, 'c'), (v_d, 'd'), (v_e, 'e'),
-                 (v_f, 'f'), (v_g, 'g'), (v_h, 'h'), (v_i, 'i'), (v_j, 'j')) x(u, k);
+                 (v_f, 'f'), (v_g, 'g'), (v_h, 'h'), (v_i, 'i'), (v_j, 'j'),
+                 (v_k, 'k'), (v_l, 'l'), (v_n, 'n')) x(u, k);
 
     update public.card_sets set is_active = false where id <> v_set;
     update public.card_sets set is_active = true where id = v_set;
@@ -319,57 +325,80 @@ begin
     r := r || ('…y repetirlo ya no marca nada (la animación no se repite)|false|' || pg_temp.nv(v_a, 'public.mark_weekly_reveal_seen(date ''' || v_thu || ''')'));
     r := r || ('…y A ya no tiene entregas pendientes de revelar|0|' || jsonb_array_length(pg_temp.como(v_a, 'public.get_my_week()') -> 'pending_reveals'));
 
-    -- ===== 5. Escudo =====
-    -- C completa todo menos el día 3 (índice 2) y usa un escudo.
+    -- ===== 5. Escudo automático (hoy es el miércoles de W0) =====
+    -- Los escudos se usan solos sobre los días perdidos cuando el jugador interactúa (abre la
+    -- semana o completa el reto de hoy). Primero se siembra el historial SIN escudos (si no, cada
+    -- reto completado a destiempo gastaría uno sobre los huecos) y después se dan los escudos.
+
+    -- C: completa todo menos el día 3 (índice 2). Sin escudos, el día sigue perdido.
     perform pg_temp.completar(v_c, v_thu);
     perform pg_temp.completar(v_c, v_thu + 1);
     perform pg_temp.completar_rango(v_c, v_thu + 3, v_thu + 6);
+    v_j1 := pg_temp.como(v_c, 'public.get_my_week()');
+    r := r || ('C completó 6 días y le falta uno, sin escudos: el día sigue perdido y no hay entrega|missed · 0|' ||
+      ((v_j1 -> 'days' -> 2) ->> 'status') || ' · ' || (select count(*) from public.weekly_claims where user_id = v_c));
     perform public.grant_item(v_c, 'shield', 2, 'admin_adjust');
-    r := r || ('C completó 6 días y le falta uno: no hay entrega todavía|0|' || (select count(*) from public.weekly_claims where user_id = v_c));
-    r := r || ('use_shield sobre el día perdido: ok y entrega|true · true|' ||
-      coalesce(pg_temp.como(v_c, 'public.use_shield(date ''' || (v_thu + 2) || ''')') ->> 'ok', 'error') || ' · ' ||
-      coalesce(pg_temp.como(v_c, 'public.get_my_week()') ->> 'claimed', 'error'));
-    r := r || ('…una fila en weekly_claims (la entrega ocurrió al usar el escudo)|1|' || (select count(*) from public.weekly_claims where user_id = v_c));
+    v_j1 := pg_temp.como(v_c, 'public.get_my_week()');
+    r := r || ('C recibe 2 escudos y abre la semana: el escudo se usa SOLO sobre el día perdido|covered|' || ((v_j1 -> 'days' -> 2) ->> 'status'));
+    r := r || ('…y la semana se completa y se entrega sola, sin pulsar nada|true|' || (v_j1 ->> 'claimed'));
+    r := r || ('…una fila en weekly_claims (la entrega ocurrió al usarse el escudo)|1|' || (select count(*) from public.weekly_claims where user_id = v_c));
     r := r || ('…una sola fila en coin_ledger|1|' || (select count(*) from public.coin_ledger where user_id = v_c and reason = 'weekly_streak_bonus'));
-    r := r || ('…y le quedó 1 escudo (gastó 1 de 2)|1|' || (select quantity from public.user_items where user_id = v_c and item_key = 'shield'));
+    r := r || ('…le quedó 1 escudo (gastó 1 de 2)|1|' || (select quantity from public.user_items where user_id = v_c and item_key = 'shield'));
     r := r || ('…y el día quedó registrado en shield_uses|1|' || (select count(*) from public.shield_uses where user_id = v_c and day = v_thu + 2));
-    r := r || ('Usar el escudo otra vez sobre el mismo día falla|Ese día ya está cubierto.|' || pg_temp.err(v_c, 'public.use_shield(date ''' || (v_thu + 2) || ''')'));
-    r := r || ('…sin gastar otro escudo|1|' || (select quantity from public.user_items where user_id = v_c and item_key = 'shield'));
-    r := r || ('…ni repetir la entrega|1|' || (select count(*) from public.weekly_claims where user_id = v_c));
+    perform pg_temp.como(v_c, 'public.get_my_week()');
+    perform public.settle_week_if_complete(v_c, v_thu);
+    r := r || ('Abrir la semana otra vez no gasta otro escudo ni repite la entrega|1 · 1 · 1|' ||
+      (select quantity from public.user_items where user_id = v_c and item_key = 'shield') || ' · ' ||
+      (select count(*) from public.weekly_claims where user_id = v_c) || ' · ' ||
+      (select count(*) from public.shield_uses where user_id = v_c));
 
-    -- D: le faltan dos días (4 y 5); con un escudo no basta, con dos sí.
+    -- D: dos días perdidos (4 y 5) y 2 escudos; al completar hoy se cubren solos y se entrega.
     perform pg_temp.completar_rango(v_d, v_thu, v_thu + 3);
-    perform pg_temp.completar(v_d, v_thu + 6);
     perform public.grant_item(v_d, 'shield', 2, 'admin_adjust');
-    perform pg_temp.como(v_d, 'public.use_shield(date ''' || (v_thu + 4) || ''')');
-    r := r || ('D cubre un día pero le falta otro: no hay entrega|0|' || (select count(*) from public.weekly_claims where user_id = v_d));
-    perform pg_temp.como(v_d, 'public.use_shield(date ''' || (v_thu + 5) || ''')');
-    r := r || ('D cubre el segundo: entrega|1|' || (select count(*) from public.weekly_claims where user_id = v_d));
+    r := r || ('D tiene 2 escudos pero aún no ha interactuado: nada se usó|0|' || (select count(*) from public.shield_uses where user_id = v_d));
+    perform pg_temp.completar(v_d, v_thu + 6);   -- al completar hoy, el trigger usa los escudos y entrega
+    r := r || ('D completa hoy: se usan solos los 2 escudos sobre los 2 días perdidos (el 4 y el 5)|' || (v_thu + 4) || ',' || (v_thu + 5) || '|' ||
+      (select string_agg(day::text, ',' order by day) from public.shield_uses where user_id = v_d));
+    r := r || ('…y la semana se entrega sola (1 fila)|1|' || (select count(*) from public.weekly_claims where user_id = v_d));
     r := r || ('…y no le quedan escudos|0|' || (select quantity from public.user_items where user_id = v_d and item_key = 'shield'));
 
-    -- E: escudo primero (le falta además hoy), después completa el día 7: una sola entrega.
+    -- E: un día perdido (el 5) y 1 escudo; completar hoy lo cubre y entrega UNA sola vez.
     perform pg_temp.completar_rango(v_e, v_thu, v_thu + 4);
     perform public.grant_item(v_e, 'shield', 1, 'admin_adjust');
-    perform pg_temp.como(v_e, 'public.use_shield(date ''' || (v_thu + 5) || ''')');
-    r := r || ('E usa el escudo antes de completar el día 7: aún no hay entrega|0|' || (select count(*) from public.weekly_claims where user_id = v_e));
     perform pg_temp.completar(v_e, v_thu + 6);
     perform pg_temp.como(v_e, 'public.get_my_week()');
     perform public.settle_week_if_complete(v_e, v_thu);
-    r := r || ('E completa el día 7 después: una sola entrega en weekly_claims|1|' || (select count(*) from public.weekly_claims where user_id = v_e));
+    perform pg_temp.completar(v_e, v_thu + 6);
+    r := r || ('E: completar hoy cubre el día perdido y entrega UNA sola vez (1 fila en weekly_claims)|1|' || (select count(*) from public.weekly_claims where user_id = v_e));
     r := r || ('…y una sola fila en coin_ledger|1|' || (select count(*) from public.coin_ledger where user_id = v_e and reason = 'weekly_streak_bonus'));
+    r := r || ('…y un solo día cubierto|1|' || (select count(*) from public.shield_uses where user_id = v_e));
 
-    -- F: errores del escudo (tiene 2 escudos y nada se debe gastar).
-    perform public.grant_item(v_f, 'shield', 2, 'admin_adjust');
+    -- F: tres días perdidos (2, 4 y 5) y 1 escudo: cubre solo el más viejo y la semana no se completa.
+    perform pg_temp.completar(v_f, v_thu);
     perform pg_temp.completar(v_f, v_thu + 1);
-    r := r || ('use_shield sobre hoy falla|Solo puedes cubrir días que ya pasaron.|' || pg_temp.err(v_f, 'public.use_shield(date ''' || (v_thu + 6) || ''')'));
-    r := r || ('use_shield sobre el futuro falla|Solo puedes cubrir días que ya pasaron.|' || pg_temp.err(v_f, 'public.use_shield(date ''' || (v_thu + 7) || ''')'));
-    r := r || ('use_shield sobre un día de la semana pasada falla|Solo puedes cubrir días de esta semana.|' || pg_temp.err(v_f, 'public.use_shield(date ''' || (v_thu - 1) || ''')'));
-    r := r || ('use_shield sobre un día ya completado falla|Ese día ya lo completaste.|' || pg_temp.err(v_f, 'public.use_shield(date ''' || (v_thu + 1) || ''')'));
-    r := r || ('use_shield sin día falla|Elige el día que quieres cubrir.|' || pg_temp.err(v_f, 'public.use_shield(null::date)'));
-    r := r || ('…y F conserva sus 2 escudos tras todos esos intentos|2|' || (select quantity from public.user_items where user_id = v_f and item_key = 'shield'));
-    r := r || ('…y no se registró ningún día cubierto|0|' || (select count(*) from public.shield_uses where user_id = v_f));
-    r := r || ('use_shield sin escudos falla|No tienes escudos.|' || pg_temp.err(v_g, 'public.use_shield(date ''' || (v_thu + 2) || ''')'));
-    r := r || ('…y no se registró ningún día cubierto de G|0|' || (select count(*) from public.shield_uses where user_id = v_g));
+    perform pg_temp.completar(v_f, v_thu + 3);
+    perform public.grant_item(v_f, 'shield', 1, 'admin_adjust');
+    perform pg_temp.completar(v_f, v_thu + 6);
+    v_j1 := pg_temp.como(v_f, 'public.get_my_week()');
+    r := r || ('F con 1 escudo y 3 días perdidos: cubre solo el más viejo, del más viejo al más nuevo|completed,completed,covered,completed,missed,missed,completed|' || pg_temp.estados(v_j1));
+    r := r || ('…y sin entrega (todavía le faltan dos días)|0|' || (select count(*) from public.weekly_claims where user_id = v_f));
+    r := r || ('…y se gastó el único escudo|0|' || (select quantity from public.user_items where user_id = v_f and item_key = 'shield'));
+
+    -- K: nunca completó un reto: los escudos no se gastan sobre días anteriores a su primer reto.
+    perform public.grant_item(v_k, 'shield', 2, 'admin_adjust');
+    perform pg_temp.como(v_k, 'public.get_my_week()');
+    r := r || ('Un jugador que nunca completó un reto no gasta escudos|2 · 0|' ||
+      (select quantity from public.user_items where user_id = v_k and item_key = 'shield') || ' · ' || (select count(*) from public.shield_uses where user_id = v_k));
+
+    -- L: empezó el día 4 (índice 3) y se perdió el día 5 (índice 4): los días anteriores a su primer
+    -- reto NO se cubren; el perdido después sí; hoy no se toca.
+    perform pg_temp.completar(v_l, v_thu + 3);
+    perform pg_temp.completar(v_l, v_thu + 5);
+    perform public.grant_item(v_l, 'shield', 1, 'admin_adjust');
+    v_j1 := pg_temp.como(v_l, 'public.get_my_week()');
+    r := r || ('L empezó el día 4: los días anteriores no se cubren, el perdido después sí y hoy no se toca|missed,missed,missed,completed,covered,completed,today|' || pg_temp.estados(v_j1));
+    r := r || ('…y se gastó su único escudo, solo uno|0 · 1|' ||
+      (select quantity from public.user_items where user_id = v_l and item_key = 'shield') || ' · ' || (select count(*) from public.shield_uses where user_id = v_l));
 
     -- ===== 6. El admin sobre la semana ya entregada (todavía es W0) =====
     r := r || ('Cambiar la carta de una semana ya entregada falla|Esa semana ya tiene entregas: no se puede cambiar su carta.|' || pg_temp.admin_err(v_thu, v_rara));
@@ -384,6 +413,18 @@ begin
     r := r || ('…sin ninguna fila en coin_ledger|0|' || (select count(*) from public.coin_ledger where user_id = v_g));
     r := r || ('…y la carta en su colección|1|' || (select coalesce(sum(quantity), 0) from public.user_cards where user_id = v_g));
     update public.game_settings set weekly_streak_bonus_credits = 150;
+
+    -- N: se perdió el ÚLTIMO día de la semana pasada (W0, miércoles) y vuelve el jueves siguiente: el
+    -- escudo cubre ese día (la semana anterior también cuenta) y se entrega la semana pasada.
+    perform pg_temp.completar_rango(v_n, v_thu, v_thu + 5);
+    perform public.grant_item(v_n, 'shield', 1, 'admin_adjust');
+    perform pg_temp.reloj(v_thu + 7);   -- jueves de W1
+    perform pg_temp.como(v_n, 'public.get_my_week()');
+    r := r || ('N perdió el último día de la semana pasada y vuelve al día siguiente: el escudo lo cubre|' || (v_thu + 6) || '|' ||
+      coalesce((select string_agg(day::text, ',') from public.shield_uses where user_id = v_n), 'nada'));
+    r := r || ('…y se entrega la semana pasada (la de W0)|' || v_thu || '|' ||
+      coalesce((select string_agg(week_start::text, ',') from public.weekly_claims where user_id = v_n), 'nada'));
+    perform pg_temp.reloj(v_thu + 13);   -- de vuelta al miércoles de W1
 
     -- ===== 8. El admin: semanas pasadas, que vienen, azar y resumen (hoy es el miércoles de W1) =====
     r := r || ('No se cambia la carta de una semana pasada|Solo se puede cambiar la carta de la semana en curso o de las que vienen.|' || pg_temp.admin_err(v_thu, v_rara));
@@ -470,9 +511,8 @@ begin
     perform pg_temp.completar(v_j, v_thu);
     perform pg_temp.completar(v_j, v_thu + 2);
     perform public.grant_item(v_j, 'shield', 1, 'admin_adjust');
-    perform pg_temp.como(v_j, 'public.use_shield(date ''' || (v_thu + 1) || ''')');
-    v_j1 := pg_temp.como(v_j, 'public.get_my_week()');
-    r := r || ('J en el domingo: completado, escudo, completado, hoy y tres futuros|completed,covered,completed,today,future,future,future|' || pg_temp.estados(v_j1));
+    v_j1 := pg_temp.como(v_j, 'public.get_my_week()');   -- el escudo cubre solo el día 2 (perdido)
+    r := r || ('J en el domingo: completado, escudo (solo), completado, hoy y tres futuros|completed,covered,completed,today,future,future,future|' || pg_temp.estados(v_j1));
     r := r || ('…racha de 3 (cuenta hasta ayer porque hoy aún no) y mejor racha de 3|3 · 3|' || (v_j1 ->> 'streak') || ' · ' || (v_j1 ->> 'best_streak'));
     r := r || ('…sin escudos y con máximo 2|0 · 2|' || (v_j1 ->> 'shields') || ' · ' || (v_j1 ->> 'shields_max'));
     r := r || ('…con la carta de la semana y el bono de 150|' || v_week_card || ' · 150|' || (v_j1 -> 'card' ->> 'card_id') || ' · ' || (v_j1 ->> 'bonus_credits'));
@@ -508,26 +548,26 @@ begin
     -- ===== 13. Permisos (como la matriz aprobada) =====
     r := r || ('anon no ejecuta ninguna de las 9 funciones nuevas|0|' || (select count(*) from unnest(array[
       'public.weekly_card_json(uuid, uuid, boolean)', 'public.ensure_weekly_card(date)', 'public.settle_week_if_complete(uuid, date)',
-      'public.weekly_settle_on_daily_completed()', 'public.get_my_week()', 'public.use_shield(date)', 'public.mark_weekly_reveal_seen(date)',
+      'public.weekly_settle_on_daily_completed()', 'public.get_my_week()', 'public.apply_auto_shields(uuid)', 'public.mark_weekly_reveal_seen(date)',
       'public.admin_set_weekly_card(date, uuid)', 'public.admin_week_overview(integer)']) f where has_function_privilege('anon', f, 'execute')));
-    r := r || ('authenticated ejecuta las 3 del jugador|3|' || (select count(*) from unnest(array[
-      'public.get_my_week()', 'public.use_shield(date)', 'public.mark_weekly_reveal_seen(date)']) f where has_function_privilege('authenticated', f, 'execute')));
-    r := r || ('authenticated no ejecuta ninguna de las 6 internas ni del admin|0|' || (select count(*) from unnest(array[
+    r := r || ('authenticated ejecuta las 2 del jugador|2|' || (select count(*) from unnest(array[
+      'public.get_my_week()', 'public.mark_weekly_reveal_seen(date)']) f where has_function_privilege('authenticated', f, 'execute')));
+    r := r || ('authenticated no ejecuta ninguna de las 7 internas ni del admin|0|' || (select count(*) from unnest(array[
       'public.weekly_card_json(uuid, uuid, boolean)', 'public.ensure_weekly_card(date)', 'public.settle_week_if_complete(uuid, date)',
-      'public.weekly_settle_on_daily_completed()', 'public.admin_set_weekly_card(date, uuid)', 'public.admin_week_overview(integer)']) f
+      'public.apply_auto_shields(uuid)', 'public.weekly_settle_on_daily_completed()', 'public.admin_set_weekly_card(date, uuid)', 'public.admin_week_overview(integer)']) f
       where has_function_privilege('authenticated', f, 'execute')));
     r := r || ('service_role ejecuta las 9|9|' || (select count(*) from unnest(array[
       'public.weekly_card_json(uuid, uuid, boolean)', 'public.ensure_weekly_card(date)', 'public.settle_week_if_complete(uuid, date)',
-      'public.weekly_settle_on_daily_completed()', 'public.get_my_week()', 'public.use_shield(date)', 'public.mark_weekly_reveal_seen(date)',
+      'public.weekly_settle_on_daily_completed()', 'public.get_my_week()', 'public.apply_auto_shields(uuid)', 'public.mark_weekly_reveal_seen(date)',
       'public.admin_set_weekly_card(date, uuid)', 'public.admin_week_overview(integer)']) f where has_function_privilege('service_role', f, 'execute')));
     r := r || ('PUBLIC no tiene EXECUTE en ninguna|0|' || (select count(*) from pg_proc p cross join lateral aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
       where p.pronamespace = 'public'::regnamespace
         and p.proname in ('weekly_card_json', 'ensure_weekly_card', 'settle_week_if_complete', 'weekly_settle_on_daily_completed',
-                          'get_my_week', 'use_shield', 'mark_weekly_reveal_seen', 'admin_set_weekly_card', 'admin_week_overview')
+                          'get_my_week', 'apply_auto_shields', 'mark_weekly_reveal_seen', 'admin_set_weekly_card', 'admin_week_overview')
         and a.grantee = 0 and a.privilege_type = 'EXECUTE'));
     r := r || ('Las 9 funciones son SECURITY DEFINER|9|' || (select count(*) from pg_proc where pronamespace = 'public'::regnamespace and prosecdef
       and proname in ('weekly_card_json', 'ensure_weekly_card', 'settle_week_if_complete', 'weekly_settle_on_daily_completed',
-                      'get_my_week', 'use_shield', 'mark_weekly_reveal_seen', 'admin_set_weekly_card', 'admin_week_overview')));
+                      'get_my_week', 'apply_auto_shields', 'mark_weekly_reveal_seen', 'admin_set_weekly_card', 'admin_week_overview')));
     r := r || ('Tablas: anon sin acceso, authenticated solo lee, service_role todo|0 · 3 · 0 · 3|' ||
       (select count(*) from unnest(array['weekly_cards', 'weekly_claims', 'shield_uses']) t where has_table_privilege('anon', 'public.' || t, 'select')) || ' · ' ||
       (select count(*) from unnest(array['weekly_cards', 'weekly_claims', 'shield_uses']) t where has_table_privilege('authenticated', 'public.' || t, 'select')) || ' · ' ||
@@ -535,6 +575,9 @@ begin
       (select count(*) from unnest(array['weekly_cards', 'weekly_claims', 'shield_uses']) t where has_table_privilege('service_role', 'public.' || t, 'select, insert, update, delete')));
     r := r || ('RLS activado en las 3 tablas|3|' || (select count(*) from pg_class where relrowsecurity and oid in
       ('public.weekly_cards'::regclass, 'public.weekly_claims'::regclass, 'public.shield_uses'::regclass)));
+    r := r || ('use_shield ya no existe (los escudos se usan solos)|sí|' || case when to_regprocedure('public.use_shield(date)') is null then 'sí' else 'no' end);
+    r := r || ('Un jugador no puede llamar a apply_auto_shields|permission denied for function apply_auto_shields|' ||
+      pg_temp.err(v_a, 'public.apply_auto_shields(''' || v_a || '''::uuid)'));
     r := r || ('El trigger de daily_attempts existe y es solo uno|1|' || (select count(*) from pg_trigger where tgrelid = 'public.daily_attempts'::regclass and tgname = 'daily_attempts_settle_week'));
 
     raise exception 'DESHACER_PRUEBA';
@@ -550,13 +593,13 @@ begin
   r := r || ('Sin datos: cartas de prueba que quedaron|0|' || (select count(*) from public.cards where slug like 'sem-' || v_s || '%'));
   r := r || ('Sin datos: expansión oculta de prueba que quedó|0|' || (select count(*) from public.card_sets where slug = 'semana-oculta-' || v_s));
   r := r || ('Sin datos: entregas, días cubiertos y cartas de semana de las cuentas de prueba|0|' ||
-    ((select count(*) from public.weekly_claims where user_id in (v_a, v_b, v_c, v_d, v_e, v_f, v_g, v_h, v_i, v_j)) +
-     (select count(*) from public.shield_uses where user_id in (v_a, v_b, v_c, v_d, v_e, v_f, v_g, v_h, v_i, v_j)) +
+    ((select count(*) from public.weekly_claims where user_id in (v_a, v_b, v_c, v_d, v_e, v_f, v_g, v_h, v_i, v_j, v_k, v_l, v_n)) +
+     (select count(*) from public.shield_uses where user_id in (v_a, v_b, v_c, v_d, v_e, v_f, v_g, v_h, v_i, v_j, v_k, v_l, v_n)) +
      (select count(*) from public.weekly_cards where card_id in (v_comun, v_rara, v_epica, v_leg))));
   r := r || ('Sin datos: intentos, monedas y cartas de las cuentas de prueba|0|' ||
-    ((select count(*) from public.daily_attempts where user_id in (v_a, v_b, v_c, v_d, v_e, v_f, v_g, v_h, v_i, v_j)) +
-     (select count(*) from public.coin_ledger where user_id in (v_a, v_b, v_c, v_d, v_e, v_f, v_g, v_h, v_i, v_j)) +
-     (select count(*) from public.user_cards where user_id in (v_a, v_b, v_c, v_d, v_e, v_f, v_g, v_h, v_i, v_j))));
+    ((select count(*) from public.daily_attempts where user_id in (v_a, v_b, v_c, v_d, v_e, v_f, v_g, v_h, v_i, v_j, v_k, v_l, v_n)) +
+     (select count(*) from public.coin_ledger where user_id in (v_a, v_b, v_c, v_d, v_e, v_f, v_g, v_h, v_i, v_j, v_k, v_l, v_n)) +
+     (select count(*) from public.user_cards where user_id in (v_a, v_b, v_c, v_d, v_e, v_f, v_g, v_h, v_i, v_j, v_k, v_l, v_n))));
   r := r || ('El reloj de pruebas quedó como estaba|' || v_clock_antes || '|' || (select allow_test_clock::text || '/' || test_clock_offset_minutes::text from public.game_settings where id = true));
   r := r || ('Las cartas activas siguen siendo las mismas|' || v_activas_antes || '|' || (select count(*) from public.cards where is_active));
   r := r || ('grant_coins quedó como estaba (no queda la versión rota)|sí|' ||

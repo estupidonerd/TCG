@@ -2,19 +2,17 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CoinAmount } from "@/components/coins/coin-amount";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
-  coverableDays,
-  dayName,
+  coveredDays,
   daysLabel,
   doneCount,
   formatTimeLeft,
+  joinDayNames,
   missedDays,
-  weeklyErrorText,
 } from "@/lib/challenges/weekly/format";
 import type { WeekState } from "@/lib/challenges/weekly/types";
 import type { CardTemplate, Genre, Trait } from "@/lib/supabase/types";
-import { coverDayWithShield, getMyWeek } from "./weekly-api";
+import { getMyWeek } from "./weekly-api";
 import {
   WEEKLY_CHANGED_EVENT,
   announceWeeklyCheck,
@@ -38,8 +36,9 @@ function ShieldIcon() {
 }
 
 // La subpestaña Semanal: la racha, los siete días, los escudos, la carta de la semana como
-// meta y cuánto falta. La entrega es automática (la hace la base cuando el jugador completa
-// la semana); aquí solo se muestra y se cubren los días perdidos con un escudo.
+// meta y cuánto falta. Todo es automático: la entrega la hace la base cuando el jugador completa
+// la semana, y los escudos se usan solos sobre los días perdidos al pedir la semana. Aquí solo
+// se muestra.
 export function WeeklyChallenge({
   cardTemplate,
   genres,
@@ -50,9 +49,6 @@ export function WeeklyChallenge({
   traits: Trait[];
 }) {
   const [view, setView] = useState<View>({ name: "loading" });
-  const [notice, setNotice] = useState<string | null>(null);
-  const [asking, setAsking] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   // Hasta cuándo dura la semana, en milisegundos del navegador: la cuenta regresiva sigue sola.
   const [deadline, setDeadline] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -106,22 +102,6 @@ export function WeeklyChallenge({
     return () => window.clearInterval(id);
   }, [deliveryPending, load]);
 
-  async function cover(day: string) {
-    setAsking(null);
-    setBusy(true);
-    setNotice(null);
-    const result = await coverDayWithShield(day);
-    setBusy(false);
-    if (result.error !== null) {
-      setNotice(weeklyErrorText(result.error));
-      void load();
-      return;
-    }
-    await load();
-    // Cubrir el último día puede completar la semana: la animación de revelar aparece sola.
-    announceWeeklyCheck();
-  }
-
   if (view.name === "loading") {
     return (
       <div className="flex flex-col gap-4" aria-busy="true">
@@ -151,8 +131,8 @@ export function WeeklyChallenge({
   }
 
   const s = view.state;
-  const coverable = coverableDays(s);
   const missed = missedDays(s.days);
+  const covered = coveredDays(s.days);
   const card = s.card;
   const genre = card?.genre_id ? (genresById.get(card.genre_id) ?? null) : null;
   const trait = card?.trait_id ? (traitsById.get(card.trait_id) ?? null) : null;
@@ -202,52 +182,27 @@ export function WeeklyChallenge({
         )}
       </section>
 
-      {/* Días perdidos que se pueden cubrir */}
-      {missed.length > 0 && (
-        <section aria-labelledby="cubrir" className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 sm:p-5">
-          <h2 id="cubrir" className="text-lg">
-            Días perdidos
-          </h2>
-          {coverable.length === 0 ? (
-            <p className="text-sm text-muted">
-              No tienes escudos para cubrir {missed.length === 1 ? "este día" : "estos días"}. Un escudo cubre un día
-              perdido y mantiene la racha.
-            </p>
-          ) : (
-            <p className="text-sm text-muted">
-              Usa un escudo para cubrir un día perdido y mantener la racha. Tienes {s.shields}{" "}
-              {s.shields === 1 ? "escudo" : "escudos"}.
-            </p>
-          )}
-          <ul className="flex flex-col gap-2">
-            {missed.map((d) => (
-              <li key={d.day} className="flex items-center justify-between gap-3 rounded-xl border border-line px-3 py-2">
-                <span className="text-sm font-semibold capitalize text-fg">{dayName(d.day)}</span>
-                {s.shields > 0 && (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => setAsking(d.day)}
-                    className="min-h-11 touch-manipulation rounded-xl border-2 border-accent bg-surface px-4 text-sm font-bold text-accent transition-colors hover:bg-accent hover:text-on-primary disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    Usar escudo
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-          {notice && (
-            <p role="alert" className="rounded border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
-              {notice}
-            </p>
-          )}
-        </section>
-      )}
-      {missed.length === 0 && notice && (
-        <p role="alert" className="rounded border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
-          {notice}
+      {/* Los escudos se usan solos: lo que pasó con los días perdidos */}
+      <section aria-labelledby="escudos" className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-4 sm:p-5">
+        <h2 id="escudos" className="text-lg">
+          Escudos de racha
+        </h2>
+        <p className="text-sm text-muted">
+          Si pierdes un día y tienes un escudo, se usa solo para cubrirlo y mantener tu racha. No tienes que hacer
+          nada.
         </p>
-      )}
+        {covered.length > 0 && (
+          <p className="text-sm text-fg" role="status">
+            Un escudo cubrió {covered.length === 1 ? "el" : "los"} {joinDayNames(covered)}.
+          </p>
+        )}
+        {missed.length > 0 && (
+          <p className="text-sm text-fg">
+            {missed.length === 1 ? "Día perdido" : "Días perdidos"}: {joinDayNames(missed)}
+            {s.shields === 0 ? ". No te quedan escudos para cubrirlos." : "."}
+          </p>
+        )}
+      </section>
 
       {/* La carta de la semana */}
       <section aria-labelledby="carta-semana" className="flex flex-col items-center gap-4 rounded-2xl border border-line bg-surface p-4 sm:p-5">
@@ -282,21 +237,6 @@ export function WeeklyChallenge({
         )}
       </section>
 
-      {asking && (
-        <ConfirmDialog
-          message={`¿Usar 1 escudo para cubrir el ${dayName(asking)}? ${
-            s.shields - 1 === 0
-              ? "Te quedarás sin escudos."
-              : s.shields - 1 === 1
-                ? "Te quedará 1 escudo."
-                : `Te quedarán ${s.shields - 1} escudos.`
-          }`}
-          confirmLabel="Usar escudo"
-          cancelLabel="Cancelar"
-          onConfirm={() => void cover(asking)}
-          onCancel={() => setAsking(null)}
-        />
-      )}
     </div>
   );
 }

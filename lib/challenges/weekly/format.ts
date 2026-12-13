@@ -1,5 +1,5 @@
 // Textos y cuentas de la pantalla Semanal. Todo puro (sin React ni red) para poder probarlo.
-import type { WeekDay, WeekDayStatus, WeekState } from "./types";
+import type { WeekDay, WeekDayStatus } from "./types";
 
 const LETTERS = ["D", "L", "M", "X", "J", "V", "S"]; // domingo a sábado
 const WEEKDAYS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
@@ -68,35 +68,23 @@ export function formatTimeLeft(seconds: number): string {
   return `${Math.max(1, minutes)} min`;
 }
 
-// Los días perdidos que se pueden cubrir (solo si quedan escudos).
-export function coverableDays(state: Pick<WeekState, "days" | "shields">): WeekDay[] {
-  if (state.shields <= 0) return [];
-  return state.days.filter((d) => d.status === "missed");
-}
-
 export function missedDays(days: WeekDay[]): WeekDay[] {
   return days.filter((d) => d.status === "missed");
+}
+
+// Los días que un escudo cubrió solo.
+export function coveredDays(days: WeekDay[]): WeekDay[] {
+  return days.filter((d) => d.status === "covered");
+}
+
+// «viernes 18 y sábado 19» / «viernes 18, sábado 19 y domingo 20».
+export function joinDayNames(days: WeekDay[]): string {
+  const names = days.map((d) => dayName(d.day));
+  if (names.length <= 1) return names.join("");
+  return `${names.slice(0, -1).join(", ")} y ${names[names.length - 1]}`;
 }
 
 // Cuántos días de la semana ya cuentan (completados o cubiertos).
 export function doneCount(days: WeekDay[]): number {
   return days.filter((d) => d.status === "completed" || d.status === "covered").length;
-}
-
-// Los errores de use_shield ya vienen en español de la base; el resto (red, permisos) se
-// resume en un mensaje simple.
-const KNOWN_ERRORS = [
-  "Solo puedes cubrir días que ya pasaron.",
-  "Solo puedes cubrir días de esta semana.",
-  "Ese día ya lo completaste.",
-  "Ese día ya está cubierto.",
-  "No tienes escudos.",
-  "Elige el día que quieres cubrir.",
-  "Necesitas iniciar sesión.",
-];
-
-export function weeklyErrorText(message: string | null | undefined): string {
-  const text = (message ?? "").trim();
-  const known = KNOWN_ERRORS.find((k) => text.includes(k));
-  return known ?? "No se pudo completar. Intenta de nuevo.";
 }

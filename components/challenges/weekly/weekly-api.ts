@@ -1,10 +1,10 @@
 "use client";
 
 import { createClient } from "@/lib/supabase/client";
-import type { UseShieldResult, WeekState } from "@/lib/challenges/weekly/types";
+import type { WeekState } from "@/lib/challenges/weekly/types";
 
-// Llamadas a las funciones de la semana. Todo se valida en la base (el navegador solo manda el
-// día que se quiere cubrir); aquí solo se separa el dato del error.
+// Llamadas a las funciones de la semana. Todo se decide en la base (los escudos se usan solos al
+// pedir la semana); aquí solo se separa el dato del error.
 type Result<T> = { data: T; error: null } | { data: null; error: string };
 
 async function call<T>(name: string, args?: Record<string, unknown>): Promise<Result<T>> {
@@ -14,7 +14,6 @@ async function call<T>(name: string, args?: Record<string, unknown>): Promise<Re
 }
 
 export const getMyWeek = () => call<WeekState>("get_my_week");
-export const coverDayWithShield = (day: string) => call<UseShieldResult>("use_shield", { p_day: day });
 export const markWeeklyRevealSeen = (weekStart: string) =>
   call<boolean>("mark_weekly_reveal_seen", { p_week_start: weekStart });
 
