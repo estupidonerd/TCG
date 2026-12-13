@@ -10,6 +10,7 @@ const TABS = [
   { href: "/admin/retos/pestanas", label: "Pestañas activas" },
   { href: "/admin/retos/diario", label: "Diario" },
   { href: "/admin/retos/semana", label: "Semana" },
+  { href: "/admin/retos/forja", label: "Forja" },
 ];
 
 export function RetosTabs() {
