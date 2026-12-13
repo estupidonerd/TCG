@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { CardPickerGrid, type PickableCard } from "@/components/trades/card-picker-grid";
+import { buildRequestCards } from "@/lib/trades/variants";
 import { profileLabel } from "@/lib/utils/profile-label";
 import type { CardTemplate, PublicProfile } from "@/lib/supabase/types";
 import type { ContactWithProfile } from "@/app/contactos/page";
@@ -102,11 +103,13 @@ export function TradeWizard({
     [myCards, myOfferMax],
   );
 
-  const theirRequestCards: PickableCard[] = useMemo(() => {
-    return Array.from(theirAvailable.keys())
-      .map((id) => catalogById.get(id))
-      .filter((c): c is PickableCard => Boolean(c));
-  }, [theirAvailable, catalogById]);
+  // Lo que se puede pedir: lo que la otra persona tiene como público y está en el catálogo. El
+  // catálogo viene sin variantes (nunca se piden), así que una variante pública de la otra
+  // persona simplemente no se muestra (sin error).
+  const theirRequestCards: PickableCard[] = useMemo(
+    () => buildRequestCards(theirAvailable, catalogById),
+    [theirAvailable, catalogById],
+  );
 
   const theirRequestMax = useMemo(() => {
     const map: Record<string, number> = {};
@@ -303,7 +306,7 @@ export function TradeWizard({
 
           <ReviewList title="Tú ofreces" selection={offerSelection} cardsById={myCardsById} />
           <ReviewList
-            title="Pedís"
+            title="Pides"
             selection={requestSelection}
             cardsById={new Map(theirRequestCards.map((c) => [c.id, c]))}
           />
@@ -374,8 +377,8 @@ export function TradeWizard({
 function StepIndicator({ step }: { step: Step }) {
   const steps: { key: Step; label: string }[] = [
     { key: "recipient", label: "Jugador" },
-    { key: "offer", label: "Ofrecés" },
-    { key: "request", label: "Pedís" },
+    { key: "offer", label: "Ofreces" },
+    { key: "request", label: "Pides" },
     { key: "review", label: "Revisar" },
   ];
   const currentIndex = steps.findIndex((s) => s.key === step);
