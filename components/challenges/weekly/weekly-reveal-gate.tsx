@@ -109,14 +109,6 @@ export function WeeklyRevealGate() {
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-marca-noche" role="dialog" aria-modal="true" aria-label={`Carta de la semana del ${weekRangeLabel(current.week_start)}`}>
-      {current.credits_granted > 0 && (
-        <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-center gap-2 px-4 pt-4 text-marca-claro">
-          <span className="text-xs font-bold uppercase tracking-widest text-marca-claro/70">Bono de la semana</span>
-          <span className="text-base font-bold">
-            <CoinAmount amount={current.credits_granted} showSign />
-          </span>
-        </div>
-      )}
       <PackOpening
         // key: cada entrega arranca la animación desde el sobre cerrado.
         key={current.week_start}
@@ -131,6 +123,16 @@ export function WeeklyRevealGate() {
         caption={`Carta de la semana del ${weekRangeLabel(current.week_start)}${
           reveals.length > 1 ? ` (${reveals.length} por ver)` : ""
         }`}
+        extra={
+          current.credits_granted > 0 ? (
+            <p className="flex items-center justify-center gap-2 text-marca-claro">
+              <span className="text-xs font-bold uppercase tracking-widest text-marca-claro/70">Bono de la semana</span>
+              <span className="text-base font-bold">
+                <CoinAmount amount={current.credits_granted} showSign />
+              </span>
+            </p>
+          ) : null
+        }
         resetLabel="Continuar"
         onReset={() => void finish()}
       />

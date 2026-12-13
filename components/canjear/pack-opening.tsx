@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { usePrefersReducedMotion } from "@/lib/hooks/use-prefers-reduced-motion";
@@ -27,6 +27,7 @@ export function PackOpening({
   message = null,
   caption = null,
   showCollectionLink = true,
+  extra = null,
 }: {
   cards: RedeemedCard[];
   cardBackUrl: string | null;
@@ -46,6 +47,9 @@ export function PackOpening({
   // poder ocultar «Ir a mi colección» cuando todavía quedan sobres por abrir.
   caption?: string | null;
   showCollectionLink?: boolean;
+  // Algo extra que se muestra debajo del sobre cerrado y en el resumen (por ejemplo, el bono de
+  // monedas de la carta de la semana).
+  extra?: ReactNode;
 }) {
   const router = useRouter();
   const reducedMotion = usePrefersReducedMotion();
@@ -185,6 +189,7 @@ export function PackOpening({
           </div>
         </motion.button>
       )}
+      {phase === "envelope" && extra}
 
       {phase === "cards" && (
         <motion.div
@@ -257,6 +262,7 @@ export function PackOpening({
               </li>
             ))}
           </ul>
+          {extra}
           <div className="flex flex-wrap justify-center gap-3">
             {showCollectionLink && (
               <button
