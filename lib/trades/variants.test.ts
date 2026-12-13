@@ -35,7 +35,7 @@ test("el selector «ofrezco» no se toca: las variantes propias siguen disponibl
   assert.equal(isVariant(mias[0]), true);
 });
 
-test("la ficha de una variante que no tienes responde «no encontrada»", () => {
+test("la ficha de una variante que no tienes no se muestra (sale la ficha secreta)", () => {
   const variante = { variant_of: "base" };
   assert.equal(canViewCardDetail(variante, null), false);
   assert.equal(canViewCardDetail(variante, undefined), false);

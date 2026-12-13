@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { CardDetail } from "@/components/coleccion/card-detail";
 import { sortCardsBySet } from "@/lib/utils/sort-cards-by-set";
 import { canViewCardDetail } from "@/lib/trades/variants";
+import { SecretCardDetail } from "@/components/coleccion/secret-card-detail";
 import type { Card, CardTemplate, Genre, Trait, GameSettings } from "@/lib/supabase/types";
 
 export default async function CardDetailPage({
@@ -29,8 +30,8 @@ export default async function CardDetailPage({
 
   const typedCard = card as Card;
 
-  // Una variante que el jugador no tiene responde como carta no encontrada (igual que el resto de
-  // lo oculto); si la tiene, se ve como siempre.
+  // Una variante que el jugador no tiene NO se muestra: sale una ficha genérica «censurada», igual
+  // para todas (sin ningún dato de la carta); si la tiene, se ve como siempre.
   if (typedCard.variant_of) {
     const { data: ownedRow } = await supabase
       .from("user_cards")
@@ -38,7 +39,7 @@ export default async function CardDetailPage({
       .eq("user_id", user!.id)
       .eq("card_id", typedCard.id)
       .maybeSingle();
-    if (!canViewCardDetail(typedCard, (ownedRow as { quantity: number } | null)?.quantity)) notFound();
+    if (!canViewCardDetail(typedCard, (ownedRow as { quantity: number } | null)?.quantity)) return <SecretCardDetail />;
   }
 
   const [

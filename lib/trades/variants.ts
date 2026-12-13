@@ -31,8 +31,8 @@ export function buildRequestCards<T extends { id: string }>(
   return cards;
 }
 
-// ¿Se puede abrir la ficha de esta carta? Una variante que el jugador no tiene responde como
-// «no encontrada»; si la tiene (cantidad mayor que 0), se ve como siempre.
+// ¿Se puede abrir la ficha de esta carta? Una variante que el jugador no tiene muestra la
+// ficha secreta genérica (SecretCardDetail); si la tiene (cantidad mayor que 0), se ve como siempre.
 export function canViewCardDetail(card: MaybeVariant, ownedQuantity: number | null | undefined): boolean {
   return !isVariant(card) || (ownedQuantity ?? 0) > 0;
 }
