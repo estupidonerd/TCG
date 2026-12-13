@@ -43,6 +43,25 @@ function TradeIcon() {
   );
 }
 
+// Lupa (la misma de Amigos): muestra u oculta los filtros.
+function SearchIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-5 w-5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d="M20 20l-4.8-4.8" />
+    </svg>
+  );
+}
+
 const selectClass =
   "rounded border border-line-strong bg-surface px-3 py-2 text-sm text-fg focus:border-accent focus:outline-none";
 
@@ -63,6 +82,8 @@ export function CollectionGrid({
 }) {
   const reducedMotion = usePrefersReducedMotion();
   const [showTradeSettings, setShowTradeSettings] = useState(false);
+  // Los filtros arrancan ocultos; la lupa los muestra y los oculta.
+  const [showFilters, setShowFilters] = useState(false);
   const [expansionFilter, setExpansionFilter] = useState("");
   const [rarityFilter, setRarityFilter] = useState<Rarity | "">("");
   const [genreFilter, setGenreFilter] = useState("");
@@ -83,6 +104,12 @@ export function CollectionGrid({
     setGenreFilter("");
     setTraitFilter("");
     setOwnershipFilter(INITIAL_OWNERSHIP);
+  };
+
+  // Al ocultar los filtros se limpian, para que no quede uno activo que ya no se ve.
+  const toggleFilters = () => {
+    if (showFilters) clearFilters();
+    setShowFilters((v) => !v);
   };
 
   const setsById = useMemo(() => new Map(sets.map((s) => [s.id, s])), [sets]);
@@ -146,17 +173,34 @@ export function CollectionGrid({
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6">
       <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center justify-between gap-3">
           <h1 className="text-3xl sm:text-4xl">Mis cartas</h1>
-          <button
-            type="button"
-            onClick={() => setShowTradeSettings(true)}
-            aria-label="Preferencia de intercambio"
-            title="Preferencia de intercambio"
-            className="inline-flex h-9 w-9 shrink-0 touch-manipulation items-center justify-center rounded-full text-fg/50 transition-colors hover:bg-fg/5 hover:text-accent focus-visible:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 active:bg-fg/10"
-          >
-            <TradeIcon />
-          </button>
+          <div className="flex items-center gap-2">
+            {/* Lupa: muestra u oculta los filtros. */}
+            <button
+              type="button"
+              onClick={toggleFilters}
+              aria-label={showFilters ? "Ocultar los filtros" : "Mostrar los filtros"}
+              aria-expanded={showFilters}
+              className={`flex h-11 w-11 touch-manipulation items-center justify-center rounded-xl border-2 transition-colors ${
+                showFilters
+                  ? "border-accent bg-accent/10 text-accent"
+                  : "border-line-strong bg-surface text-fg hover:border-accent hover:text-accent"
+              }`}
+            >
+              <SearchIcon />
+            </button>
+            {/* Flechas: preferencia de intercambio. */}
+            <button
+              type="button"
+              onClick={() => setShowTradeSettings(true)}
+              aria-label="Preferencia de intercambio"
+              title="Preferencia de intercambio"
+              className="flex h-11 w-11 touch-manipulation items-center justify-center rounded-xl border-2 border-line-strong bg-surface text-fg transition-colors hover:border-accent hover:text-accent"
+            >
+              <TradeIcon />
+            </button>
+          </div>
         </div>
         <p className="text-lg font-semibold text-fg">
           {totalObtained} / {cards.length} cartas conseguidas
@@ -196,80 +240,82 @@ export function CollectionGrid({
         )}
       </div>
 
-      <div className="flex flex-wrap gap-3">
-        <select
-          value={expansionFilter}
-          onChange={(event) => setExpansionFilter(event.target.value)}
-          className={selectClass}
-        >
-          <option value="">Todas las expansiones</option>
-          {setsInUse.map((set) => (
-            <option key={set.id} value={set.id}>
-              {set.name}
-            </option>
-          ))}
-        </select>
+      {showFilters && (
+        <div className="flex flex-wrap gap-3">
+          <select
+            value={expansionFilter}
+            onChange={(event) => setExpansionFilter(event.target.value)}
+            className={selectClass}
+          >
+            <option value="">Todas las expansiones</option>
+            {setsInUse.map((set) => (
+              <option key={set.id} value={set.id}>
+                {set.name}
+              </option>
+            ))}
+          </select>
 
-        <select
-          value={rarityFilter}
-          onChange={(event) => setRarityFilter(event.target.value as Rarity | "")}
-          className={selectClass}
-        >
-          <option value="">Todas las rarezas</option>
-          {RARITIES.map((rarity) => (
-            <option key={rarity} value={rarity}>
-              {RARITY_LABELS[rarity]}
-            </option>
-          ))}
-        </select>
+          <select
+            value={rarityFilter}
+            onChange={(event) => setRarityFilter(event.target.value as Rarity | "")}
+            className={selectClass}
+          >
+            <option value="">Todas las rarezas</option>
+            {RARITIES.map((rarity) => (
+              <option key={rarity} value={rarity}>
+                {RARITY_LABELS[rarity]}
+              </option>
+            ))}
+          </select>
 
-        <select
-          value={genreFilter}
-          onChange={(event) => setGenreFilter(event.target.value)}
-          className={selectClass}
-        >
-          <option value="">Todos los géneros</option>
-          {genresInUse.map((genre) => (
-            <option key={genre.id} value={genre.id}>
-              {genre.name}
-            </option>
-          ))}
-        </select>
+          <select
+            value={genreFilter}
+            onChange={(event) => setGenreFilter(event.target.value)}
+            className={selectClass}
+          >
+            <option value="">Todos los géneros</option>
+            {genresInUse.map((genre) => (
+              <option key={genre.id} value={genre.id}>
+                {genre.name}
+              </option>
+            ))}
+          </select>
 
-        <select
-          value={traitFilter}
-          onChange={(event) => setTraitFilter(event.target.value)}
-          className={selectClass}
-        >
-          <option value="">Todos los rasgos</option>
-          {traitsInUse.map((trait) => (
-            <option key={trait.id} value={trait.id}>
-              {trait.name}
-            </option>
-          ))}
-        </select>
+          <select
+            value={traitFilter}
+            onChange={(event) => setTraitFilter(event.target.value)}
+            className={selectClass}
+          >
+            <option value="">Todos los rasgos</option>
+            {traitsInUse.map((trait) => (
+              <option key={trait.id} value={trait.id}>
+                {trait.name}
+              </option>
+            ))}
+          </select>
 
-        <select
-          value={ownershipFilter}
-          onChange={(event) =>
-            setOwnershipFilter(event.target.value as OwnershipFilter)
-          }
-          className={selectClass}
-        >
-          <option value="todas">Todas</option>
-          <option value="conseguidas">Conseguidas</option>
-          <option value="faltantes">Faltantes</option>
-        </select>
+          <select
+            value={ownershipFilter}
+            onChange={(event) =>
+              setOwnershipFilter(event.target.value as OwnershipFilter)
+            }
+            className={selectClass}
+          >
+            <option value="todas">Todas</option>
+            <option value="conseguidas">Conseguidas</option>
+            <option value="faltantes">Faltantes</option>
+          </select>
 
-        <button
-          type="button"
-          onClick={clearFilters}
-          disabled={!filtersChanged}
-          className="touch-manipulation rounded border border-line-strong bg-surface px-3 py-2 text-sm font-semibold text-fg hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line-strong disabled:hover:text-fg"
-        >
-          Limpiar filtros
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={clearFilters}
+            disabled={!filtersChanged}
+            className="touch-manipulation rounded border border-line-strong bg-surface px-3 py-2 text-sm font-semibold text-fg hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line-strong disabled:hover:text-fg"
+          >
+            Limpiar filtros
+          </button>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
         {filteredCards.map((card, index) => (
