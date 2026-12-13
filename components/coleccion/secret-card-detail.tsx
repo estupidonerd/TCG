@@ -27,14 +27,16 @@ export function SecretCardDetail() {
                 ?
               </span>
               <span className="rounded-full bg-gray-500 px-3 py-1 text-xs font-bold uppercase tracking-wide text-white">
-                Carta secreta
+                <span aria-hidden="true">✦</span> Carta secreta
               </span>
             </div>
           </div>
         </div>
 
         <div className="flex flex-1 flex-col gap-4 p-4 pb-10 sm:p-6 lg:w-1/2 lg:overflow-y-auto lg:p-8">
-          <h1 className="text-3xl sm:text-4xl">Carta secreta</h1>
+          <h1 className="text-3xl sm:text-4xl">
+            <span aria-hidden="true">✦</span> Carta secreta
+          </h1>
 
           <p className="rounded-xl border border-line bg-surface px-4 py-3 text-sm text-fg/80">
             Todavía no tienes esta carta. Se revela cuando consigas una copia, por ejemplo si otro

@@ -5,6 +5,7 @@ import Image from "next/image";
 import { RARITY_BORDER_CLASS } from "@/lib/supabase/rarity-colors";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CardArtOverlay } from "@/components/cards/card-art-overlay";
+import { VariantMark } from "@/components/cards/variant-mark";
 import type { CardTemplate, Genre, Rarity, Trait } from "@/lib/supabase/types";
 
 export type PickableCard = {
@@ -24,6 +25,8 @@ export type PickableCard = {
   name_line_height: number;
   genre: Pick<Genre, "color_hex" | "icon_url"> | null;
   trait: Pick<Trait, "color_hex" | "icon_url"> | null;
+  // true si es una carta variante (se marca con ❖).
+  isVariant?: boolean;
 };
 
 // Grilla de selección con stepper de cantidad por carta, usada tanto para
@@ -87,6 +90,7 @@ export function CardPickerGrid({
             return (
               <div key={card.id} className="p-1.5">
                 <div className="flex flex-col">
+                  <div className="relative">
                   <div
                     className={`card-relief relative isolate aspect-[5/7] w-full overflow-hidden rounded-lg border-2 bg-gray-200 ${
                       isSelected ? "border-accent" : RARITY_BORDER_CLASS[card.rarity]
@@ -126,11 +130,20 @@ export function CardPickerGrid({
                         ?
                       </div>
                     )}
-                    {max > 0 && (
-                      <span className="absolute left-1 top-1 rounded-full bg-black/60 px-1.5 py-0.5 text-[10px] font-bold text-white">
-                        x{max}
-                      </span>
-                    )}
+                  </div>
+                  {/* Las marcas van fuera del marco (que recorta lo que sobresale), sobre su borde:
+                      xN en la esquina de arriba a la derecha y el ❖ en el centro del borde de arriba. */}
+                  {max > 0 && (
+                    <span className="pointer-events-none absolute -right-1.5 -top-2.5 z-10 rounded-full bg-black/60 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                      x{max}
+                    </span>
+                  )}
+                  {card.isVariant && (
+                    <VariantMark
+                      size="md"
+                      className="pointer-events-none absolute left-1/2 top-px z-10 -translate-x-1/2 -translate-y-1/2"
+                    />
+                  )}
                   </div>
 
                   <p className="mt-1 truncate px-1.5 text-center text-xs font-medium text-fg">

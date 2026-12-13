@@ -93,6 +93,7 @@ export default async function NuevoIntercambioPage({
       name: c.name,
       rarity: c.rarity,
       image_front_url: c.image_front_url,
+      isVariant: c.variant_of !== null,
       ...cardArtFields(c),
       owned: ownedQuantityByCard.get(c.id)?.quantity ?? 0,
       committed: committedByCard.get(c.id) ?? 0,
