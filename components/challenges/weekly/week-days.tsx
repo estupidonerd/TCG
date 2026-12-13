@@ -16,7 +16,6 @@ function Shield() {
   return (
     <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M12 3l7 3v5.5c0 4.2-2.9 7.7-7 9.5-4.1-1.8-7-5.3-7-9.5V6l7-3z" />
-      <path d="M9 12l2.2 2.2L15 10.4" />
     </svg>
   );
 }
@@ -31,7 +30,7 @@ function Cross() {
 
 const CIRCLE: Record<WeekDayStatus, string> = {
   completed: "bg-accent text-on-primary",
-  covered: "border-2 border-accent bg-surface text-accent",
+  covered: "border-2 border-line-strong bg-page text-accent",
   today: "border-2 border-primary bg-surface text-primary motion-safe:animate-pulse",
   missed: "border-2 border-line-strong bg-page text-muted",
   future: "border-2 border-dashed border-line-strong bg-page text-muted",

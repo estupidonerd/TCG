@@ -2,17 +2,20 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CoinAmount } from "@/components/coins/coin-amount";
+import { InfoDialog } from "@/components/ui/info-dialog";
 import {
-  coveredDays,
+  addDaysTo,
   daysLabel,
   doneCount,
   formatTimeLeft,
   joinDayNames,
+  joinLabels,
   missedDays,
+  shieldDayLabel,
 } from "@/lib/challenges/weekly/format";
 import type { WeekState } from "@/lib/challenges/weekly/types";
 import type { CardTemplate, Genre, Trait } from "@/lib/supabase/types";
-import { getMyWeek } from "./weekly-api";
+import { getMyWeek, listShieldDays } from "./weekly-api";
 import {
   WEEKLY_CHANGED_EVENT,
   announceWeeklyCheck,
@@ -49,6 +52,9 @@ export function WeeklyChallenge({
   traits: Trait[];
 }) {
   const [view, setView] = useState<View>({ name: "loading" });
+  const [shieldInfo, setShieldInfo] = useState(false);
+  // Los días que un escudo cubrió (de esta semana y de la pasada), para el aviso de los escudos.
+  const [shieldDays, setShieldDays] = useState<string[]>([]);
   // Hasta cuándo dura la semana, en milisegundos del navegador: la cuenta regresiva sigue sola.
   const [deadline, setDeadline] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -132,7 +138,6 @@ export function WeeklyChallenge({
 
   const s = view.state;
   const missed = missedDays(s.days);
-  const covered = coveredDays(s.days);
   const card = s.card;
   const genre = card?.genre_id ? (genresById.get(card.genre_id) ?? null) : null;
   const trait = card?.trait_id ? (traitsById.get(card.trait_id) ?? null) : null;
@@ -149,16 +154,22 @@ export function WeeklyChallenge({
             <p className="text-5xl font-black leading-none text-fg tabular-nums">{daysLabel(s.streak)}</p>
             <p className="mt-1 text-xs text-muted">Mejor racha: {daysLabel(s.best_streak)}</p>
           </div>
-          <div
-            className="flex items-center gap-1.5 rounded-xl border border-line-strong bg-page px-3 py-2 text-accent"
-            title="Escudos de racha"
+          {/* Los escudos: tocarlos explica cómo funcionan (y qué día cubrió uno). */}
+          <button
+            type="button"
+            onClick={() => {
+              setShieldInfo(true);
+              void listShieldDays(addDaysTo(s.week_start, -7)).then(setShieldDays);
+            }}
+            aria-haspopup="dialog"
+            aria-label={`Escudos de racha: ${s.shields} de ${s.shields_max}. Toca para ver cómo funcionan.`}
+            className="flex min-h-11 touch-manipulation items-center gap-1.5 rounded-xl border-2 border-line-strong bg-page px-3 py-2 text-accent transition-colors hover:border-accent"
           >
             <ShieldIcon />
-            <span className="text-sm font-bold text-fg tabular-nums">
+            <span className="text-sm font-bold text-fg tabular-nums" aria-hidden="true">
               {s.shields} / {s.shields_max}
             </span>
-            <span className="sr-only">escudos de racha</span>
-          </div>
+          </button>
         </div>
 
         <WeekDays days={s.days} />
@@ -178,28 +189,6 @@ export function WeeklyChallenge({
         {s.delivery_pending && (
           <p className="rounded-xl border border-accent bg-surface px-4 py-3 text-sm font-semibold text-accent" role="status">
             Tu premio está en camino. Aparece aquí en unos segundos.
-          </p>
-        )}
-      </section>
-
-      {/* Los escudos se usan solos: lo que pasó con los días perdidos */}
-      <section aria-labelledby="escudos" className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-4 sm:p-5">
-        <h2 id="escudos" className="text-lg">
-          Escudos de racha
-        </h2>
-        <p className="text-sm text-muted">
-          Si pierdes un día y tienes un escudo, se usa solo para cubrirlo y mantener tu racha. No tienes que hacer
-          nada.
-        </p>
-        {covered.length > 0 && (
-          <p className="text-sm text-fg" role="status">
-            Un escudo cubrió {covered.length === 1 ? "el" : "los"} {joinDayNames(covered)}.
-          </p>
-        )}
-        {missed.length > 0 && (
-          <p className="text-sm text-fg">
-            {missed.length === 1 ? "Día perdido" : "Días perdidos"}: {joinDayNames(missed)}
-            {s.shields === 0 ? ". No te quedan escudos para cubrirlos." : "."}
           </p>
         )}
       </section>
@@ -237,6 +226,30 @@ export function WeeklyChallenge({
         )}
       </section>
 
+      {shieldInfo && (
+        <InfoDialog title="Escudos de racha" onClose={() => setShieldInfo(false)}>
+          <p style={{ margin: 0 }}>
+            Un escudo cubre un día perdido y mantiene tu racha. Se usa solo: si pierdes un día y tienes uno, no
+            tienes que hacer nada.
+          </p>
+          <p style={{ margin: "12px 0 0", fontWeight: 700 }}>
+            Tienes {s.shields} de {s.shields_max} {s.shields_max === 1 ? "escudo" : "escudos"}.
+          </p>
+          {shieldDays.length > 0 && (
+            <p style={{ margin: "12px 0 0" }}>
+              {shieldDays.length === 1
+                ? `Un escudo cubrió el ${shieldDayLabel(shieldDays[0], s.week_start)}.`
+                : `Los escudos cubrieron estos días: ${joinLabels(shieldDays.map((d) => shieldDayLabel(d, s.week_start)))}.`}
+            </p>
+          )}
+          {missed.length > 0 && (
+            <p style={{ margin: "12px 0 0" }}>
+              {missed.length === 1 ? "Día perdido" : "Días perdidos"}: {joinDayNames(missed)}
+              {s.shields === 0 ? ". No te quedan escudos para cubrirlos." : "."}
+            </p>
+          )}
+        </InfoDialog>
+      )}
     </div>
   );
 }

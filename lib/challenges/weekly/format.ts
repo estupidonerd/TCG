@@ -79,12 +79,43 @@ export function coveredDays(days: WeekDay[]): WeekDay[] {
 
 // «viernes 18 y sábado 19» / «viernes 18, sábado 19 y domingo 20».
 export function joinDayNames(days: WeekDay[]): string {
-  const names = days.map((d) => dayName(d.day));
-  if (names.length <= 1) return names.join("");
-  return `${names.slice(0, -1).join(", ")} y ${names[names.length - 1]}`;
+  return joinLabels(days.map((d) => dayName(d.day)));
+}
+
+// «a», «a y b», «a, b y c».
+export function joinLabels(labels: string[]): string {
+  if (labels.length <= 1) return labels.join("");
+  return `${labels.slice(0, -1).join(", ")} y ${labels[labels.length - 1]}`;
 }
 
 // Cuántos días de la semana ya cuentan (completados o cubiertos).
 export function doneCount(days: WeekDay[]): number {
   return days.filter((d) => d.status === "completed" || d.status === "covered").length;
+}
+
+const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+
+// De qué semana se habla, a partir de su jueves: «10 al 16 de diciembre» o, si cruza de mes,
+// «30 de diciembre al 5 de enero». Sin zona horaria del aparato.
+export function weekRangeLabel(weekStart: string): string {
+  const start = parts(weekStart);
+  if (!start) return weekStart;
+  const end = new Date(Date.UTC(start.y, start.m - 1, start.d + 6));
+  const endDay = end.getUTCDate();
+  const endMonth = end.getUTCMonth();
+  if (endMonth === start.m - 1) return `${start.d} al ${endDay} de ${MONTHS[endMonth]}`;
+  return `${start.d} de ${MONTHS[start.m - 1]} al ${endDay} de ${MONTHS[endMonth]}`;
+}
+
+// Un día en una frase para el aviso de los escudos: «sábado 19» o, si es de la semana pasada,
+// «miércoles 16 (semana pasada)».
+export function shieldDayLabel(day: string, weekStart: string): string {
+  return day < weekStart ? `${dayName(day)} (semana pasada)` : dayName(day);
+}
+
+// Resta días a un aaaa-mm-dd (para pedir desde la semana pasada).
+export function addDaysTo(day: string, delta: number): string {
+  const p = parts(day);
+  if (!p) return day;
+  return new Date(Date.UTC(p.y, p.m - 1, p.d + delta)).toISOString().slice(0, 10);
 }

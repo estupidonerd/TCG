@@ -6,6 +6,7 @@ import { CoinAmount } from "@/components/coins/coin-amount";
 import { useUser } from "@/components/providers/user-provider";
 import { useWallet } from "@/components/providers/wallet-provider";
 import { createClient } from "@/lib/supabase/client";
+import { weekRangeLabel } from "@/lib/challenges/weekly/format";
 import type { PendingReveal } from "@/lib/challenges/weekly/types";
 import type { CardTemplate, Genre, GameSettings, Trait, TradeDefault } from "@/lib/supabase/types";
 import { countPendingReveals, getMyWeek, markWeeklyRevealSeen } from "./weekly-api";
@@ -107,7 +108,7 @@ export function WeeklyRevealGate() {
   if (!current || !extras) return null;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-marca-noche" role="dialog" aria-modal="true" aria-label="Carta de la semana">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-marca-noche" role="dialog" aria-modal="true" aria-label={`Carta de la semana del ${weekRangeLabel(current.week_start)}`}>
       {current.credits_granted > 0 && (
         <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-center gap-2 px-4 pt-4 text-marca-claro">
           <span className="text-xs font-bold uppercase tracking-widest text-marca-claro/70">Bono de la semana</span>
@@ -127,7 +128,9 @@ export function WeeklyRevealGate() {
         packImageUrl={null}
         tradeDefault={extras.tradeDefault}
         message="¡Completaste la semana!"
-        caption={reveals.length > 1 ? `Carta de la semana (${reveals.length} por ver)` : "Carta de la semana"}
+        caption={`Carta de la semana del ${weekRangeLabel(current.week_start)}${
+          reveals.length > 1 ? ` (${reveals.length} por ver)` : ""
+        }`}
         resetLabel="Continuar"
         onReset={() => void finish()}
       />

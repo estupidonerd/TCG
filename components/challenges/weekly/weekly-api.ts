@@ -27,3 +27,15 @@ export async function countPendingReveals(): Promise<number> {
   if (error) return 0;
   return count ?? 0;
 }
+
+// Los días que un escudo cubrió (las propias filas, por RLS) desde un día en adelante, del más
+// viejo al más nuevo. Si no se pueden leer, la lista queda vacía.
+export async function listShieldDays(fromDay: string): Promise<string[]> {
+  const { data, error } = await createClient()
+    .from("shield_uses")
+    .select("day")
+    .gte("day", fromDay)
+    .order("day");
+  if (error || !data) return [];
+  return data.map((row) => String(row.day));
+}

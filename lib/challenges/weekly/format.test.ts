@@ -9,8 +9,12 @@ import {
   doneCount,
   formatTimeLeft,
   joinDayNames,
+  joinLabels,
   missedDays,
+  shieldDayLabel,
+  addDaysTo,
   statusLabel,
+  weekRangeLabel,
 } from "./format.ts";
 import type { WeekDay } from "./types.ts";
 
@@ -73,4 +77,26 @@ test("el nombre de cada estado para quien usa lector de pantalla", () => {
   assert.equal(statusLabel("completed"), "completado");
   assert.equal(statusLabel("covered"), "cubierto con un escudo");
   assert.equal(statusLabel("future"), "todavía no llega");
+});
+
+test("de qué semana se habla, a partir de su jueves", () => {
+  assert.equal(weekRangeLabel("2026-12-10"), "10 al 16 de diciembre");
+  assert.equal(weekRangeLabel("2026-12-24"), "24 al 30 de diciembre");
+  assert.equal(weekRangeLabel("2026-12-31"), "31 de diciembre al 6 de enero");
+  assert.equal(weekRangeLabel("2027-01-28"), "28 de enero al 3 de febrero");
+  assert.equal(weekRangeLabel("no es fecha"), "no es fecha");
+});
+
+test("los días que cubrió un escudo, marcando los de la semana pasada", () => {
+  assert.equal(shieldDayLabel("2026-12-19", "2026-12-17"), "sábado 19");
+  assert.equal(shieldDayLabel("2026-12-16", "2026-12-17"), "miércoles 16 (semana pasada)");
+  assert.equal(addDaysTo("2026-12-17", -7), "2026-12-10");
+  assert.equal(addDaysTo("2027-01-02", -3), "2026-12-30");
+});
+
+test("una lista en una frase", () => {
+  assert.equal(joinLabels([]), "");
+  assert.equal(joinLabels(["a"]), "a");
+  assert.equal(joinLabels(["a", "b"]), "a y b");
+  assert.equal(joinLabels(["a", "b", "c"]), "a, b y c");
 });
