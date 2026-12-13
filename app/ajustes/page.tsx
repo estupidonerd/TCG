@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { BlockedUsersSection } from "./blocked-users-section";
 import { AccountCard } from "@/components/account/account-card";
+import { visibleSections } from "@/lib/settings/sections";
 import type { PublicProfile } from "@/lib/supabase/types";
 
 export default async function AjustesPage() {
@@ -33,8 +34,13 @@ export default async function AjustesPage() {
   return (
     <main className="mx-auto flex min-h-svh max-w-2xl flex-col gap-6 px-4 py-8 sm:px-6">
       <h1 className="text-3xl sm:text-4xl">Ajustes</h1>
-      <AccountCard user={user!} />
-      <BlockedUsersSection initialBlockedUsers={blockedUsers} />
+      {/* Las secciones salen en el orden de lib/settings/sections.ts; las apagadas no se dibujan. */}
+      {visibleSections().map((id) => {
+        if (id === "bloqueados") return <BlockedUsersSection key={id} initialBlockedUsers={blockedUsers} />;
+        if (id === "cuenta") return <AccountCard key={id} user={user!} />;
+        // «apariencia» (1.7.B) y «personalizar» (2.10): cuando se enciendan, se dibujan aquí.
+        return null;
+      })}
     </main>
   );
 }
