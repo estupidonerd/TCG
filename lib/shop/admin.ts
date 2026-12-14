@@ -62,7 +62,7 @@ export function isoToColombiaLocal(iso: string | null): string {
 // Los pesos de la carta misteriosa: «comun, rara, epica» con su número. La base vuelve a revisar todo.
 export function parseWeights(values: Record<string, string>): Result<Record<string, number>> {
   const weights: Record<string, number> = {};
-  for (const rarity of ["comun", "rara", "epica"] as const) {
+  for (const rarity of ["comun", "rara", "epica", "legendaria"] as const) {
     const raw = (values[rarity] ?? "").trim();
     const n = raw === "" ? 0 : Number(raw.replace(",", "."));
     if (!Number.isFinite(n) || n < 0 || n > 100000) return { ok: false, error: "Los pesos van de 0 a 100000." };
@@ -105,6 +105,7 @@ export function parseShopItemForm(formData: FormData): Result<ShopItemInput> {
       comun: text(formData.get("w_comun")),
       rara: text(formData.get("w_rara")),
       epica: text(formData.get("w_epica")),
+      legendaria: text(formData.get("w_legendaria")),
     });
     if (!weights.ok) return weights;
     const setIds = formData.getAll("set_ids").map((v) => String(v)).filter((v) => v !== "");
@@ -162,7 +163,6 @@ export function adminShopError(message: string | null | undefined): string {
     "Disponible cuando existan las temporadas",
     "Disponible cuando existan los cosméticos.",
     "La legendaria del ciclo se crea desde su propia pestaña (llega después).",
-    "La carta misteriosa nunca da legendarias",
     "Al menos una rareza de la carta misteriosa tiene que tener peso.",
     "Los pesos de la carta misteriosa tienen que ser números de 0 o más.",
     "Una de las expansiones elegidas no existe.",

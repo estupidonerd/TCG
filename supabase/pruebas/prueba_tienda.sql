@@ -12,7 +12,7 @@
 --      extra una por día (la segunda falla; al día siguiente funciona).
 --   3. Dos artículos del mismo tipo conviven y se compran por separado.
 --   4. La carta misteriosa: solo da cartas de su expansión, y nunca variantes, ocultas, de una
---      expansión oculta ni legendarias, en 500 compras simuladas; sin cartas posibles, el error se
+--      expansión oculta ni legendarias (sin peso de legendaria), en 500 compras simuladas; sin cartas posibles, el error se
 --      lleva el cobro.
 --   5. Los sobres: se abren con su tipo; un sobre sin cartas posibles revierte el cobro; un sobre que
 --      puede dar legendarias se vende igual (lo decide el admin) y el panel de equilibrio lo avisa.
@@ -318,6 +318,28 @@ begin
     r := r || ('Con set_ids vacío (todas las expansiones) salen cartas de las dos y nunca de la oculta ni las prohibidas|sí · 0|' ||
       case when (select count(distinct c.set_id) from public.user_cards uc join public.cards c on c.id = uc.card_id where uc.user_id = v_a) = 2 then 'sí' else 'no' end || ' · ' ||
       (select count(*) from public.user_cards where user_id = v_a and card_id in (c1v, c1h, c1l, c3r, c2l, c2v)));
+    -- Con peso de legendaria (decisión del admin): sale entre las legendarias visibles, nunca otra cosa prohibida.
+    i_leg := pg_temp.articulo('random_card', 'Misteriosa con legendaria', 6, null, 1,
+      jsonb_build_object('weights', '{"comun": 50, "legendaria": 50}'::jsonb, 'set_ids', jsonb_build_array(v_s1)));
+    delete from public.user_cards where user_id = v_a;
+    for v_i in 1..80 loop
+      perform pg_temp.comprar(v_a, i_leg);
+    end loop;
+    r := r || ('Carta misteriosa con peso de legendaria (80 compras, expansión 1): salen comunes y legendarias, y solo esas dos cartas|sí · 0|' ||
+      case when (select count(distinct card_id) from public.user_cards where user_id = v_a and card_id in (c1c, c1l)) = 2 then 'sí' else 'no' end || ' · ' ||
+      (select count(*) from public.user_cards where user_id = v_a and card_id not in (c1c, c1l)));
+    r := r || ('…el panel de equilibrio lo avisa (solo avisa)|1 · warning|' ||
+      (select count(*) from jsonb_array_elements(public.admin_economy_check()) x where x ->> 'code' = 'carta_misteriosa_con_legendaria') || ' · ' ||
+      (select x ->> 'level' from jsonb_array_elements(public.admin_economy_check()) x where x ->> 'code' = 'carta_misteriosa_con_legendaria'));
+    update public.shop_items set config = jsonb_build_object('weights', '{"legendaria": 1}'::jsonb, 'set_ids', '[]'::jsonb) where id = i_leg;
+    delete from public.user_cards where user_id = v_a;
+    for v_i in 1..40 loop
+      perform pg_temp.comprar(v_a, i_leg);
+    end loop;
+    r := r || ('Solo legendaria y todas las expansiones: da las legendarias de las dos expansiones activas, nunca las de la oculta ni variantes|2 · 0|' ||
+      (select count(distinct card_id) from public.user_cards where user_id = v_a and card_id in (c1l, c2l)) || ' · ' ||
+      (select count(*) from public.user_cards where user_id = v_a and card_id not in (c1l, c2l)));
+    update public.shop_items set active = false where id = i_leg;
     -- Sin ninguna carta posible: el error se lleva el cobro.
     update public.shop_items set config = jsonb_build_object('weights', '{"epica": 1}'::jsonb, 'set_ids', jsonb_build_array(v_s1)) where id = i_misterio_s1;
     v_antes := pg_temp.saldo(v_a);
@@ -480,15 +502,15 @@ begin
       pg_temp.err_servicio('pg_temp.articulo(''legendary'', ''x'', 10, ''' || c1l || '''::uuid)'));
     r := r || ('Una skin desde el admin se rechaza|Disponible cuando existan los cosméticos.|' || pg_temp.err_servicio('pg_temp.articulo(''skin'', ''x'', 10)'));
     r := r || ('Un precio de 0 se rechaza|El precio tiene que ser de 1 moneda o más.|' || pg_temp.err_servicio('pg_temp.articulo(''shield'', ''x'', 0)'));
-    r := r || ('La carta misteriosa con peso de legendaria se rechaza|La carta misteriosa nunca da legendarias: quita ese peso.|' ||
-      pg_temp.err_servicio('pg_temp.articulo(''random_card'', ''x'', 10, null, 1, ''{"weights": {"comun": 5, "legendaria": 1}}''::jsonb)'));
+    r := r || ('La carta misteriosa con peso de legendaria se acepta (decisión del admin)|sin error|' ||
+      pg_temp.err_servicio('pg_temp.articulo(''random_card'', ''x'', 10, null, 1, ''{"weights": {"comun": 5, "legendaria": 1}}''::jsonb, false)'));
     r := r || ('…con un peso negativo|Los pesos de la carta misteriosa tienen que ser números de 0 o más.|' ||
       pg_temp.err_servicio('pg_temp.articulo(''random_card'', ''x'', 10, null, 1, ''{"weights": {"comun": -5}}''::jsonb)'));
     r := r || ('…sin ninguna rareza con peso|Al menos una rareza de la carta misteriosa tiene que tener peso.|' ||
       pg_temp.err_servicio('pg_temp.articulo(''random_card'', ''x'', 10, null, 1, ''{"weights": {"comun": 0}}''::jsonb)'));
     r := r || ('…con una expansión que no existe|Una de las expansiones elegidas no existe.|' ||
       pg_temp.err_servicio('pg_temp.articulo(''random_card'', ''x'', 10, null, 1, jsonb_build_object(''weights'', ''{"comun": 5}''::jsonb, ''set_ids'', jsonb_build_array(gen_random_uuid())))'));
-    r := r || ('…con una rareza inventada|La rareza «mitica» no existe (usa comun, rara o epica).|' ||
+    r := r || ('…con una rareza inventada|La rareza «mitica» no existe (usa comun, rara, epica o legendaria).|' ||
       pg_temp.err_servicio('pg_temp.articulo(''random_card'', ''x'', 10, null, 1, ''{"weights": {"mitica": 5}}''::jsonb)'));
     r := r || ('…sin pesos|La carta misteriosa necesita pesos por rareza.|' || pg_temp.err_servicio('pg_temp.articulo(''random_card'', ''x'', 10)'));
     r := r || ('Un sobre que no existe se rechaza|Elige un tipo de sobre que exista.|' || pg_temp.err_servicio('pg_temp.articulo(''pack'', ''x'', 10, gen_random_uuid())'));

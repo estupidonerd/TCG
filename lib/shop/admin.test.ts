@@ -17,8 +17,10 @@ test("fechas: hora de Colombia (UTC-5) de ida y vuelta", () => {
 });
 
 test("pesos de la carta misteriosa", () => {
-  assert.deepEqual(parseWeights({ comun: "94", rara: "5", epica: "1" }), { ok: true, value: { comun: 94, rara: 5, epica: 1 } });
-  assert.deepEqual(parseWeights({ comun: "", rara: "5,5", epica: "" }), { ok: true, value: { comun: 0, rara: 5.5, epica: 0 } });
+  assert.deepEqual(parseWeights({ comun: "94", rara: "5", epica: "1" }), { ok: true, value: { comun: 94, rara: 5, epica: 1, legendaria: 0 } });
+  assert.deepEqual(parseWeights({ comun: "", rara: "5,5", epica: "" }), { ok: true, value: { comun: 0, rara: 5.5, epica: 0, legendaria: 0 } });
+  assert.deepEqual(parseWeights({ comun: "90", rara: "", epica: "", legendaria: "0,5" }), { ok: true, value: { comun: 90, rara: 0, epica: 0, legendaria: 0.5 } });
+  assert.equal(parseWeights({ comun: "0", rara: "0", epica: "0", legendaria: "0" }).ok, false);
   assert.equal(parseWeights({ comun: "0", rara: "0", epica: "0" }).ok, false);
   assert.equal(parseWeights({ comun: "-1", rara: "1", epica: "0" }).ok, false);
 });
@@ -52,9 +54,9 @@ test("la temporada no es una opción del formulario", () => {
 });
 
 test("la carta misteriosa trae sus pesos y expansiones", () => {
-  const r = parseShopItemForm(form({ kind: "random_card", title: "M", price: "9", w_comun: "90", w_rara: "9", w_epica: "1", set_ids: [UUID] }));
+  const r = parseShopItemForm(form({ kind: "random_card", title: "M", price: "9", w_comun: "90", w_rara: "9", w_epica: "1", w_legendaria: "0,1", set_ids: [UUID] }));
   assert.equal(r.ok, true);
-  if (r.ok) assert.deepEqual(r.value.config, { weights: { comun: 90, rara: 9, epica: 1 }, set_ids: [UUID] });
+  if (r.ok) assert.deepEqual(r.value.config, { weights: { comun: 90, rara: 9, epica: 1, legendaria: 0.1 }, set_ids: [UUID] });
   assert.equal(parseShopItemForm(form({ kind: "random_card", title: "M", price: "9", w_comun: "0" })).ok, false);
   assert.equal(parseShopItemForm(form({ kind: "random_card", title: "M", price: "9", w_comun: "1", set_ids: ["x"] })).ok, false);
 });

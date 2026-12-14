@@ -179,10 +179,11 @@ export function ItemForm({
         <fieldset className="flex flex-col gap-3 rounded border border-line p-3">
           <legend className="px-1 text-sm font-semibold text-fg">Qué carta puede salir</legend>
           <p className="text-xs text-muted">
-            Pesos por rareza (no tienen que sumar 100). Nunca sale una legendaria, una variante ni una carta oculta. Si no
-            hay cartas de la rareza sorteada, se sortea entre las demás. Los jugadores no ven estos pesos.
+            Pesos por rareza (no tienen que sumar 100). La legendaria solo sale si le pones peso (decisión tuya; el panel de
+            equilibrio te lo recuerda). Nunca sale una variante ni una carta oculta. Si no hay cartas de la rareza
+            sorteada, se sortea entre las demás. Los jugadores no ven estos pesos.
           </p>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <Field label="Común">
               <input name="w_comun" inputMode="decimal" defaultValue={String(weights.comun ?? "")} className={inputClass} />
             </Field>
@@ -191,6 +192,9 @@ export function ItemForm({
             </Field>
             <Field label="Épica">
               <input name="w_epica" inputMode="decimal" defaultValue={String(weights.epica ?? "")} className={inputClass} />
+            </Field>
+            <Field label="Legendaria">
+              <input name="w_legendaria" inputMode="decimal" defaultValue={String(weights.legendaria ?? "")} className={inputClass} />
             </Field>
           </div>
           <div className="flex flex-col gap-1">
