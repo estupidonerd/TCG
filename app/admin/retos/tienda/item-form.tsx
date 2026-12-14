@@ -4,6 +4,7 @@ import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { SHOP_LIMITS, isoToColombiaLocal } from "@/lib/shop/admin";
 import { KIND_LABELS } from "@/lib/shop/format";
+import { formatKb, weightWarning } from "@/lib/splash/types";
 import type { AdminShopItem, ShopKind } from "@/lib/shop/types";
 import { deleteShopItem, saveShopItem } from "./actions";
 
@@ -46,6 +47,7 @@ export function ItemForm({
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [preview, setPreview] = useState<string | null>(null);
+  const [picked, setPicked] = useState<{ name: string; size: number } | null>(null);
   const [packId, setPackId] = useState(item?.ref_id ?? "");
   const chosenPack = packs.find((p) => p.id === packId);
 
@@ -135,10 +137,17 @@ export function ItemForm({
             onChange={(e) => {
               const f = e.target.files?.[0];
               setPreview(f ? URL.createObjectURL(f) : null);
+              setPicked(f ? { name: f.name, size: f.size } : null);
             }}
-            className="text-sm"
+            className="text-sm text-fg file:mr-2 file:min-h-10 file:cursor-pointer file:rounded file:border-0 file:bg-accent file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-on-primary"
           />
         </Field>
+        {picked && (
+          <p className="text-xs text-fg">
+            Elegiste <strong>{picked.name}</strong> ({formatKb(picked.size)}). Se sube al guardar.
+            {weightWarning(picked.size) ? ` ${weightWarning(picked.size)}.` : ""}
+          </p>
+        )}
         {(preview || item?.image_url) && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={preview ?? item?.image_url ?? ""} alt="" className="h-24 w-auto self-start rounded border border-line object-contain" />
