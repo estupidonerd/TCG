@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { arcadePath } from "@/lib/challenges/routes";
 import { requireAdmin } from "@/lib/admin/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { adminDailyError, parseDailySettings, parseDay } from "@/lib/challenges/daily/admin";
@@ -30,7 +31,7 @@ export async function saveDailySettings(values: unknown): Promise<DailyActionRes
   if (error) return { ok: false, error: "No se pudo guardar. Intenta de nuevo." };
 
   revalidatePath("/admin/retos/diario");
-  revalidatePath("/retos/diario");
+  revalidatePath(arcadePath("diario"));
   return { ok: true };
 }
 

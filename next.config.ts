@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { legacyRedirects } from "./lib/challenges/routes";
 
 // Se lee del mismo env var que usan los clientes de Supabase, en vez de
 // hardcodear el hostname: así next/image sigue funcionando sin tocar este
@@ -8,6 +9,11 @@ const supabaseHostname = process.env.NEXT_PUBLIC_SUPABASE_URL
   : undefined;
 
 const nextConfig: NextConfig = {
+  // La sección Arcade antes vivía en otra ruta: redirección permanente (308) de la ruta vieja y de cada
+  // subruta a su equivalente nueva (ver lib/challenges/routes.ts).
+  async redirects() {
+    return legacyRedirects();
+  },
   experimental: {
     serverActions: {
       // Default es 1MB. El form de /admin/cards manda imágenes (frente de

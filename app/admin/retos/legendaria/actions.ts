@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { arcadePath } from "@/lib/challenges/routes";
 import { requireAdmin } from "@/lib/admin/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { adminLegendaryError } from "@/lib/shop/legendary";
@@ -14,8 +15,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function refresh() {
   revalidatePath("/admin/retos/legendaria");
-  revalidatePath("/retos/legendaria");
-  revalidatePath("/retos/tienda");
+  revalidatePath(arcadePath("ciclo"));
+  revalidatePath(arcadePath("tienda"));
 }
 
 // Busca cartas por nombre para ponerlas de legendaria de un ciclo: activas y que no sean variantes

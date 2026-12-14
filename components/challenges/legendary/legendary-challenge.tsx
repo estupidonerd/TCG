@@ -22,7 +22,7 @@ import type { CardTemplate, Genre, TradeDefault, Trait } from "@/lib/supabase/ty
 import { buyLegendary, getMyLegendary } from "./legendary-api";
 import { LegendaryCard } from "./legendary-card";
 
-// La subpestaña Legendaria: la carta del ciclo, lo que lleva el jugador frente al precio, la cuenta
+// La subpestaña Ciclo: la carta del ciclo, lo que lleva el jugador frente al precio, la cuenta
 // regresiva y el botón de comprar. Todo lo decide la base (el ciclo, el estado, el cobro); aquí solo
 // se muestra y se confirma.
 export function LegendaryChallenge({

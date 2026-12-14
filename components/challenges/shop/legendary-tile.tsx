@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { CoinAmount } from "@/components/coins/coin-amount";
+import { arcadePath } from "@/lib/challenges/routes";
 import { OWNED_TEXT } from "@/lib/shop/legendary";
 import type { LegendaryState } from "@/lib/shop/types";
 
@@ -15,7 +16,7 @@ export function LegendaryTile({ legendary }: { legendary: LegendaryState }) {
   return (
     <li className="flex flex-col overflow-hidden rounded-2xl border-2 border-highlight bg-surface shadow-sm">
       <Link
-        href="/retos/legendaria"
+        href={arcadePath("ciclo")}
         className="flex h-full flex-col focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         <div className="relative flex aspect-square items-center justify-center bg-page p-3">

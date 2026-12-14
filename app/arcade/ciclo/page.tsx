@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { LegendaryState } from "@/lib/shop/types";
 import type { CardTemplate, GameSettings, Genre, TradeDefault, Trait } from "@/lib/supabase/types";
 
-// La subpestaña Legendaria. Lee la legendaria del ciclo actual (la imagen especial del ciclo, si
+// La subpestaña Ciclo (la legendaria del ciclo). Lee la legendaria del ciclo actual (la imagen especial del ciclo, si
 // existe, reemplaza a la del banner) y lo que hace falta para dibujar la carta y revelarla al comprar.
 // Mientras ningún ciclo tenga carta se ve el «Muy pronto» de siempre; si hay ciclos pero el actual no
 // tiene, se ve «Este ciclo no hay legendaria».

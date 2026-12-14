@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { arcadePath } from "@/lib/challenges/routes";
 import { requireAdmin } from "@/lib/admin/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { adminShopError, parseShopItemForm } from "@/lib/shop/admin";
@@ -10,7 +11,7 @@ export type ShopActionResult = { ok: true } | { ok: false; error: string };
 
 function refresh() {
   revalidatePath("/admin/retos/tienda");
-  revalidatePath("/retos/tienda");
+  revalidatePath(arcadePath("tienda"));
 }
 
 // Crea o edita un artículo (con su imagen, si se eligió una). La base vuelve a revisar todo: sobres

@@ -32,9 +32,9 @@ test("el texto de compartir no lleva ninguna pregunta ni respuesta", () => {
       { position: 3, is_correct: false },
     ],
     total: 3,
-    url: "https://ejemplo.test/retos/diario",
+    url: "https://ejemplo.test/arcade/diario",
   });
-  assert.equal(text, "Estúpido Reto diario\n10 de diciembre de 2026 · 2/3\n🟩🟩🟥\nhttps://ejemplo.test/retos/diario");
+  assert.equal(text, "Estúpido Reto diario\n10 de diciembre de 2026 · 2/3\n🟩🟩🟥\nhttps://ejemplo.test/arcade/diario");
 });
 
 test("los errores de la base se traducen a texto y los desconocidos no filtran nada", () => {
