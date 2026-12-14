@@ -1,0 +1,73 @@
+"use client";
+
+import { useState } from "react";
+import { CoinAmount } from "@/components/coins/coin-amount";
+import { KIND_LABELS, PERIOD_LABELS } from "@/lib/shop/format";
+import type { AdminShopItem, ShopKind, ShopPeriod } from "@/lib/shop/types";
+import { ItemForm, type PackOption, type SetOption } from "./item-form";
+
+function statusBadges(item: AdminShopItem): string[] {
+  const out: string[] = [item.active ? "Activo" : "Apagado"];
+  if (item.global_stock !== null) out.push(`Stock ${item.global_sold}/${item.global_stock}`);
+  if (item.per_user_limit !== null && item.per_user_period) {
+    out.push(`Límite ${item.per_user_limit} ${PERIOD_LABELS[item.per_user_period as ShopPeriod] ?? item.per_user_period}`);
+  }
+  return out;
+}
+
+// Los artículos con su formulario desplegable, y el de uno nuevo.
+export function ItemList({ items, packs, sets }: { items: AdminShopItem[]; packs: PackOption[]; sets: SetOption[] }) {
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+
+  return (
+    <div className="flex flex-col gap-3">
+      {items.length === 0 && (
+        <p className="rounded-lg border border-line bg-surface px-4 py-6 text-center text-sm text-muted">
+          Todavía no hay artículos. Crea el primero.
+        </p>
+      )}
+      <ul className="flex flex-col gap-2">
+        {items.map((item) => (
+          <li key={item.id} className="flex flex-col gap-2">
+            <button
+              type="button"
+              onClick={() => setOpenId(openId === item.id ? null : item.id)}
+              aria-expanded={openId === item.id}
+              className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg border border-line bg-surface px-4 py-2 text-left transition-colors hover:border-accent"
+            >
+              <span className="flex min-w-0 flex-col">
+                <span className="truncate text-sm font-bold text-fg">{item.title}</span>
+                <span className="text-xs text-muted">
+                  {KIND_LABELS[item.kind as ShopKind] ?? item.kind}
+                  {item.pack_name ? ` · ${item.pack_name}` : ""} · {statusBadges(item).join(" · ")}
+                </span>
+              </span>
+              <span className="flex items-center gap-4 text-sm text-fg">
+                <span className="text-xs text-muted">
+                  {item.purchases} compras ({item.purchases_7d} en 7 días)
+                </span>
+                <span className="font-bold">
+                  <CoinAmount amount={item.price} />
+                </span>
+              </span>
+            </button>
+            {openId === item.id && <ItemForm item={item} packs={packs} sets={sets} onDone={() => setOpenId(null)} />}
+          </li>
+        ))}
+      </ul>
+
+      {creating ? (
+        <ItemForm item={null} packs={packs} sets={sets} onDone={() => setCreating(false)} />
+      ) : (
+        <button
+          type="button"
+          onClick={() => setCreating(true)}
+          className="min-h-11 self-start rounded border border-line-strong bg-surface px-4 text-sm font-semibold text-fg transition-colors hover:border-accent hover:text-accent"
+        >
+          Nuevo artículo
+        </button>
+      )}
+    </div>
+  );
+}
