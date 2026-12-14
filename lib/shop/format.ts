@@ -11,6 +11,14 @@ export const KIND_LABELS: Record<ShopKind, string> = {
 // Orden en que salen las secciones de la tienda.
 export const KIND_ORDER: ShopKind[] = ["pack", "random_card", "shield", "forge_token"];
 
+// El tipo en singular, para la etiqueta de cada artículo.
+export const KIND_SINGULAR: Record<ShopKind, string> = {
+  pack: "Sobre",
+  random_card: "Carta misteriosa",
+  shield: "Escudo",
+  forge_token: "Forja extra",
+};
+
 export const PERIOD_LABELS: Record<ShopPeriod, string> = {
   day: "por día",
   week: "por semana",
@@ -56,11 +64,14 @@ export function quantityText(item: Pick<ShopItem, "kind" | "quantity">): string 
   return (item.kind === "shield" || item.kind === "forge_token") && item.quantity > 1 ? `x${item.quantity}` : null;
 }
 
-// Agrupa los artículos en secciones (en el orden de la tienda), sin las vacías.
-export function groupItems(items: ShopItem[]): { kind: ShopKind; label: string; items: ShopItem[] }[] {
-  return KIND_ORDER.map((kind) => ({ kind, label: KIND_LABELS[kind], items: items.filter((i) => i.kind === kind) })).filter(
-    (g) => g.items.length > 0,
-  );
+// Los tipos que hay en la tienda ahora (en el orden de siempre), para los filtros de arriba.
+export function availableKinds(items: Pick<ShopItem, "kind">[]): ShopKind[] {
+  return KIND_ORDER.filter((kind) => items.some((i) => i.kind === kind));
+}
+
+// Lo que se ve según el filtro elegido: todo, o un solo tipo. Los artículos siguen en el orden de la tienda.
+export function filterItems<T extends Pick<ShopItem, "kind">>(items: T[], filter: ShopKind | "all"): T[] {
+  return filter === "all" ? items : items.filter((i) => i.kind === filter);
 }
 
 const KNOWN: Record<string, string> = {
@@ -88,9 +99,9 @@ export function shopErrorText(message: string | null | undefined): string {
   return pass ?? "No se pudo completar la compra. Intenta de nuevo.";
 }
 
-// El texto de confirmación antes de cobrar.
-export function confirmText(item: Pick<ShopItem, "title" | "price">, formattedPrice: string): string {
-  return `Vas a comprar «${item.title}» por ${formattedPrice} monedas. ¿Seguimos?`;
+// El texto de confirmación antes de cobrar (botones: Comprar · Cancelar).
+export function confirmText(item: Pick<ShopItem, "title">, formattedPrice: string): string {
+  return `Vas a comprar ${item.title} por ${formattedPrice} monedas.`;
 }
 
 export function statusIsBlocking(status: ShopStatus): boolean {

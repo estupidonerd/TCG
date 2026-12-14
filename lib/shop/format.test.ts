@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buyButton, confirmText, groupItems, leftText, limitText, quantityText, shopErrorText } from "./format.ts";
+import { availableKinds, buyButton, confirmText, filterItems, leftText, limitText, quantityText, shopErrorText } from "./format.ts";
 import type { ShopItem } from "./types.ts";
 
 const item = (over: Partial<ShopItem>): ShopItem => ({
@@ -33,9 +33,13 @@ test("la cantidad por compra solo se muestra en escudos y forjas extra", () => {
   assert.equal(quantityText({ kind: "pack", quantity: 1 }), null);
 });
 
-test("las secciones salen en orden y sin las vacías", () => {
-  const groups = groupItems([item({ id: "a", kind: "forge_token" }), item({ id: "b", kind: "pack" }), item({ id: "c", kind: "pack" })]);
-  assert.deepEqual(groups.map((g) => [g.kind, g.items.length]), [["pack", 2], ["forge_token", 1]]);
+test("los filtros salen en orden y solo con los tipos que hay", () => {
+  const items = [item({ id: "a", kind: "forge_token" }), item({ id: "b", kind: "pack" }), item({ id: "c", kind: "pack" })];
+  assert.deepEqual(availableKinds(items), ["pack", "forge_token"]);
+  assert.deepEqual(availableKinds([]), []);
+  assert.deepEqual(filterItems(items, "all").map((i) => i.id), ["a", "b", "c"]);
+  assert.deepEqual(filterItems(items, "pack").map((i) => i.id), ["b", "c"]);
+  assert.deepEqual(filterItems(items, "shield"), []);
 });
 
 test("los errores de la base se traducen y nunca se filtra un error técnico", () => {
@@ -49,8 +53,8 @@ test("los errores de la base se traducen y nunca se filtra un error técnico", (
   assert.equal(shopErrorText(null), "No se pudo completar la compra. Intenta de nuevo.");
 });
 
-test("el texto de confirmación tutea y trae el título y el precio", () => {
-  assert.equal(confirmText({ title: "Sobre", price: 50 }, "50"), "Vas a comprar «Sobre» por 50 monedas. ¿Seguimos?");
+test("el texto de confirmación es corto y trae el título y el precio", () => {
+  assert.equal(confirmText({ title: "Sobre" }, "50"), "Vas a comprar Sobre por 50 monedas.");
 });
 
 test("ningún texto de la tienda usa voseo", () => {
