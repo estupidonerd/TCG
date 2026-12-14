@@ -1,0 +1,98 @@
+// Textos y reglas de la pantalla de la tienda. Todo puro (sin React ni red) para poder probarlo.
+import type { ShopItem, ShopKind, ShopPeriod, ShopStatus } from "./types";
+
+export const KIND_LABELS: Record<ShopKind, string> = {
+  pack: "Sobres",
+  random_card: "Cartas misteriosas",
+  shield: "Escudos de racha",
+  forge_token: "Forjas extra",
+};
+
+// Orden en que salen las secciones de la tienda.
+export const KIND_ORDER: ShopKind[] = ["pack", "random_card", "shield", "forge_token"];
+
+export const PERIOD_LABELS: Record<ShopPeriod, string> = {
+  day: "por día",
+  week: "por semana",
+  cycle: "por ciclo",
+  forever: "en total",
+};
+
+// «Límite: 1 por día», o null si no hay límite.
+export function limitText(item: Pick<ShopItem, "per_user_limit" | "per_user_period">): string | null {
+  if (item.per_user_limit === null || item.per_user_period === null) return null;
+  return `Límite: ${item.per_user_limit} ${PERIOD_LABELS[item.per_user_period]}`;
+}
+
+// Lo que se ve en el botón de comprar y si se puede tocar.
+export function buyButton(item: Pick<ShopItem, "status" | "stock_left" | "user_left">): { label: string; disabled: boolean } {
+  switch (item.status) {
+    case "ok":
+      return { label: "Comprar", disabled: false };
+    case "agotado":
+      return { label: "Agotado", disabled: true };
+    case "limite_alcanzado":
+      return { label: "Límite alcanzado", disabled: true };
+    case "inventario_lleno":
+      return { label: "Inventario lleno", disabled: true };
+    case "saldo_insuficiente":
+      return { label: "Saldo insuficiente", disabled: true };
+  }
+}
+
+// Una línea de ayuda bajo el artículo (lo que queda), o null.
+export function leftText(item: Pick<ShopItem, "stock_left" | "user_left" | "status">): string | null {
+  if (item.status === "agotado") return null;
+  const parts: string[] = [];
+  if (item.stock_left !== null) parts.push(item.stock_left === 1 ? "Queda 1 en la tienda" : `Quedan ${item.stock_left} en la tienda`);
+  if (item.user_left !== null && item.status !== "limite_alcanzado") {
+    parts.push(item.user_left === 1 ? "Te queda 1 por comprar" : `Te quedan ${item.user_left} por comprar`);
+  }
+  return parts.length > 0 ? parts.join(" · ") : null;
+}
+
+// «x3» cuando una compra entrega más de una unidad.
+export function quantityText(item: Pick<ShopItem, "kind" | "quantity">): string | null {
+  return (item.kind === "shield" || item.kind === "forge_token") && item.quantity > 1 ? `x${item.quantity}` : null;
+}
+
+// Agrupa los artículos en secciones (en el orden de la tienda), sin las vacías.
+export function groupItems(items: ShopItem[]): { kind: ShopKind; label: string; items: ShopItem[] }[] {
+  return KIND_ORDER.map((kind) => ({ kind, label: KIND_LABELS[kind], items: items.filter((i) => i.kind === kind) })).filter(
+    (g) => g.items.length > 0,
+  );
+}
+
+const KNOWN: Record<string, string> = {
+  agotado: "Se agotó: alguien más lo compró antes.",
+  limite_alcanzado: "Ya llegaste al límite de compras de este artículo.",
+  inventario_lleno: "Tu inventario de este objeto está lleno: no se te cobró nada.",
+  saldo_insuficiente: "No te alcanzan las monedas.",
+};
+
+// Los mensajes de la base que sí se muestran tal cual al jugador.
+const PASS_THROUGH = [
+  "Ese artículo no está disponible.",
+  "Ese sobre no está disponible ahora.",
+  "Tu cuenta está inhabilitada temporalmente y no puede hacer compras.",
+  "Necesitas iniciar sesión.",
+  "Disponible cuando existan las temporadas",
+  "No hay cartas disponibles para esta carta misteriosa.",
+  "No hay cartas disponibles para este sobre. Contacta a un admin.",
+];
+
+export function shopErrorText(message: string | null | undefined): string {
+  const text = message ?? "";
+  for (const [code, label] of Object.entries(KNOWN)) if (text === code || text.includes(code)) return label;
+  const pass = PASS_THROUGH.find((p) => text.includes(p));
+  return pass ?? "No se pudo completar la compra. Intenta de nuevo.";
+}
+
+// El texto de confirmación antes de cobrar.
+export function confirmText(item: Pick<ShopItem, "title" | "price">, formattedPrice: string): string {
+  return `Vas a comprar «${item.title}» por ${formattedPrice} monedas. ¿Seguimos?`;
+}
+
+export function statusIsBlocking(status: ShopStatus): boolean {
+  return status !== "ok";
+}
