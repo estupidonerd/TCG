@@ -54,7 +54,7 @@ test("los errores de la base se traducen y nunca se filtra un error técnico", (
   assert.match(shopErrorText("limite_alcanzado"), /límite/);
   assert.match(shopErrorText("inventario_lleno"), /no se te cobró/);
   assert.match(shopErrorText("saldo_insuficiente"), /monedas/);
-  assert.match(shopErrorText("ya_la_compraste"), /Ya compraste la legendaria/);
+  assert.match(shopErrorText("ya_la_compraste"), /Ya la has comprado en este ciclo/);
   assert.equal(shopErrorText("Esa carta no está disponible."), "Esa carta no está disponible.");
   assert.equal(shopErrorText("Ese artículo no está disponible."), "Ese artículo no está disponible.");
   assert.equal(shopErrorText("Disponible cuando existan las temporadas"), "Disponible cuando existan las temporadas");

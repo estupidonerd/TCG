@@ -23,7 +23,7 @@ test("la barra de lo que lleva el jugador", () => {
 test("el botón según el estado", () => {
   assert.deepEqual(legendaryButton("ok"), { label: "Comprar", disabled: false });
   assert.deepEqual(legendaryButton("saldo_insuficiente"), { label: "Saldo insuficiente", disabled: true });
-  assert.deepEqual(legendaryButton("ya_la_compraste"), { label: "Ya la compraste este ciclo", disabled: true });
+  assert.deepEqual(legendaryButton("ya_la_compraste"), { label: "Ya la has comprado en este ciclo", disabled: true });
   assert.equal(legendaryButton("sin_legendaria").disabled, true);
 });
 

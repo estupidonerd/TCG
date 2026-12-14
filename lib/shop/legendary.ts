@@ -22,7 +22,7 @@ export function progressPercent(balance: number, price: number): number {
 export const NO_LEGENDARY_TEXT = "Este ciclo no hay legendaria. Lo que ahorres pasa al siguiente.";
 export const SAVE_NOTE = "Si no la compras, tus monedas pasan al ciclo siguiente.";
 // Una compra por jugador y ciclo. Tener ya la carta no lo impide (se puede reclamar igual).
-export const OWNED_TEXT = "Ya la compraste este ciclo";
+export const OWNED_TEXT = "Ya la has comprado en este ciclo";
 
 // Un aviso (no un bloqueo) para quien ya tiene copias de la carta.
 export function ownedCopiesNote(quantity: number): string | null {
@@ -68,7 +68,7 @@ export function dayLabel(isoDay: string): string {
 // Los errores de la legendaria que se muestran al jugador (además de los de la tienda).
 export function legendaryErrorText(message: string | null | undefined): string | null {
   const t = message ?? "";
-  if (t.includes("ya_la_compraste")) return "Ya compraste la legendaria de este ciclo: no se te cobró nada.";
+  if (t.includes("ya_la_compraste")) return "Ya la has comprado en este ciclo: no se te cobró nada.";
   if (t.includes("Esa carta no está disponible.")) return "Esa carta no está disponible ahora.";
   return null;
 }
