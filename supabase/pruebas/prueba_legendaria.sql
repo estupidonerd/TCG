@@ -148,6 +148,7 @@ declare
   v_clock_antes text;
   v_start_antes text;
   v_activas_antes integer;
+  v_leg_antes integer;
 begin
   select id into v_s1 from public.card_sets where is_active order by id limit 1;
   if v_s1 is null then
@@ -159,6 +160,8 @@ begin
   select allow_test_clock::text || '/' || test_clock_offset_minutes::text, legendary_cycle_start::text
     into v_clock_antes, v_start_antes from public.game_settings where id = true;
   select count(*) into v_activas_antes from public.cards where is_active;
+  -- Los artículos de legendaria que ya había (por ejemplo, los que se crearon a mano en la pantalla del admin).
+  select count(*) into v_leg_antes from public.shop_items where kind = 'legendary';
 
   begin
     -- ===== Datos conocidos (todo se deshace al final) =====
@@ -474,8 +477,10 @@ begin
   -- No quedó nada.
   r := r || ('Sin datos: cuentas de prueba que quedaron|0|' || (select count(*) from auth.users where email like 'leg-%@prueba.local'));
   r := r || ('Sin datos: cartas de prueba que quedaron|0|' || (select count(*) from public.cards where slug like 'lg-' || v_s || '%'));
-  r := r || ('Sin datos: artículos y compras de prueba que quedaron|0|' ||
-    ((select count(*) from public.shop_items where title like 'Legendaria del ciclo%') + (select count(*) from public.shop_purchases where user_id in (v_a, v_b, v_c, v_d))));
+  r := r || ('Sin datos: las compras de las cuentas de prueba que quedaron|0|' ||
+    (select count(*) from public.shop_purchases where user_id in (v_a, v_b, v_c, v_d)));
+  r := r || ('Sin datos: artículos de legendaria (los mismos que había antes de la prueba)|' || v_leg_antes || '|' ||
+    (select count(*) from public.shop_items where kind = 'legendary'));
   r := r || ('Sin datos: monedas y cartas de las cuentas de prueba|0|' ||
     ((select count(*) from public.coin_ledger where user_id in (v_a, v_b, v_c, v_d)) + (select count(*) from public.user_cards where user_id in (v_a, v_b, v_c, v_d))));
   r := r || ('El reloj de pruebas quedó como estaba|' || v_clock_antes || '|' || (select allow_test_clock::text || '/' || test_clock_offset_minutes::text from public.game_settings where id = true));
