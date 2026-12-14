@@ -6,8 +6,8 @@ import { CoinAmount, formatCoins } from "@/components/coins/coin-amount";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { InfoDialog } from "@/components/ui/info-dialog";
 import { useWallet } from "@/components/providers/wallet-provider";
-import { KIND_LABELS, availableKinds, confirmText, filterItems, shopErrorText } from "@/lib/shop/format";
-import type { ShopData, ShopItem, ShopKind, ShopPurchase } from "@/lib/shop/types";
+import { FILTER_LABELS, availableFilters, confirmText, filterItems, shopErrorText, type ShopFilter } from "@/lib/shop/format";
+import type { ShopData, ShopItem, ShopPurchase } from "@/lib/shop/types";
 import type { CardTemplate, Genre, TradeDefault, Trait } from "@/lib/supabase/types";
 import { buyShopItem, getShop } from "./shop-api";
 import { ShopItemCard } from "./shop-item-card";
@@ -42,7 +42,7 @@ export function ShopChallenge({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [purchase, setPurchase] = useState<ShopPurchase | null>(null);
-  const [filter, setFilter] = useState<ShopKind | "all">("all");
+  const [filter, setFilter] = useState<ShopFilter>("all");
 
   const genresById = useMemo(() => new Map(genres.map((g) => [g.id, g])), [genres]);
   const traitsById = useMemo(() => new Map(traits.map((t) => [t.id, t])), [traits]);
@@ -112,15 +112,15 @@ export function ShopChallenge({
   }
 
   const items = state.data.items;
-  const kinds = availableKinds(items);
-  // Si el tipo elegido ya no tiene artículos (por ejemplo, se agotó la oferta), se vuelve a «Todo».
-  const activeFilter = filter === "all" || kinds.includes(filter) ? filter : "all";
+  const filters = availableFilters(items);
+  // Si el filtro elegido ya no tiene artículos, se vuelve a «Todo».
+  const activeFilter = filter === "all" || filters.includes(filter) ? filter : "all";
   const shown = filterItems(items, activeFilter);
   const delivery = purchase?.delivery ?? null;
   const cardsDelivery = delivery && ("cards" in delivery || "card" in delivery) ? delivery : null;
   const itemDelivery = delivery && "item_key" in delivery ? delivery : null;
 
-  const chip = (value: ShopKind | "all", label: string) => (
+  const chip = (value: ShopFilter, label: string) => (
     <button
       key={value}
       type="button"
@@ -145,10 +145,10 @@ export function ShopChallenge({
         </span>
       </p>
 
-      {kinds.length > 1 && (
+      {filters.length > 1 && (
         <div role="group" aria-label="Filtrar la tienda" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
           {chip("all", "Todo")}
-          {kinds.map((k) => chip(k, KIND_LABELS[k]))}
+          {filters.map((f) => chip(f, FILTER_LABELS[f]))}
         </div>
       )}
 

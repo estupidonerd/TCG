@@ -64,14 +64,29 @@ export function quantityText(item: Pick<ShopItem, "kind" | "quantity">): string 
   return (item.kind === "shield" || item.kind === "forge_token") && item.quantity > 1 ? `x${item.quantity}` : null;
 }
 
-// Los tipos que hay en la tienda ahora (en el orden de siempre), para los filtros de arriba.
-export function availableKinds(items: Pick<ShopItem, "kind">[]): ShopKind[] {
-  return KIND_ORDER.filter((kind) => items.some((i) => i.kind === kind));
+// Los filtros de arriba de la tienda: Todo, Sobres, Cartas y Extras (escudos y forjas extra juntos).
+export type ShopFilter = "all" | "pack" | "random_card" | "extras";
+
+export const FILTER_LABELS: Record<Exclude<ShopFilter, "all">, string> = {
+  pack: "Sobres",
+  random_card: "Cartas",
+  extras: "Extras",
+};
+
+const FILTER_ORDER: Exclude<ShopFilter, "all">[] = ["pack", "random_card", "extras"];
+
+function filterOf(kind: ShopKind): Exclude<ShopFilter, "all"> {
+  return kind === "shield" || kind === "forge_token" ? "extras" : kind;
 }
 
-// Lo que se ve según el filtro elegido: todo, o un solo tipo. Los artículos siguen en el orden de la tienda.
-export function filterItems<T extends Pick<ShopItem, "kind">>(items: T[], filter: ShopKind | "all"): T[] {
-  return filter === "all" ? items : items.filter((i) => i.kind === filter);
+// Los filtros que tienen algo que mostrar ahora (en el orden de siempre), sin «Todo».
+export function availableFilters(items: Pick<ShopItem, "kind">[]): Exclude<ShopFilter, "all">[] {
+  return FILTER_ORDER.filter((f) => items.some((i) => filterOf(i.kind) === f));
+}
+
+// Lo que se ve según el filtro elegido. Los artículos siguen en el orden de la tienda.
+export function filterItems<T extends Pick<ShopItem, "kind">>(items: T[], filter: ShopFilter): T[] {
+  return filter === "all" ? items : items.filter((i) => filterOf(i.kind) === filter);
 }
 
 const KNOWN: Record<string, string> = {

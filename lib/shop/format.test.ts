@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { availableKinds, buyButton, confirmText, filterItems, leftText, limitText, quantityText, shopErrorText } from "./format.ts";
+import { availableFilters, buyButton, confirmText, filterItems, leftText, limitText, quantityText, shopErrorText } from "./format.ts";
 import type { ShopItem } from "./types.ts";
 
 const item = (over: Partial<ShopItem>): ShopItem => ({
@@ -34,12 +34,19 @@ test("la cantidad por compra solo se muestra en escudos y forjas extra", () => {
 });
 
 test("los filtros salen en orden y solo con los tipos que hay", () => {
-  const items = [item({ id: "a", kind: "forge_token" }), item({ id: "b", kind: "pack" }), item({ id: "c", kind: "pack" })];
-  assert.deepEqual(availableKinds(items), ["pack", "forge_token"]);
-  assert.deepEqual(availableKinds([]), []);
-  assert.deepEqual(filterItems(items, "all").map((i) => i.id), ["a", "b", "c"]);
-  assert.deepEqual(filterItems(items, "pack").map((i) => i.id), ["b", "c"]);
-  assert.deepEqual(filterItems(items, "shield"), []);
+  const items = [
+    item({ id: "a", kind: "forge_token" }),
+    item({ id: "b", kind: "pack" }),
+    item({ id: "c", kind: "shield" }),
+    item({ id: "d", kind: "random_card" }),
+  ];
+  assert.deepEqual(availableFilters(items), ["pack", "random_card", "extras"]);
+  assert.deepEqual(availableFilters([]), []);
+  assert.deepEqual(availableFilters([item({ kind: "shield" })]), ["extras"]);
+  assert.deepEqual(filterItems(items, "all").map((i) => i.id), ["a", "b", "c", "d"]);
+  assert.deepEqual(filterItems(items, "pack").map((i) => i.id), ["b"]);
+  assert.deepEqual(filterItems(items, "random_card").map((i) => i.id), ["d"]);
+  assert.deepEqual(filterItems(items, "extras").map((i) => i.id), ["a", "c"]);
 });
 
 test("los errores de la base se traducen y nunca se filtra un error técnico", () => {
