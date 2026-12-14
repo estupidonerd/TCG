@@ -29,7 +29,7 @@ export type ShopItem = {
 export type ShopData = { balance: number; items: ShopItem[]; legendary: LegendaryState | null };
 
 // La legendaria del ciclo actual (get_my_legendary y el resumen de get_shop).
-export type LegendaryStatus = "ok" | "saldo_insuficiente" | "ya_la_tienes" | "sin_legendaria";
+export type LegendaryStatus = "ok" | "saldo_insuficiente" | "ya_la_compraste" | "sin_legendaria";
 
 export type LegendaryState = {
   cycle_number: number;

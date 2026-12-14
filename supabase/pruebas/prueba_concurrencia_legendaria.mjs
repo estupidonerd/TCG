@@ -6,7 +6,7 @@
 // jugador tocando «Comprar» en el mismo instante.
 //
 //   1. Un mismo jugador, cuatro compras de la legendaria a la vez: pasa una sola, a las otras tres les
-//      sale «ya_la_tienes» y el saldo baja una sola vez (el precio de prueba).
+//      sale «ya_la_compraste» y el saldo baja una sola vez (el precio de prueba).
 //   2. Cinco jugadores distintos comprando la misma legendaria a la vez: pasan los cinco (una por jugador
 //      y ciclo; no hay stock), cada uno paga una sola vez.
 //   3. Un jugador que compra la legendaria y abre un sobre de la tienda a la vez: las monedas cuadran
@@ -144,7 +144,7 @@ try {
   let j = await nuevoJugador("uno", 1000);
   let rs = await Promise.all([1, 2, 3, 4].map(() => comprar(j, articulo)));
   comprobar("1. Un jugador, cuatro compras a la vez: pasa", 1, exitos(rs));
-  comprobar("…a las otras tres les sale «ya_la_tienes»", 3, mensajes(rs).filter((m) => m === "ya_la_tienes").length);
+  comprobar("…a las otras tres les sale «ya_la_compraste»", 3, mensajes(rs).filter((m) => m === "ya_la_compraste").length);
   comprobar("…se cobró una sola vez, hay una sola compra y la carta tiene cantidad 1", `${1000 - PRECIO} · 1 · 1`,
     `${await saldoDe(j)} · ${await comprasDe(j)} · ${(await rest(`user_cards?select=quantity&user_id=eq.${j.id}&card_id=eq.${cartaA}`)).json?.[0]?.quantity ?? 0}`);
 

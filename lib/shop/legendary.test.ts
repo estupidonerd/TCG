@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { adminLegendaryError, countdownText, dayLabel, legendaryButton, legendaryErrorText, progressPercent } from "./legendary.ts";
+import { adminLegendaryError, countdownText, dayLabel, legendaryButton, legendaryErrorText, ownedCopiesNote, progressPercent } from "./legendary.ts";
 
 test("la cuenta regresiva", () => {
   assert.equal(countdownText(28 * 86400), "28 días, 0 h");
@@ -23,7 +23,7 @@ test("la barra de lo que lleva el jugador", () => {
 test("el botón según el estado", () => {
   assert.deepEqual(legendaryButton("ok"), { label: "Comprar", disabled: false });
   assert.deepEqual(legendaryButton("saldo_insuficiente"), { label: "Saldo insuficiente", disabled: true });
-  assert.deepEqual(legendaryButton("ya_la_tienes"), { label: "Ya la tienes", disabled: true });
+  assert.deepEqual(legendaryButton("ya_la_compraste"), { label: "Ya la compraste este ciclo", disabled: true });
   assert.equal(legendaryButton("sin_legendaria").disabled, true);
 });
 
@@ -34,8 +34,14 @@ test("las fechas del ciclo se leen sin cambiar de día", () => {
   assert.equal(dayLabel("raro"), "raro");
 });
 
+test("el aviso de quien ya tiene copias de la carta (no bloquea)", () => {
+  assert.equal(ownedCopiesNote(0), null);
+  assert.match(ownedCopiesNote(1) ?? "", /Ya tienes 1 copia.*tendrás otra/);
+  assert.match(ownedCopiesNote(3) ?? "", /Ya tienes 3 copias.*una más/);
+});
+
 test("los errores de la legendaria", () => {
-  assert.match(legendaryErrorText("ya_la_tienes") ?? "", /no se te cobró/);
+  assert.match(legendaryErrorText("ya_la_compraste") ?? "", /no se te cobró/);
   assert.equal(legendaryErrorText("boom"), null);
   assert.match(adminLegendaryError("Este ciclo ya tiene compras: no se puede cambiar la carta."), /ya tiene compras/);
   assert.equal(adminLegendaryError("boom"), "No se pudo guardar. Intenta de nuevo.");

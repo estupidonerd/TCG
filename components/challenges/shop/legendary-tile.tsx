@@ -31,7 +31,7 @@ export function LegendaryTile({ legendary }: { legendary: LegendaryState }) {
         <div className="flex flex-1 flex-col gap-1.5 p-3">
           <h3 className="text-base font-black uppercase leading-tight text-fg">{card.name}</h3>
           <div className="mt-auto flex flex-col gap-1 pt-2">
-            {legendary.status === "ya_la_tienes" ? (
+            {legendary.status === "ya_la_compraste" ? (
               <span className="text-sm font-bold text-accent">{OWNED_TEXT}</span>
             ) : (
               <span className="text-lg font-bold text-fg">

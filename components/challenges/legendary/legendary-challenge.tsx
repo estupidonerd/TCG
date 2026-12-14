@@ -10,6 +10,7 @@ import { confirmText, shopErrorText } from "@/lib/shop/format";
 import {
   NO_LEGENDARY_TEXT,
   OWNED_TEXT,
+  ownedCopiesNote,
   SAVE_NOTE,
   countdownText,
   legendaryButton,
@@ -135,7 +136,7 @@ export function LegendaryChallenge({
               <h2 className="text-2xl font-black uppercase text-fg">{card.name}</h2>
             </div>
 
-            {data.status !== "ya_la_tienes" && (
+            {data.status !== "ya_la_compraste" && (
               <div className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-4">
                 <p className="flex flex-wrap items-baseline justify-between gap-x-2 text-sm text-fg">
                   <span className="inline-flex items-center gap-1.5">
@@ -175,7 +176,13 @@ export function LegendaryChallenge({
               </div>
             )}
 
-            {data.status === "ya_la_tienes" ? (
+            {data.status !== "ya_la_compraste" && ownedCopiesNote(card.quantity) && (
+              <p role="note" className="rounded-xl border border-line bg-surface px-4 py-2 text-center text-sm text-fg">
+                {ownedCopiesNote(card.quantity)}
+              </p>
+            )}
+
+            {data.status === "ya_la_compraste" ? (
               <p role="status" className="rounded-xl border border-accent px-4 py-3 text-center text-base font-bold text-accent">
                 {OWNED_TEXT}
               </p>
@@ -193,7 +200,7 @@ export function LegendaryChallenge({
             <p className="text-center text-sm text-fg">
               El ciclo termina en <strong>{countdownText(left)}</strong> (miércoles, 23:59 hora de Colombia).
             </p>
-            {data.status !== "ya_la_tienes" && <p className="text-center text-xs text-muted">{SAVE_NOTE}</p>}
+            {data.status !== "ya_la_compraste" && <p className="text-center text-xs text-muted">{SAVE_NOTE}</p>}
           </div>
         </>
       )}

@@ -259,7 +259,7 @@ begin
     j := pg_temp.como(v_b, 'public.get_my_legendary()');
     r := r || ('Con 100 monedas: saldo_insuficiente y le faltan 1900|saldo_insuficiente · 1900|' || (j ->> 'status') || ' · ' || (j ->> 'missing'));
     j := pg_temp.como(v_c, 'public.get_my_legendary()');
-    r := r || ('Quien ya tiene la carta (por un sobre): ya_la_tienes|ya_la_tienes · 1|' || (j ->> 'status') || ' · ' || (j #>> '{card,quantity}'));
+    r := r || ('Quien ya tiene la carta (por un sobre) NO está bloqueado: el estado es ok y se ve que ya tiene 1 copia|ok · 1|' || (j ->> 'status') || ' · ' || (j #>> '{card,quantity}'));
     j := pg_temp.como(v_a, 'public.get_shop()');
     r := r || ('get_shop trae el resumen de la legendaria del ciclo (estado, precio, ciclo)|ok · 2000 · 1|' ||
       (j #>> '{legendary,status}') || ' · ' || (j #>> '{legendary,price}') || ' · ' || (j #>> '{legendary,cycle_number}'));
@@ -279,13 +279,18 @@ begin
     r := r || ('…la carta quedó en su colección|1|' || (select quantity from public.user_cards where user_id = v_a and card_id = l1));
     v_antes := pg_temp.saldo(v_a);
     j := pg_temp.comprar(v_a, v_item1);
-    r := r || ('Comprarla otra vez: «ya_la_tienes» y no se cobra|ya_la_tienes · ' || v_antes || '|' || coalesce(j ->> '__error', 'sin error') || ' · ' || pg_temp.saldo(v_a));
-    r := r || ('…get_my_legendary también dice ya_la_tienes|ya_la_tienes|' || (pg_temp.como(v_a, 'public.get_my_legendary()') ->> 'status'));
+    r := r || ('Comprarla otra vez: «ya_la_compraste» y no se cobra|ya_la_compraste · ' || v_antes || '|' || coalesce(j ->> '__error', 'sin error') || ' · ' || pg_temp.saldo(v_a));
+    r := r || ('…get_my_legendary también dice ya_la_compraste|ya_la_compraste|' || (pg_temp.como(v_a, 'public.get_my_legendary()') ->> 'status'));
     -- Aunque se haya desecho de la carta, ya la compró en este ciclo.
     delete from public.user_cards where user_id = v_a and card_id = l1;
     j := pg_temp.comprar(v_a, v_item1);
-    r := r || ('Aunque ya no tenga la carta, en este ciclo ya la compró: ya_la_tienes y no se cobra|ya_la_tienes · ' || v_antes || '|' || coalesce(j ->> '__error', 'sin error') || ' · ' || pg_temp.saldo(v_a));
-    r := r || ('Quien ya tiene la carta por un sobre no puede comprarla (y no se le cobra)|ya_la_tienes · 5000|' ||
+    r := r || ('Aunque ya no tenga la carta, en este ciclo ya la compró: ya_la_compraste y no se cobra|ya_la_compraste · ' || v_antes || '|' || coalesce(j ->> '__error', 'sin error') || ' · ' || pg_temp.saldo(v_a));
+    -- Quien ya tiene la carta por un sobre SÍ puede reclamarla (una vez por ciclo): le llega una copia más.
+    j := pg_temp.comprar(v_c, v_item1);
+    r := r || ('Quien ya tiene la carta por un sobre puede comprarla: cobra 2000 y le llega una copia más (2)|sin error · 3000 · 2 · false|' ||
+      coalesce(j ->> '__error', 'sin error') || ' · ' || pg_temp.saldo(v_c) || ' · ' ||
+      (select quantity from public.user_cards where user_id = v_c and card_id = l1) || ' · ' || coalesce(j #>> '{delivery,card,is_new}', 'nada'));
+    r := r || ('…y también una sola vez por ciclo: la segunda falla con ya_la_compraste y no se cobra|ya_la_compraste · 3000|' ||
       coalesce(pg_temp.comprar(v_c, v_item1) ->> '__error', 'sin error') || ' · ' || pg_temp.saldo(v_c));
     v_antes := pg_temp.saldo(v_b);
     j := pg_temp.comprar(v_b, v_item1);
@@ -309,7 +314,7 @@ begin
     execute format('create trigger zz_fallar_entrega before insert on public.user_cards for each row when (new.user_id = %L) execute function public.zz_fallar_entrega()', v_d);
     v_antes := pg_temp.saldo(v_d);
     j := pg_temp.comprar(v_d, v_item1);
-    r := r || ('Si falla la entrega, se revierte todo: error, mismo saldo, ninguna compra ni venta nueva|prueba de fallo en la entrega · ' || v_antes || ' · 0 · 1|' ||
+    r := r || ('Si falla la entrega, se revierte todo: error, mismo saldo, ninguna compra ni venta nueva|prueba de fallo en la entrega · ' || v_antes || ' · 0 · 2|' ||
       coalesce(j ->> '__error', 'sin error') || ' · ' || pg_temp.saldo(v_d) || ' · ' ||
       (select count(*) from public.shop_purchases where user_id = v_d) || ' · ' || (select global_sold from public.shop_items where id = v_item1));
     drop trigger zz_fallar_entrega on public.user_cards;
@@ -323,7 +328,7 @@ begin
     r := r || ('…y quitarla (dejar el ciclo sin legendaria) también|Este ciclo ya tiene compras: no se puede cambiar la carta.|' ||
       pg_temp.err_servicio('public.admin_set_legendary_cycle(1, null, 2000, null)'));
     j := public.admin_set_legendary_cycle(1, l1, 2500, 'https://ejemplo.test/ciclo1.webp');
-    r := r || ('…pero el precio y la imagen sí se pueden cambiar (misma carta)|2500 · https://ejemplo.test/ciclo1.webp · 2|' ||
+    r := r || ('…pero el precio y la imagen sí se pueden cambiar (misma carta)|2500 · https://ejemplo.test/ciclo1.webp · 3|' ||
       (j ->> 'price') || ' · ' || (j ->> 'banner_url') || ' · ' || (j ->> 'purchases'));
     r := r || ('…y la imagen especial se ve en get_my_legendary|https://ejemplo.test/ciclo1.webp|' ||
       coalesce(pg_temp.como(v_b, 'public.get_my_legendary()') ->> 'banner_url', 'nada'));
@@ -376,7 +381,7 @@ begin
     v_antes := pg_temp.saldo(v_a);
     j := pg_temp.comprar(v_a, v_item2);
     r := r || ('Comprar la del ciclo 2: cobra 2000|sin error · ' || (v_antes - 2000) || '|' || coalesce(j ->> '__error', 'sin error') || ' · ' || pg_temp.saldo(v_a));
-    r := r || ('…y no la puede comprar otra vez en ese ciclo|ya_la_tienes|' || coalesce(pg_temp.comprar(v_a, v_item2) ->> '__error', 'sin error'));
+    r := r || ('…y no la puede comprar otra vez en ese ciclo|ya_la_compraste|' || coalesce(pg_temp.comprar(v_a, v_item2) ->> '__error', 'sin error'));
     -- Una carta que deja de verse: el ciclo se comporta como sin legendaria y no se compra.
     update public.cards set is_active = false where id = l2;
     j := pg_temp.como(v_b, 'public.get_my_legendary()');
