@@ -1,17 +1,17 @@
-// Sección de retos (/retos): tipos y constantes compartidos entre el servidor,
+// Sección de retos (Arcade, ver routes.ts): tipos y constantes compartidos entre el servidor,
 // el menú y el admin. Nada de esto tiene nombres de texto de interfaz del menú
 // principal: ese nombre sale de game_settings.challenges_tab_label.
 
 // slot = clave de la fila en challenge_banners y de la pestaña en
-// game_settings.challenges_tabs_enabled. cycle = la pestaña «Legendaria».
+// game_settings.challenges_tabs_enabled. cycle = la pestaña «Ciclo».
 export const CHALLENGE_SLOTS = ["daily", "weekly", "cycle", "season", "shop", "forge"] as const;
 export type ChallengeSlot = (typeof CHALLENGE_SLOTS)[number];
 
-// Las seis subpestañas, en este orden: su ruta de /retos y su nombre.
+// Las seis subpestañas, en este orden: su ruta dentro de Arcade y su nombre.
 export const CHALLENGE_TABS: { slot: ChallengeSlot; path: string; label: string }[] = [
   { slot: "daily", path: "diario", label: "Diario" },
   { slot: "weekly", path: "semanal", label: "Semanal" },
-  { slot: "cycle", path: "legendaria", label: "Legendaria" },
+  { slot: "cycle", path: "ciclo", label: "Ciclo" },
   { slot: "season", path: "temporada", label: "Temporada" },
   { slot: "shop", path: "tienda", label: "Tienda" },
   { slot: "forge", path: "forja", label: "Forja" },

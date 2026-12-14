@@ -25,7 +25,7 @@ type Extras = {
 };
 
 // La animación de revelar la entrega de la semana (una carta de siempre más el bono de
-// monedas). Vive en el diseño de /retos: aparece en cualquier pestaña de Arcade cuando hay una
+// monedas). Vive en el diseño de Arcade: aparece en cualquier pestaña de Arcade cuando hay una
 // entrega sin ver: la que acaba de ganar el jugador, o la de una semana que completó con la
 // pantalla cerrada. Al cerrarla se marca como vista y no se repite.
 export function WeeklyRevealGate() {

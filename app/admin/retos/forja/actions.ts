@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { arcadePath } from "@/lib/challenges/routes";
 import { requireAdmin } from "@/lib/admin/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { adminForgeError, parseForgeSettings, parseSimulation } from "@/lib/forge/admin";
@@ -38,7 +39,7 @@ export async function saveForgeSettings(values: unknown): Promise<ForgeActionRes
   }
 
   revalidatePath("/admin/retos/forja");
-  revalidatePath("/retos/forja");
+  revalidatePath(arcadePath("forja"));
   return { ok: true };
 }
 

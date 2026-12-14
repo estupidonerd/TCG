@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CoinAmount } from "@/components/coins/coin-amount";
 import { buildShareText, formatDay, shareSquares } from "@/lib/challenges/daily/share";
 import type { DailyState } from "@/lib/challenges/daily/types";
+import { arcadePath } from "@/lib/challenges/routes";
 import { ReportQuestion } from "./report-question";
 
 const SQUARE_TONES = { correct: "bg-acierto", wrong: "bg-danger" };
@@ -21,7 +22,7 @@ export function SummaryView({ state }: { state: DailyState }) {
       day: state.day,
       answered,
       total,
-      url: `${window.location.origin}/retos/diario`,
+      url: `${window.location.origin}${arcadePath("diario")}`,
     });
     try {
       // La hoja de compartir del sistema solo en pantallas táctiles (celular y tableta);

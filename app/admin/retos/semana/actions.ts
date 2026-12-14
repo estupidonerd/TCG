@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { arcadePath } from "@/lib/challenges/routes";
 import { requireAdmin } from "@/lib/admin/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { adminWeeklyError, parseCardId, parseWeekStart, parseWeeklyBonus } from "@/lib/challenges/weekly/admin";
@@ -22,7 +23,7 @@ export async function saveWeeklyBonus(value: unknown): Promise<WeeklyActionResul
   if (error) return { ok: false, error: "No se pudo guardar. Intenta de nuevo." };
 
   revalidatePath("/admin/retos/semana");
-  revalidatePath("/retos/semanal");
+  revalidatePath(arcadePath("semanal"));
   return { ok: true };
 }
 
@@ -40,6 +41,6 @@ export async function setWeeklyCard(week: unknown, cardId: unknown): Promise<Wee
   if (error) return { ok: false, error: adminWeeklyError(error.message) };
 
   revalidatePath("/admin/retos/semana");
-  revalidatePath("/retos/semanal");
+  revalidatePath(arcadePath("semanal"));
   return { ok: true };
 }

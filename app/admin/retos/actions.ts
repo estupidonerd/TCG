@@ -2,6 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { ARCADE_BASE } from "@/lib/challenges/routes";
 import { requireAdmin } from "@/lib/admin/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { HEX_COLOR_PATTERN } from "@/lib/access/constants";
@@ -97,7 +98,7 @@ async function readBanner(admin: AdminClient, slot: ChallengeSlot): Promise<Chal
 
 function refresh() {
   revalidatePath("/admin/retos", "layout");
-  revalidatePath("/retos", "layout");
+  revalidatePath(ARCADE_BASE, "layout");
 }
 
 // Guarda el texto, el interruptor y las imágenes nuevas que se hayan elegido.

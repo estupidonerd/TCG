@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { BANNER_DEFAULT_TEXT_COLOR, BANNER_OVERLAP_PERCENT } from "@/lib/challenges/types";
 
-// Banner de una subpestaña de /retos, con el contenido de la subpestaña debajo (o
+// Banner de una subpestaña de Arcade, con el contenido de la subpestaña debajo (o
 // encima de la imagen, según la regla de abajo).
 //
 // El banner va SIEMPRE de lado a lado de la pantalla y con el alto de la imagen:

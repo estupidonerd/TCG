@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import type { LegendaryCycles } from "@/lib/shop/types";
 import { CycleTable } from "./cycle-table";
 
-export const metadata = { title: "Retos · Legendaria" };
+export const metadata = { title: "Retos · Ciclo" };
 
 export default async function LegendaryAdminPage() {
   // Repite el guard del admin: esta página lee con el cliente service_role.

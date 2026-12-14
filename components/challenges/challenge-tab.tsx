@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getChallengesConfig } from "@/lib/challenges/get-config";
+import { arcadePath } from "@/lib/challenges/routes";
 import {
   enabledTabs,
   tabBySlot,
@@ -13,7 +14,7 @@ import {
 import { ChallengeBanner } from "./challenge-banner";
 import { ComingSoon } from "./coming-soon";
 
-// Página de una subpestaña de /retos: su banner arriba y debajo su espacio de
+// Página de una subpestaña de Arcade: su banner arriba y debajo su espacio de
 // contenido (lo que le pasen como children; si no hay nada, «Muy pronto»). Si la subpestaña está apagada, lleva a la
 // primera activa; si no hay ninguna, es un 404.
 export async function ChallengeTab({
@@ -32,7 +33,7 @@ export async function ChallengeTab({
 
   if (config.label === "" || !config.enabled[slot]) {
     const first = config.label === "" ? undefined : enabledTabs(config.enabled)[0];
-    if (first) redirect(`/retos/${first.path}`);
+    if (first) redirect(arcadePath(first.path));
     notFound();
   }
 

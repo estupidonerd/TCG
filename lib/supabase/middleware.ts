@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { decideAccess, isAuthPath } from "@/lib/access/decide";
 import { SESSION_EPOCH_COOKIE } from "@/lib/access/constants";
 import { getAccessStateForMiddleware } from "@/lib/access/middleware-state";
+import { ARCADE_BASE } from "@/lib/challenges/routes";
 
 // Rutas que requieren sesión iniciada. Si no hay usuario, se redirige a /login
 // preservando la ruta original en ?next= para volver ahí después de loguear.
@@ -18,7 +19,7 @@ const PROTECTED_PATHS = [
   "/ajustes",
   "/proximas",
   "/regalos",
-  "/retos",
+  ARCADE_BASE,
 ];
 
 function isProtectedPath(pathname: string) {

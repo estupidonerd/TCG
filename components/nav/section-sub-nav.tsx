@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { usePackOpening } from "@/components/providers/pack-opening-provider";
 import { useChallenges } from "@/components/providers/challenges-provider";
+import { ARCADE_BASE, arcadePath } from "@/lib/challenges/routes";
 import { enabledTabs, hasAnyTab } from "@/lib/challenges/types";
 import { SubNav, isSubNavItemActive, type SubNavItem } from "./sub-nav";
 
@@ -41,8 +42,8 @@ export function SectionSubNav() {
         ...SECTIONS,
         {
           label: `Secciones de ${challenges.label}`,
-          parentHref: "/retos",
-          items: enabledTabs(challenges.enabled).map((t) => ({ href: `/retos/${t.path}`, label: t.label })),
+          parentHref: ARCADE_BASE,
+          items: enabledTabs(challenges.enabled).map((t) => ({ href: arcadePath(t.path), label: t.label })),
         },
       ]
     : SECTIONS;

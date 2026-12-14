@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useUser } from "@/components/providers/user-provider";
 import { useChallenges } from "@/components/providers/challenges-provider";
+import { ARCADE_BASE } from "@/lib/challenges/routes";
 import { hasAnyTab } from "@/lib/challenges/types";
 import { RetosDot } from "@/components/challenges/daily/daily-dot";
 import { TradeBadge } from "./trade-badge";
@@ -12,7 +13,7 @@ import { TradeBadge } from "./trade-badge";
 // no aparece en el menú. Para volver a mostrarlo, cambia esto a true.
 const SHOW_DUELS = false;
 
-// El elemento de los retos (/retos) se suma abajo con el nombre que viene de la
+// El elemento de Arcade se suma abajo con el nombre que viene de la
 // base (game_settings.challenges_tab_label), nunca escrito aquí, y solo si hay
 // al menos una subpestaña activa.
 //
@@ -51,7 +52,7 @@ export function SiteNav() {
 
   // Los retos van justo después de Colección.
   const links = [...LINKS];
-  if (hasAnyTab(challenges)) links.splice(1, 0, { href: "/retos", label: challenges.label });
+  if (hasAnyTab(challenges)) links.splice(1, 0, { href: ARCADE_BASE, label: challenges.label });
 
   return (
     <nav className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold">
@@ -70,7 +71,7 @@ export function SiteNav() {
           >
             {link.label}
             {link.href === "/intercambios" && <TradeBadge />}
-            {link.href === "/retos" && (challenges.enabled.daily || challenges.enabled.weekly) && (
+            {link.href === ARCADE_BASE && (challenges.enabled.daily || challenges.enabled.weekly) && (
               <RetosDot daily={challenges.enabled.daily} weekly={challenges.enabled.weekly} />
             )}
           </Link>
