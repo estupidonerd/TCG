@@ -68,7 +68,11 @@ export default async function ShopAdminPage() {
             <li
               key={`${c.code}-${c.item_id ?? i}`}
               className={`rounded-lg border px-4 py-3 text-sm ${
-                c.level === "warning" ? "border-highlight bg-highlight/10 text-fg" : "border-line bg-surface text-fg"
+                c.level === "warning"
+                  ? "border-highlight bg-highlight/10 text-fg"
+                  : c.level === "info"
+                    ? "border-line bg-page text-muted"
+                    : "border-line bg-surface text-fg"
               }`}
             >
               {c.message}
@@ -81,7 +85,7 @@ export default async function ShopAdminPage() {
         title="Artículos"
         hint="Toca un artículo para editarlo. Los jugadores solo ven los activos dentro de su ventana de fechas. Un artículo con compras no se borra: se desactiva."
       >
-        <ItemList items={overview.items} packs={packs} sets={sets} />
+        <ItemList items={overview.items.filter((i) => i.kind !== "legendary")} packs={packs} sets={sets} />
       </Section>
 
       <Section title="Ventas" hint="Compras y monedas gastadas, por tipo y por día de juego.">
@@ -105,7 +109,7 @@ export default async function ShopAdminPage() {
                 ) : (
                   overview.by_kind.map((k) => (
                     <tr key={k.kind} className="border-b border-line last:border-0">
-                      <th scope="row" className="px-3 py-2 font-semibold text-fg">{KIND_LABELS[k.kind as ShopKind] ?? k.kind}</th>
+                      <th scope="row" className="px-3 py-2 font-semibold text-fg">{k.kind === "legendary" ? "Legendaria" : (KIND_LABELS[k.kind as ShopKind] ?? k.kind)}</th>
                       <td className="px-3 py-2 text-right tabular-nums">{k.purchases}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{k.purchases_7d}</td>
                       <td className="px-3 py-2 text-right tabular-nums"><CoinAmount amount={k.coins} /></td>

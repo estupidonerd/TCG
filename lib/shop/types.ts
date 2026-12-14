@@ -26,7 +26,49 @@ export type ShopItem = {
   user_left: number | null;
 };
 
-export type ShopData = { balance: number; items: ShopItem[] };
+export type ShopData = { balance: number; items: ShopItem[]; legendary: LegendaryState | null };
+
+// La legendaria del ciclo actual (get_my_legendary y el resumen de get_shop).
+export type LegendaryStatus = "ok" | "saldo_insuficiente" | "ya_la_tienes" | "sin_legendaria";
+
+export type LegendaryState = {
+  cycle_number: number;
+  starts_at: string;
+  ends_at: string;
+  // Segundos que faltan hasta que termine el ciclo, según la hora del juego (la calcula la base).
+  seconds_left: number;
+  status: LegendaryStatus;
+  // El artículo del ciclo (para comprarlo con buy_shop_item); nulo si no hay legendaria.
+  item_id: string | null;
+  balance: number;
+  price: number | null;
+  missing: number | null;
+  banner_url: string | null;
+  card: RedeemedCard | null;
+  extra: null;
+  // ¿Hay alguna legendaria puesta en algún ciclo? Si no, la subpestaña dice «Muy pronto».
+  any_cycle: boolean;
+};
+
+// Un ciclo en la pantalla del admin (admin_list_legendary_cycles).
+export type LegendaryCycleStatus = "sin carta" | "lista" | "activa" | "cerrada";
+
+export type LegendaryCycleRow = {
+  cycle_number: number;
+  starts_at: string;
+  ends_at: string;
+  starts_day: string;
+  ends_day: string;
+  item_id: string | null;
+  card: { card_id: string; name: string; rarity: string; image_front_url: string | null; visible: boolean } | null;
+  price: number;
+  banner_url: string | null;
+  extra: null;
+  status: LegendaryCycleStatus;
+  purchases: number;
+};
+
+export type LegendaryCycles = { current_cycle: number; cycles: LegendaryCycleRow[] };
 
 export type ShopDelivery =
   | { pack_type_name: string; pack_image_url: string | null; skin: PackSkin; trade_default: TradeDefault; cards: RedeemedCard[] }
@@ -73,4 +115,4 @@ export type AdminShopOverview = {
   days: { day: string; purchases: number; coins: number }[];
 };
 
-export type EconomyCheck = { code: string; level: "ok" | "warning"; item_id: string | null; message: string };
+export type EconomyCheck = { code: string; level: "ok" | "warning" | "info"; item_id: string | null; message: string };

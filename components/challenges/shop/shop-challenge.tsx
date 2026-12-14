@@ -10,6 +10,8 @@ import { FILTER_LABELS, availableFilters, confirmText, filterItems, shopErrorTex
 import type { ShopData, ShopItem, ShopPurchase } from "@/lib/shop/types";
 import type { CardTemplate, Genre, TradeDefault, Trait } from "@/lib/supabase/types";
 import { buyShopItem, getShop } from "./shop-api";
+import { CodeTile } from "./code-tile";
+import { LegendaryTile } from "./legendary-tile";
 import { ShopItemCard } from "./shop-item-card";
 
 type State = { name: "loading" } | { name: "error" } | { name: "ready"; data: ShopData };
@@ -116,6 +118,10 @@ export function ShopChallenge({
   // Si el filtro elegido ya no tiene artículos, se vuelve a «Todo».
   const activeFilter = filter === "all" || filters.includes(filter) ? filter : "all";
   const shown = filterItems(items, activeFilter);
+  // La ficha de la legendaria del ciclo va primera, en «Todo» y en «Cartas»; solo lleva a su subpestaña.
+  // Después de ella, la ficha «¿Tienes un código?» (solo en «Todo»): lleva a Canjear.
+  const showCode = activeFilter === "all";
+  const showLegendary = state.data.legendary !== null && (activeFilter === "all" || activeFilter === "random_card");
   const delivery = purchase?.delivery ?? null;
   const cardsDelivery = delivery && ("cards" in delivery || "card" in delivery) ? delivery : null;
   const itemDelivery = delivery && "item_key" in delivery ? delivery : null;
@@ -145,19 +151,21 @@ export function ShopChallenge({
         </span>
       </p>
 
-      {filters.length > 1 && (
+      {(filters.length > 1 || (state.data.legendary !== null && filters.length > 0)) && (
         <div role="group" aria-label="Filtrar la tienda" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
           {chip("all", "Todo")}
           {filters.map((f) => chip(f, FILTER_LABELS[f]))}
         </div>
       )}
 
-      {items.length === 0 ? (
+      {items.length === 0 && !showLegendary && !showCode ? (
         <p className="rounded-xl border border-line bg-surface px-4 py-8 text-center text-sm text-muted">
           La tienda está vacía por ahora. Vuelve pronto.
         </p>
       ) : (
         <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
+          {showLegendary && state.data.legendary && <LegendaryTile legendary={state.data.legendary} />}
+          {showCode && <CodeTile />}
           {shown.map((item) => (
             <ShopItemCard key={item.id} item={item} busy={busyId !== null} onBuy={() => setAsking(item)} />
           ))}

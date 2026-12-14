@@ -1,6 +1,6 @@
 -- ============================================================================
 -- ROLLBACK de 20261022000000_shop.sql (la tienda del juego): borra TODO lo nuevo: las nueve
--- funciones, las dos tablas (shop_purchases y shop_items) y la columna legendary_cycle_start de
+-- funciones (y las seis del día 2, al final), las dos tablas (shop_purchases y shop_items) y la columna legendary_cycle_start de
 -- game_settings. No toca nada que existiera antes (ni redeem_code, open_pack_for_user,
 -- grant_cards_to_user, las monedas, el inventario, la forja, el escudo o la semana).
 --
@@ -35,5 +35,19 @@ drop table if exists public.shop_purchases;
 drop table if exists public.shop_items;
 
 alter table public.game_settings drop column if exists legendary_cycle_start;
+
+-- ----------------------------------------------------------------------------
+-- DÍA 2 (20261024000000_shop_legendary): la legendaria por ciclos. Seis funciones nuevas. (Las tres
+-- que reemplazó —buy_shop_item, get_shop y admin_economy_check— ya se borran arriba.) Lo que se
+-- compró (cartas y monedas) NO se devuelve. Para quitar SOLO el día 2 y dejar la tienda del día 1 en
+-- pie, no uses este archivo: vuelve a correr las definiciones de esas tres funciones de
+-- 20261022000000_shop.sql y 20261023000000_shop_random_legendary.sql y borra estas seis.
+-- ----------------------------------------------------------------------------
+drop function if exists public.get_my_legendary();
+drop function if exists public.legendary_state(uuid);
+drop function if exists public.admin_list_legendary_cycles(integer, integer);
+drop function if exists public.admin_set_legendary_cycle(integer, uuid, integer, text);
+drop function if exists public.legendary_cycle_window(integer);
+drop function if exists public.legendary_cycle_index(date);
 
 commit;

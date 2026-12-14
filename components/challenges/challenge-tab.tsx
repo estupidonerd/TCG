@@ -16,7 +16,17 @@ import { ComingSoon } from "./coming-soon";
 // Página de una subpestaña de /retos: su banner arriba y debajo su espacio de
 // contenido (lo que le pasen como children; si no hay nada, «Muy pronto»). Si la subpestaña está apagada, lleva a la
 // primera activa; si no hay ninguna, es un 404.
-export async function ChallengeTab({ slot, children }: { slot: ChallengeSlot; children?: ReactNode }) {
+export async function ChallengeTab({
+  slot,
+  children,
+  bannerImageOverride = null,
+}: {
+  slot: ChallengeSlot;
+  children?: ReactNode;
+  // Una imagen que reemplaza a la del banner (por ejemplo, la imagen especial del ciclo de la
+  // legendaria). El título y el subtítulo siguen siendo los del banner de la subpestaña.
+  bannerImageOverride?: string | null;
+}) {
   const supabase = await createClient();
   const config = await getChallengesConfig(supabase);
 
@@ -55,7 +65,7 @@ export async function ChallengeTab({ slot, children }: { slot: ChallengeSlot; ch
         subtitle={banner?.subtitle ?? null}
         titleColor={banner?.title_color}
         subtitleColor={banner?.subtitle_color}
-        imageUrl={banner ? visibleBannerImage(banner) : null}
+        imageUrl={bannerImageOverride ?? (banner ? visibleBannerImage(banner) : null)}
         heading={tab.label}
         contentBelow={banner ? visibleContentBelow(banner) : false}
       >

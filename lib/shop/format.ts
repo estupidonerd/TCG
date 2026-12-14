@@ -90,6 +90,7 @@ export function filterItems<T extends Pick<ShopItem, "kind">>(items: T[], filter
 }
 
 const KNOWN: Record<string, string> = {
+  ya_la_tienes: "Ya tienes esta legendaria: no se te cobró nada.",
   agotado: "Se agotó: alguien más lo compró antes.",
   limite_alcanzado: "Ya llegaste al límite de compras de este artículo.",
   inventario_lleno: "Tu inventario de este objeto está lleno: no se te cobró nada.",
@@ -104,6 +105,7 @@ const PASS_THROUGH = [
   "Necesitas iniciar sesión.",
   "Disponible cuando existan las temporadas",
   "No hay cartas disponibles para esta carta misteriosa.",
+  "Esa carta no está disponible.",
   "No hay cartas disponibles para este sobre. Contacta a un admin.",
 ];
 

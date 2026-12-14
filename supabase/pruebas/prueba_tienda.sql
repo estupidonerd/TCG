@@ -493,7 +493,6 @@ begin
     insert into public.shop_items (kind, title, price, ref_id, active) values ('skin', 'Skin', 500, gen_random_uuid(), true) returning id into i_skin;
     j := pg_temp.como(v_a, 'public.get_shop()');
     r := r || ('get_shop no muestra la legendaria ni la skin|0|' || (select count(*) from jsonb_array_elements(j -> 'items') x where (x ->> 'id')::uuid in (i_leg, i_skin)));
-    r := r || ('Comprar la legendaria hoy se rechaza con un error claro|La legendaria del ciclo todavía no se puede comprar.|' || pg_temp.err(v_a, 'public.buy_shop_item(''' || i_leg || '''::uuid)'));
     r := r || ('Comprar una skin hoy se rechaza con un error claro|Disponible cuando existan los cosméticos.|' || pg_temp.err(v_a, 'public.buy_shop_item(''' || i_skin || '''::uuid)'));
     delete from public.shop_items where id in (i_leg, i_skin);
 
@@ -539,7 +538,9 @@ begin
     -- El panel de equilibrio.
     update public.shop_items set active = false where kind in ('random_card', 'forge_token');
     j := public.admin_economy_check();
-    r := r || ('Equilibrio sin nada que avisar: todo bien|ok · 1|' || (j -> 0 ->> 'level') || ' · ' || jsonb_array_length(j));
+    r := r || ('Equilibrio sin nada que avisar: todo bien (y la línea informativa del ciclo perfecto)|ok · 1 · 1|' || (j -> 0 ->> 'level') || ' · ' ||
+      (select count(*) from jsonb_array_elements(j) x where x ->> 'level' <> 'info') || ' · ' ||
+      (select count(*) from jsonb_array_elements(j) x where x ->> 'code' = 'ciclo_perfecto'));
     i_misterio_s1 := pg_temp.articulo('random_card', 'Misteriosa barata', 1, null, 1, '{"weights": {"comun": 1}}'::jsonb);
     j := public.admin_economy_check();
     r := r || ('Una carta misteriosa de 1 moneda (el consuelo de una común es 1): advertencia|1 · warning|' ||
@@ -620,10 +621,11 @@ begin
     r := r || ('Los mismos candados que usan la forja y el escudo automático (la misma clave)|sí|' ||
       case when pg_get_functiondef('public.forge_cards(jsonb)'::regprocedure) like '%hashtextextended(''forge:''%'
                 and pg_get_functiondef('public.apply_auto_shields(uuid)'::regprocedure) like '%hashtextextended(''shield:''%' then 'sí' else 'no' end);
-    r := r || ('Ninguna otra función toca shop_items (solo las de la tienda)|0|' ||
+    r := r || ('Ninguna otra función toca shop_items (solo las de la tienda y las de la legendaria)|0|' ||
       (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace
          and p.proname not in ('shop_item_status', 'get_shop', 'buy_shop_item', 'admin_upsert_shop_item', 'admin_delete_shop_item',
-                               'admin_shop_overview', 'admin_economy_check', 'shop_period_range', 'draw_shop_random_card')
+                               'admin_shop_overview', 'admin_economy_check', 'shop_period_range', 'draw_shop_random_card',
+                               'legendary_state', 'admin_list_legendary_cycles', 'admin_set_legendary_cycle')
          and pg_get_functiondef(p.oid) like '%shop_items%'));
 
     raise exception 'DESHACER_PRUEBA';
