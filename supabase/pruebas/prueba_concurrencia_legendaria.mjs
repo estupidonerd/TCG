@@ -15,7 +15,7 @@
 //      cambio se rechaza («ya tiene compras»), o se cambia antes y se compra la nueva; nunca se cobra una
 //      carta y se entrega otra.
 //
-// El ciclo de prueba es uno lejano en el futuro (el número 90000) y su artículo se crea con el mismo
+// El ciclo de prueba es uno lejano en el futuro (el número 30) y su artículo se crea con el mismo
 // admin_set_legendary_cycle que usa la pantalla; como el ciclo no es el actual, la compra se prueba
 // moviendo el reloj de pruebas (game_settings.test_clock_offset_minutes) a la mitad de ese ciclo, y al
 // terminar se devuelve el reloj a como estaba. Los jugadores de mentira, la carta de mentira y los
@@ -58,7 +58,9 @@ const comprobar = (prueba, esperado, obtenido) => {
 };
 
 const corrida = Date.now();
-const CICLO = 90000; // número de ciclo de prueba, muy lejano
+// Ciclo de prueba: el 30 (unos 2 años adelante). El reloj de pruebas solo admite ±5 años, así que no puede
+// ser más lejano; el 30 queda fuera de los 13 ciclos que se ven en la pantalla del admin.
+const CICLO = 30;
 const PRECIO = 300;
 const jugadoresCreados = [];
 const cartasCreadas = [];
@@ -184,7 +186,7 @@ try {
     comprobar("3. Hay un tipo de sobre sin legendarias para usar de prueba", "sí", "no");
   }
 
-  // 4. Un admin cambia la carta mientras un jugador compra (en un ciclo sin compras: el 90001).
+  // 4. Un admin cambia la carta mientras un jugador compra (en un ciclo sin compras: el 31).
   const CICLO2 = CICLO + 1;
   const mitad2 = new Date(inicio.getTime() + (28 * (CICLO2 - 1) + 14) * 86400000).toISOString().slice(0, 10);
   await ponerReloj(mitad2);
