@@ -1,6 +1,7 @@
 "use client";
 
 import { VariantMark } from "@/components/cards/variant-mark";
+import { SecretMark } from "@/components/cards/secret-mark";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -20,6 +21,8 @@ export type BrowserCard = {
   is_active: boolean;
   // true si es una carta variante (se marca con ❖).
   isVariant?: boolean;
+  // true si es una carta secreta marcada a mano que no es variante (se marca con ✦ rojo).
+  isSecret?: boolean;
 };
 
 type Option = { id: string; name: string };
@@ -141,6 +144,9 @@ export function CardsBrowser({
                 </div>
               </Link>
               {card.isVariant && <VariantMark size="md" className="pointer-events-none absolute right-2.5 top-1" />}
+              {card.isSecret && !card.isVariant && (
+                <SecretMark size="md" className="pointer-events-none absolute right-2.5 top-1" />
+              )}
             </div>
           );
         })}
@@ -207,14 +213,18 @@ export function CardsBrowser({
 // ---------------------------------------------------------------------------
 // Panel de edición en masa: solo se aplican los campos marcados.
 // ---------------------------------------------------------------------------
-type FieldKey = "set_id" | "rarity" | "is_active" | "trait_id";
+type FieldKey = "set_id" | "rarity" | "is_active" | "trait_id" | "is_secret";
 
 const FIELD_LABEL: Record<FieldKey, string> = {
   set_id: "Expansión",
   rarity: "Rareza",
   is_active: "Activa / Inactiva",
   trait_id: "Rasgo",
+  is_secret: "Secreta",
 };
+
+// Ayuda del campo «Secreta» (la misma del editor de una carta).
+const SECRET_HELP = "Oculta hasta que un jugador la consiga. No cuenta en los totales ni se puede pedir en intercambios.";
 
 function BulkEditPanel({ ids, sets, traits }: { ids: string[]; sets: Option[]; traits: Option[] }) {
   const router = useRouter();
@@ -223,12 +233,14 @@ function BulkEditPanel({ ids, sets, traits }: { ids: string[]; sets: Option[]; t
     rarity: false,
     is_active: false,
     trait_id: false,
+    is_secret: false,
   });
   const [values, setValues] = useState({
     set_id: "",
     rarity: "" as Rarity | "",
     is_active: "" as "activa" | "inactiva" | "",
     trait_id: "",
+    is_secret: "" as "si" | "no" | "",
   });
   const [confirming, setConfirming] = useState(false);
   const [pending, setPending] = useState(false);
@@ -243,6 +255,7 @@ function BulkEditPanel({ ids, sets, traits }: { ids: string[]; sets: Option[]; t
   if (enabled.rarity && values.rarity) changes.rarity = values.rarity;
   if (enabled.is_active && values.is_active) changes.is_active = values.is_active === "activa";
   if (enabled.trait_id && values.trait_id) changes.trait_id = values.trait_id;
+  if (enabled.is_secret && values.is_secret) changes.is_secret = values.is_secret === "si";
 
   const summary = marked
     .map((k) => {
@@ -254,9 +267,13 @@ function BulkEditPanel({ ids, sets, traits }: { ids: string[]; sets: Option[]; t
             ? traits.find((t) => t.id === v)?.name
             : k === "rarity"
               ? RARITY_LABELS[v as Rarity]
-              : v === "activa"
-                ? "Activa"
-                : "Inactiva";
+              : k === "is_secret"
+                ? v === "si"
+                  ? "Secreta"
+                  : "No secreta"
+                : v === "activa"
+                  ? "Activa"
+                  : "Inactiva";
       return `${FIELD_LABEL[k]}: ${label ?? "—"}`;
     })
     .join(" · ");
@@ -304,7 +321,7 @@ function BulkEditPanel({ ids, sets, traits }: { ids: string[]; sets: Option[]; t
 
       {/* Una sola línea desde el ancho de un iPad mini (744 px); en pantallas
           más estrechas se acomodan hacia abajo. */}
-      <div className="grid gap-3 min-[640px]:grid-cols-2 min-[744px]:grid-cols-4">
+      <div className="grid gap-3 min-[640px]:grid-cols-2 min-[744px]:grid-cols-3 lg:grid-cols-5">
         {(Object.keys(FIELD_LABEL) as FieldKey[]).map((key) => (
           <div key={key} className="flex min-w-0 flex-col gap-2 rounded border border-marca-noche/10 p-3">
             <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-marca-noche">
@@ -356,8 +373,15 @@ function BulkEditPanel({ ids, sets, traits }: { ids: string[]; sets: Option[]; t
                     <option value="inactiva">Inactiva</option>
                   </>
                 )}
+                {key === "is_secret" && (
+                  <>
+                    <option value="si">Secreta</option>
+                    <option value="no">No secreta</option>
+                  </>
+                )}
               </select>
             )}
+            {key === "is_secret" && <p className="text-xs text-marca-noche/60">{SECRET_HELP}</p>}
           </div>
         ))}
       </div>

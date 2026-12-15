@@ -30,8 +30,15 @@ export default async function WeeklyAdminPage() {
   const [settingsRes, overviewRes, cardsRes] = await Promise.all([
     admin.from("game_settings").select("weekly_streak_bonus_credits").eq("id", true).single(),
     admin.rpc("admin_week_overview", { p_weeks: 6 }),
-    // Las cartas que se pueden fijar: visibles y sin variantes (la base rechaza las demás).
-    admin.from("cards").select("id, name, slug, rarity").eq("is_active", true).is("variant_of", null).order("name"),
+    // Las cartas que se pueden fijar: visibles y que no sean secretas (sin variantes y sin la marca «Secreta»; la base
+    // rechaza las demás, ver is_card_secret).
+    admin
+      .from("cards")
+      .select("id, name, slug, rarity")
+      .eq("is_active", true)
+      .is("variant_of", null)
+      .eq("is_secret", false)
+      .order("name"),
   ]);
 
   if (settingsRes.error || !settingsRes.data || overviewRes.error) {

@@ -34,7 +34,7 @@ export default async function AdminCardsPage({
 
   let query = supabase
     .from("cards")
-    .select("id, set_id, slug, name, rarity, image_front_url, is_active, sort_order, variant_of")
+    .select("id, set_id, slug, name, rarity, image_front_url, is_active, sort_order, variant_of, is_secret")
     .order("name", { ascending: true });
 
   if (setFilter) query = query.eq("set_id", setFilter);
@@ -134,6 +134,7 @@ export default async function AdminCardsPage({
             image_front_url: c.image_front_url,
             is_active: c.is_active,
             isVariant: c.variant_of !== null && c.variant_of !== undefined,
+            isSecret: c.is_secret === true,
           }),
         )}
         sets={typedSets.map((st) => ({ id: st.id, name: st.name }))}

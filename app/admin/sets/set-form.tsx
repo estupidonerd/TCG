@@ -94,6 +94,13 @@ export function SetForm({ initialSet }: { initialSet?: CardSet }) {
         defaultChecked={initialSet?.is_active ?? true}
       />
 
+      <CheckboxField
+        label="Ocultar el anillo hasta que el jugador tenga una carta"
+        name="hide_progress_until_owned"
+        defaultChecked={initialSet?.hide_progress_until_owned ?? false}
+        hint="Para grupos especiales (como uno de Patreon): su anillo de progreso no aparece en la Colección hasta que el jugador consigue una carta de esta expansión."
+      />
+
       <div className="flex items-center gap-4">
         <SubmitButton pending={pending}>
           {initialSet ? "Guardar cambios" : "Crear expansión"}

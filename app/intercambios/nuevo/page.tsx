@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getCardArtContext } from "@/lib/supabase/card-art";
 import { sortCardsBySet } from "@/lib/utils/sort-cards-by-set";
-import { catalogWithoutVariants } from "@/lib/trades/variants";
+import { catalogWithoutSecrets } from "@/lib/trades/variants";
 import { TradeWizard } from "./trade-wizard";
 import type { Card, PublicProfile } from "@/lib/supabase/types";
 import type { ContactWithProfile } from "@/app/contactos/page";
@@ -38,7 +38,7 @@ export default async function NuevoIntercambioPage({
     supabase
       .from("cards")
       .select(
-        "id, set_id, slug, name, description, rarity, image_front_url, artist, is_active, released_at, sort_order, genre_id, trait_id, power, score, is_fandom, use_card_name_as_display, display_line_1, display_line_2, display_line_3, apply_art_template, name_shadow_intensity, name_font_size, name_line_height, variant_of",
+        "id, set_id, slug, name, description, rarity, image_front_url, artist, is_active, released_at, sort_order, genre_id, trait_id, power, score, is_fandom, use_card_name_as_display, display_line_1, display_line_2, display_line_3, apply_art_template, name_shadow_intensity, name_font_size, name_line_height, variant_of, is_secret",
       )
       .eq("is_active", true),
     supabase.from("card_sets").select("id, released_at").order("released_at"),
@@ -94,6 +94,7 @@ export default async function NuevoIntercambioPage({
       rarity: c.rarity,
       image_front_url: c.image_front_url,
       isVariant: c.variant_of !== null,
+      isSecret: c.variant_of === null && c.is_secret === true,
       ...cardArtFields(c),
       owned: ownedQuantityByCard.get(c.id)?.quantity ?? 0,
       committed: committedByCard.get(c.id) ?? 0,
@@ -104,9 +105,9 @@ export default async function NuevoIntercambioPage({
     }));
 
   // El catálogo que se manda al navegador (lo que se puede PEDIR y mostrar al revisar) va SIN
-  // variantes: una variante nunca se pide, y así tampoco viaja su nombre ni su arte. Lo que el
+  // cartas secretas (variantes o marcadas is_secret): una secreta nunca se pide, y así tampoco viaja su nombre ni su arte. Lo que el
   // jugador ofrece sale de myCards (sus propias cartas), que sí pueden ser variantes.
-  const catalogById = new Map(catalogWithoutVariants(orderedCards).map((c) => [c.id, c]));
+  const catalogById = new Map(catalogWithoutSecrets(orderedCards).map((c) => [c.id, c]));
 
   const contactsWithProfile: ContactWithProfile[] = [];
   const contactIds = ((contacts as { contact_user_id: string }[] | null) ?? []).map(

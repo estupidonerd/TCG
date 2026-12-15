@@ -12,6 +12,8 @@ function parseSetInput(formData: FormData) {
   const description = String(formData.get("description") ?? "").trim();
   const releasedAt = String(formData.get("released_at") ?? "").trim();
   const isActive = formData.get("is_active") === "on";
+  // Grupo especial (2.19): su anillo de progreso no se muestra hasta que el jugador tenga una carta.
+  const hideProgressUntilOwned = formData.get("hide_progress_until_owned") === "on";
 
   if (!name) throw new Error("El nombre es obligatorio.");
 
@@ -21,6 +23,7 @@ function parseSetInput(formData: FormData) {
     description: description || null,
     released_at: releasedAt || null,
     is_active: isActive,
+    hide_progress_until_owned: hideProgressUntilOwned,
   };
 }
 

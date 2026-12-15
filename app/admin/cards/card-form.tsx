@@ -546,6 +546,13 @@ export function CardForm({
             onChange={setIsFandom}
             hint="Si no está marcado, el jugador ve la habilidad Base del género."
           />
+          {/* Carta secreta (2.19): nunca se marca sola; arranca sin marcar. */}
+          <CheckboxField
+            label="Secreta"
+            name="is_secret"
+            defaultChecked={initialCard?.is_secret ?? false}
+            hint="Oculta hasta que un jugador la consiga. No cuenta en los totales ni se puede pedir en intercambios."
+          />
         </div>
 
         <fieldset className="flex flex-col gap-3 rounded-lg border border-marca-noche/10 p-4">

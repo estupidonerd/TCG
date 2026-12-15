@@ -12,7 +12,7 @@ export default async function EditSetPage({
   const supabase = await createClient();
   const { data: set } = await supabase
     .from("card_sets")
-    .select("id, name, slug, description, released_at, is_active")
+    .select("id, name, slug, description, released_at, is_active, hide_progress_until_owned")
     .eq("id", id)
     .single();
 

@@ -9,6 +9,7 @@ import { RARITY_BORDER_CLASS } from "@/lib/supabase/rarity-colors";
 import { CardArtOverlay } from "@/components/cards/card-art-overlay";
 import { CardFoil, getFoilKind } from "@/components/cards/card-foil";
 import { VariantMark } from "@/components/cards/variant-mark";
+import { SecretMark } from "@/components/cards/secret-mark";
 
 // El delay de entrada escalonada se cubre solo para las primeras ~24
 // cartas (más o menos una pantalla): con cientos de cartas, seguir sumando
@@ -126,6 +127,13 @@ export function CollectionCardTile({
           )}
           {owned && card.variant_of && (
             <VariantMark
+              size="sm"
+              className="pointer-events-none absolute left-1/2 top-px z-10 -translate-x-1/2 -translate-y-1/2"
+            />
+          )}
+          {/* Una secreta marcada a mano (no variante) lleva su ✦ rojo en el mismo lugar que el ❖ de las variantes. */}
+          {owned && !card.variant_of && card.is_secret && (
+            <SecretMark
               size="sm"
               className="pointer-events-none absolute left-1/2 top-px z-10 -translate-x-1/2 -translate-y-1/2"
             />

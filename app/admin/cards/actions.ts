@@ -44,6 +44,8 @@ function parseCardFields(formData: FormData) {
   const nameFontSize = Number(formData.get("name_font_size") ?? 10);
   const nameLineHeight = Number(formData.get("name_line_height") ?? 110);
   const variantOf = String(formData.get("variant_of") ?? "").trim();
+  // Carta secreta (2.19): solo se marca si el admin marca la casilla; nunca sola.
+  const isSecret = formData.get("is_secret") === "on";
 
   if (!name) throw new Error("El nombre es obligatorio.");
   if (!setId) throw new Error("Elige una expansión.");
@@ -106,6 +108,7 @@ function parseCardFields(formData: FormData) {
     name_font_size: nameFontSize,
     name_line_height: nameLineHeight,
     variant_of: variantOf || null,
+    is_secret: isSecret,
   };
 }
 
@@ -309,6 +312,10 @@ export async function bulkUpdateCards(
   if (changes.is_active !== undefined) {
     if (typeof changes.is_active !== "boolean") return { error: "Elige activa o inactiva." };
     update.is_active = changes.is_active;
+  }
+  if (changes.is_secret !== undefined) {
+    if (typeof changes.is_secret !== "boolean") return { error: "Elige secreta o no secreta." };
+    update.is_secret = changes.is_secret;
   }
   if (changes.trait_id !== undefined) {
     if (!UUID_RE.test(changes.trait_id)) return { error: "Elige un Rasgo." };
