@@ -6,6 +6,7 @@ import { requireAdmin } from "@/lib/admin/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { adminShopError, parseShopItemForm } from "@/lib/shop/admin";
 import { removeShopImage, uploadShopImage } from "@/lib/shop/image-storage";
+import { adminShopLinkError, validateShopLink } from "@/lib/shop/link";
 
 export type ShopActionResult = { ok: true } | { ok: false; error: string };
 
@@ -78,4 +79,36 @@ export async function deleteShopItem(id: string): Promise<ShopActionResult & { a
   if (action === "deleted") await removeShopImage(admin, (before as { image_url: string | null } | null)?.image_url ?? null);
   refresh();
   return { ok: true, action };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Botón externo de la Tienda (game_settings.shop_link_label y shop_link_url). Las dos columnas van
+// juntas; la base vuelve a revisar lo mismo con su restricción.
+// ---------------------------------------------------------------------------------------------
+
+export type ShopLinkResult = { ok: true } | { ok: false; error: string };
+
+export async function saveShopLink(label: string, url: string): Promise<ShopLinkResult> {
+  await requireAdmin();
+  const parsed = validateShopLink(String(label ?? ""), String(url ?? ""));
+  if (!parsed.ok) return { ok: false, error: parsed.error };
+
+  const admin = createAdminClient();
+  const { error } = await admin
+    .from("game_settings")
+    .update({ shop_link_label: parsed.value.label, shop_link_url: parsed.value.url })
+    .eq("id", true);
+  if (error) return { ok: false, error: adminShopLinkError(error.message) };
+  refresh();
+  return { ok: true };
+}
+
+// «Quitar»: borra el texto y la dirección (la Tienda deja de mostrar el botón).
+export async function clearShopLink(): Promise<ShopLinkResult> {
+  await requireAdmin();
+  const admin = createAdminClient();
+  const { error } = await admin.from("game_settings").update({ shop_link_label: null, shop_link_url: null }).eq("id", true);
+  if (error) return { ok: false, error: adminShopLinkError(error.message) };
+  refresh();
+  return { ok: true };
 }

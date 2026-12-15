@@ -4,7 +4,9 @@ import { formatDay } from "@/lib/challenges/daily/share";
 import { KIND_LABELS } from "@/lib/shop/format";
 import type { AdminShopOverview, EconomyCheck, ShopKind } from "@/lib/shop/types";
 import { CoinAmount } from "@/components/coins/coin-amount";
+import { readShopLink } from "@/lib/shop/link";
 import { ItemList } from "./item-list";
+import { LinkForm } from "./link-form";
 
 export const metadata = { title: "Retos · Tienda" };
 
@@ -29,11 +31,12 @@ export default async function ShopAdminPage() {
   await requireAdminOrRedirect();
 
   const admin = createAdminClient();
-  const [overviewRes, checksRes, packsRes, setsRes] = await Promise.all([
+  const [overviewRes, checksRes, packsRes, setsRes, linkRes] = await Promise.all([
     admin.rpc("admin_shop_overview"),
     admin.rpc("admin_economy_check"),
     admin.from("pack_types").select("id, name, rarity_weights, guaranteed_rarity").is("archived_at", null).order("name"),
     admin.from("card_sets").select("id, name").order("name"),
+    admin.from("game_settings").select("shop_link_label, shop_link_url").eq("id", true).maybeSingle(),
   ]);
 
   if (overviewRes.error || !overviewRes.data) {
@@ -79,6 +82,17 @@ export default async function ShopAdminPage() {
             </li>
           ))}
         </ul>
+      </Section>
+
+      <Section
+        title="Botón externo"
+        hint="Un botón con un enlace a una página de fuera del juego, arriba de la Tienda (debajo del banner y encima de los artículos). Solo se muestra si pones el texto y la dirección."
+      >
+        {linkRes.error ? (
+          <ErrorBox>No se pudo leer el botón externo. ¿Ya corriste la migración 20261026000000 en este proyecto?</ErrorBox>
+        ) : (
+          <LinkForm initial={readShopLink(linkRes.data as { shop_link_label: string | null; shop_link_url: string | null } | null)} />
+        )}
       </Section>
 
       <Section

@@ -21,12 +21,15 @@ export async function ChallengeTab({
   slot,
   children,
   bannerImageOverride = null,
+  headerAction = null,
 }: {
   slot: ChallengeSlot;
   children?: ReactNode;
   // Una imagen que reemplaza a la del banner (por ejemplo, la imagen especial del ciclo de la
   // legendaria). El título y el subtítulo siguen siendo los del banner de la subpestaña.
   bannerImageOverride?: string | null;
+  // Algo que va en la misma fila que el título del banner, a la derecha (el botón externo de la Tienda).
+  headerAction?: ReactNode;
 }) {
   const supabase = await createClient();
   const config = await getChallengesConfig(supabase);
@@ -69,6 +72,7 @@ export async function ChallengeTab({
         imageUrl={bannerImageOverride ?? (banner ? visibleBannerImage(banner) : null)}
         heading={tab.label}
         contentBelow={banner ? visibleContentBelow(banner) : false}
+        action={headerAction}
       >
         {/* El contenido de la subpestaña, en la columna de siempre. */}
         <div className="mx-auto w-full max-w-5xl px-4 pt-6 sm:px-6">

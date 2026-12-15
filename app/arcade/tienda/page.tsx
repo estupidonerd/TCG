@@ -1,5 +1,7 @@
 import { ChallengeTab } from "@/components/challenges/challenge-tab";
 import { ShopChallenge } from "@/components/challenges/shop/shop-challenge";
+import { ShopLinks } from "@/components/challenges/shop/shop-links";
+import { readShopLink, type ShopLink } from "@/lib/shop/link";
 import { createClient } from "@/lib/supabase/server";
 import type { CardTemplate, GameSettings, Genre, TradeDefault, Trait } from "@/lib/supabase/types";
 
@@ -20,8 +22,18 @@ export default async function ShopPage() {
   ]);
   const s = settings as Pick<GameSettings, "card_template" | "card_back_screen_url"> | null;
 
+  // El botón externo se lee aparte: si la migración todavía no se corrió en este proyecto, la Tienda sigue
+  // funcionando sin el botón.
+  const { data: linkRow } = await supabase
+    .from("game_settings")
+    .select("shop_link_label, shop_link_url")
+    .eq("id", true)
+    .maybeSingle();
+  const button = readShopLink(linkRow as { shop_link_label: string | null; shop_link_url: string | null } | null);
+  const links: ShopLink[] = button ? [button] : [];
+
   return (
-    <ChallengeTab slot="shop">
+    <ChallengeTab slot="shop" headerAction={links.length > 0 ? <ShopLinks links={links} /> : null}>
       <ShopChallenge
         cardTemplate={(s?.card_template as CardTemplate | null) ?? null}
         genres={(genres as Genre[] | null) ?? []}
