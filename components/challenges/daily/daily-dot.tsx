@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useUser } from "@/components/providers/user-provider";
 import { countPendingReveals } from "@/components/challenges/weekly/weekly-api";
 import { WEEKLY_STATUS_EVENT } from "@/components/challenges/weekly/weekly-events";
+import { useSeasonPending } from "@/components/challenges/seasons/use-season-pending";
 import { getDailyRound } from "./daily-api";
 import { DAILY_STATUS_EVENT } from "./daily-events";
 
@@ -14,11 +15,13 @@ const RECHECK_MS = 10 * 60 * 1000;
 // (si lo está la pestaña Semanal). Consulta al montar, al volver a la pestaña y cada 10
 // minutos (por si cambia el día con la página abierta); y las pantallas le avisan en vivo
 // cuando algo cambia. Si hoy no hay reto, el diario no lo enciende.
-export function RetosDot({ daily, weekly }: { daily: boolean; weekly: boolean }) {
+export function RetosDot({ daily, weekly, season = false }: { daily: boolean; weekly: boolean; season?: boolean }) {
   const { user } = useUser();
   const userId = user?.id ?? null;
   const [dailyPending, setDailyPending] = useState(false);
   const [weeklyPending, setWeeklyPending] = useState(false);
+  // Tercer motivo: la temporada (premio sin ver o ventana de fin sin ver). Convive con los otros dos: el punto es uno solo.
+  const seasonNews = useSeasonPending(season);
 
   useEffect(() => {
     if (!userId) {
@@ -63,11 +66,17 @@ export function RetosDot({ daily, weekly }: { daily: boolean; weekly: boolean })
 
   const showDaily = daily && dailyPending;
   const showWeekly = weekly && weeklyPending;
-  if (!showDaily && !showWeekly) return null;
+  if (!showDaily && !showWeekly && !seasonNews) return null;
   return (
     <span
       role="img"
-      aria-label={showDaily ? "Tienes el reto de hoy sin completar" : "Tienes la carta de la semana por revelar"}
+      aria-label={
+        showDaily
+          ? "Tienes el reto de hoy sin completar"
+          : showWeekly
+            ? "Tienes la carta de la semana por revelar"
+            : "Tienes novedades de la temporada"
+      }
       className="ml-1.5 inline-block h-2.5 w-2.5 rounded-full bg-primary"
     />
   );

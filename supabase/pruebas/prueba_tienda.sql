@@ -621,11 +621,12 @@ begin
     r := r || ('Los mismos candados que usan la forja y el escudo automático (la misma clave)|sí|' ||
       case when pg_get_functiondef('public.forge_cards(jsonb)'::regprocedure) like '%hashtextextended(''forge:''%'
                 and pg_get_functiondef('public.apply_auto_shields(uuid)'::regprocedure) like '%hashtextextended(''shield:''%' then 'sí' else 'no' end);
-    r := r || ('Ninguna otra función toca shop_items (solo las de la tienda y las de la legendaria)|0|' ||
+    r := r || ('Ninguna otra función toca shop_items (solo las de la tienda, las de la legendaria y el premio por defecto de las temporadas)|0|' ||
       (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace
          and p.proname not in ('shop_item_status', 'get_shop', 'buy_shop_item', 'admin_upsert_shop_item', 'admin_delete_shop_item',
                                'admin_shop_overview', 'admin_economy_check', 'shop_period_range', 'draw_shop_random_card',
-                               'legendary_state', 'admin_list_legendary_cycles', 'admin_set_legendary_cycle')
+                               'legendary_state', 'admin_list_legendary_cycles', 'admin_set_legendary_cycle',
+                               'draw_default_season_prize_card')
          and pg_get_functiondef(p.oid) like '%shop_items%'));
 
     raise exception 'DESHACER_PRUEBA';
