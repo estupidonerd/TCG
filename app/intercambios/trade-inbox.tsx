@@ -1,12 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { SaveContactButton } from "@/components/trades/save-contact-button";
 import { BlockUserButton } from "@/components/trades/block-user-button";
+import { NewTradeButton } from "@/components/trades/new-trade-button";
 import { TradeAcceptAnimation } from "@/components/trades/trade-accept-animation";
 import { tradePartyLabel } from "@/lib/utils/profile-label";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -128,12 +128,7 @@ export function TradeInbox({
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-3xl sm:text-4xl">Intercambios</h1>
-        <Link
-          href="/intercambios/nuevo"
-          className="touch-manipulation rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-on-primary-soft transition-opacity hover:opacity-90"
-        >
-          Nuevo intercambio
-        </Link>
+        <NewTradeButton />
       </div>
 
       <div className="flex gap-2 overflow-x-auto">
