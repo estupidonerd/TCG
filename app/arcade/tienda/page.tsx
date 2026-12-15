@@ -33,18 +33,14 @@ export default async function ShopPage() {
   const links: ShopLink[] = button ? [button] : [];
 
   return (
-    <ChallengeTab slot="shop">
-      {/* Debajo del banner y encima de los artículos. Sin botones no ocupa nada. */}
-      <div className="flex flex-col gap-5">
-        <ShopLinks links={links} />
-        <ShopChallenge
-          cardTemplate={(s?.card_template as CardTemplate | null) ?? null}
-          genres={(genres as Genre[] | null) ?? []}
-          traits={(traits as Trait[] | null) ?? []}
-          cardBackUrl={s?.card_back_screen_url ?? null}
-          tradeDefault={((profile?.trade_default as TradeDefault | undefined) ?? "publicas") as TradeDefault}
-        />
-      </div>
+    <ChallengeTab slot="shop" headerAction={links.length > 0 ? <ShopLinks links={links} /> : null}>
+      <ShopChallenge
+        cardTemplate={(s?.card_template as CardTemplate | null) ?? null}
+        genres={(genres as Genre[] | null) ?? []}
+        traits={(traits as Trait[] | null) ?? []}
+        cardBackUrl={s?.card_back_screen_url ?? null}
+        tradeDefault={((profile?.trade_default as TradeDefault | undefined) ?? "publicas") as TradeDefault}
+      />
     </ChallengeTab>
   );
 }

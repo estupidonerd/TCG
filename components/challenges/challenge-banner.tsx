@@ -57,6 +57,7 @@ export function ChallengeBanner({
   contentBelow = false,
   minRatio,
   asDiv = false,
+  action = null,
   children,
 }: {
   title: string | null;
@@ -75,6 +76,9 @@ export function ChallengeBanner({
   minRatio?: number;
   // En las vistas previas del admin no puede haber un segundo <h1>.
   asDiv?: boolean;
+  // Algo que va en la misma fila que el título, alineado a la derecha (por ejemplo, el botón externo de
+  // la Tienda). Sin título visible sobre la imagen, va arriba del contenido, también a la derecha.
+  action?: ReactNode;
   // El contenido de la subpestaña.
   children?: ReactNode;
 }) {
@@ -86,9 +90,12 @@ export function ChallengeBanner({
     return (
       <div className="[container-type:inline-size]">
         <header className="mx-auto flex w-full max-w-5xl flex-col gap-1 px-4 pt-6 sm:px-6">
-          <Title className="border-b border-line pb-3 text-[clamp(1.5rem,6cqw,2.25rem)] font-black uppercase leading-tight text-fg">
-            {shownTitle ?? heading}
-          </Title>
+          <div className="flex items-end justify-between gap-3 border-b border-line pb-3">
+            <Title className="min-w-0 text-[clamp(1.5rem,6cqw,2.25rem)] font-black uppercase leading-tight text-fg">
+              {shownTitle ?? heading}
+            </Title>
+            {action && <div className="min-w-0 max-w-[60%] shrink-0">{action}</div>}
+          </div>
           {shownSubtitle && <p className="text-sm font-light text-muted sm:text-base">{shownSubtitle}</p>}
         </header>
         {children}
@@ -132,28 +139,39 @@ export function ChallengeBanner({
           </div>
           {shownTitle && (
             <div className="absolute inset-x-0 bottom-0">
-              <div className="mx-auto flex w-full max-w-5xl flex-col gap-[0.8cqw] px-4 pb-[max(0.75rem,2.5cqw)] sm:px-6">
-                <Title
-                  style={{ color: titleColor }}
-                  className="max-w-[85%] text-[clamp(1.25rem,4.4cqw,3.5rem)] font-black uppercase leading-[1.05]"
-                >
-                  {shownTitle}
-                </Title>
-                {shownSubtitle && (
-                  <p
-                    style={{ color: subtitleColor }}
-                    className="max-w-[85%] text-[clamp(0.75rem,2cqw,1.3rem)] font-light leading-snug"
+              <div className="mx-auto flex w-full max-w-5xl items-end justify-between gap-3 px-4 pb-[max(0.75rem,2.5cqw)] sm:px-6">
+                <div className={`flex min-w-0 flex-col gap-[0.8cqw] ${action ? "flex-1" : "w-full"}`}>
+                  <Title
+                    style={{ color: titleColor }}
+                    className={`${action ? "" : "max-w-[85%]"} text-[clamp(1.25rem,4.4cqw,3.5rem)] font-black uppercase leading-[1.05]`}
                   >
-                    {shownSubtitle}
-                  </p>
-                )}
+                    {shownTitle}
+                  </Title>
+                  {shownSubtitle && (
+                    <p
+                      style={{ color: subtitleColor }}
+                      className={`${action ? "" : "max-w-[85%]"} text-[clamp(0.75rem,2cqw,1.3rem)] font-light leading-snug`}
+                    >
+                      {shownSubtitle}
+                    </p>
+                  )}
+                </div>
+                {action && <div className="min-w-0 max-w-[60%] shrink-0">{action}</div>}
               </div>
             </div>
           )}
         </div>
 
         {/* Renglón 2: el contenido, por encima de lo que le quede detrás de la imagen. */}
-        <div className="relative z-10 col-start-1 row-start-2">{children}</div>
+        <div className="relative z-10 col-start-1 row-start-2">
+          {/* Con imagen pero sin título escrito no hay fila de título: la acción va arriba del contenido. */}
+          {action && !shownTitle && (
+            <div className="mx-auto flex w-full max-w-5xl justify-end px-4 pt-4 sm:px-6">
+              <div className="min-w-0 max-w-[60%]">{action}</div>
+            </div>
+          )}
+          {children}
+        </div>
       </div>
       {/* Sin título escrito, el título de la página sigue existiendo para quien usa lector de pantalla. */}
       {!shownTitle && !asDiv && <h1 className="sr-only">{heading}</h1>}
