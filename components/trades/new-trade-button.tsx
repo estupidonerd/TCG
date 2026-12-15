@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-// El botón «Nuevo intercambio»: cuadrado, rojo lleno (el rojo de la marca) y las flechas ⇄ en blanco. Al pasar
+// El botón «Nuevo intercambio»: cuadrado, rojo lleno (el rojo de la marca) y un + en blanco. Al pasar
 // el mouse se aclara un poco, como el botón rojo de antes. Solo lleva el ícono: el nombre va en aria-label
 // y en el título (el mensaje que sale al dejar el mouse encima).
 export function NewTradeButton({ href = "/intercambios/nuevo" }: { href?: string }) {
@@ -17,15 +17,13 @@ export function NewTradeButton({ href = "/intercambios/nuevo" }: { href?: string
         height="26"
         fill="none"
         stroke="currentColor"
-        strokeWidth="2.2"
+        strokeWidth="2.6"
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden="true"
       >
-        <path d="M4 8h15" />
-        <path d="m15 4 4 4-4 4" />
-        <path d="M20 16H5" />
-        <path d="m9 12-4 4 4 4" />
+        <path d="M12 5v14" />
+        <path d="M5 12h14" />
       </svg>
     </Link>
   );
