@@ -175,3 +175,25 @@ h6 {
 .animate-foil-sweep-once {
   animation: foil-sweep 2s cubic-bezier(0.16, 1, 0.3, 1) 1 forwards;
 }
+
+/* Anillo de progreso de la Colección que llega al 100 %: un brillo dorado suave, una sola vez (2.19). El dorado es el
+   token --highlight; con prefers-reduced-motion no se anima (queda el anillo dorado fijo). */
+@keyframes ring-glow {
+  0% {
+    filter: drop-shadow(0 0 0 transparent);
+  }
+  45% {
+    filter: drop-shadow(0 0 8px var(--highlight));
+  }
+  100% {
+    filter: drop-shadow(0 0 0 transparent);
+  }
+}
+.animate-ring-glow-once {
+  animation: ring-glow 1.6s ease-out 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-ring-glow-once {
+    animation: none;
+  }
+}

@@ -2,6 +2,8 @@ import { createClient } from "@/lib/supabase/server";
 import { CollectionGrid } from "./collection-grid";
 import { WelcomeModal } from "@/components/coleccion/welcome-modal";
 import { sortCardsBySet } from "@/lib/utils/sort-cards-by-set";
+import { visibleInCollection } from "@/lib/cards/secret";
+import { parseCollectionProgress } from "@/lib/collection/progress";
 import type {
   Card,
   CardSet,
@@ -27,11 +29,12 @@ export default async function ColeccionPage() {
     { data: settings },
     { data: userCards },
     { data: profile },
+    { data: progress },
   ] = await Promise.all([
       supabase
         .from("cards")
         .select(
-          "id, set_id, slug, name, description, rarity, image_front_url, print_front_url, artist, is_active, released_at, sort_order, genre_id, trait_id, power, score, is_fandom, use_card_name_as_display, display_line_1, display_line_2, display_line_3, chapter_info, apply_art_template, name_shadow_intensity, name_font_size, name_line_height, variant_of",
+          "id, set_id, slug, name, description, rarity, image_front_url, print_front_url, artist, is_active, released_at, sort_order, genre_id, trait_id, power, score, is_fandom, use_card_name_as_display, display_line_1, display_line_2, display_line_3, chapter_info, apply_art_template, name_shadow_intensity, name_font_size, name_line_height, variant_of, is_secret",
         )
         .eq("is_active", true)
         .order("sort_order"),
@@ -58,6 +61,8 @@ export default async function ColeccionPage() {
         .select("trade_default, has_seen_welcome")
         .eq("id", user!.id)
         .single(),
+      // Los anillos de progreso: los totales los calcula la base (sin exponer cartas secretas que no tienes).
+      supabase.rpc("player_collection_progress"),
     ]);
 
   const quantityByCard = new Map(
@@ -70,18 +75,17 @@ export default async function ColeccionPage() {
   // de distintos sets de forma arbitraria.
   const orderedCards = sortCardsBySet((cards as Card[] | null) ?? [], typedSets);
 
-  // Una variante (variant_of no nulo) que el jugador todavía no tiene no
-  // aparece en absoluto -- ni como silueta -- y no cuenta en el total de
-  // arriba. Filtrar acá (no solo en el cliente) alcanza para las dos cosas
-  // a la vez: ni el array ni su .length incluyen esa carta hasta que se
-  // consigue al menos 1 copia. Las cartas con variant_of null (el caso de
-  // siempre) nunca se filtran, sin importar su rareza.
-  const collectionCards: CollectionCard[] = orderedCards
-    .map((card) => ({
+  // Una carta secreta (variante o marcada is_secret, ver lib/cards/secret.ts) que el jugador todavía no tiene no
+  // aparece en absoluto -- ni como silueta -- y no cuenta en ningún total. Filtrar acá (no solo en el cliente)
+  // alcanza para las dos cosas a la vez: ni el array ni su .length incluyen esa carta hasta que se consigue al
+  // menos 1 copia. Las cartas normales nunca se filtran, sin importar su rareza. Los anillos de progreso
+  // (progress) los calcula la base y tampoco incluyen las secretas que no tienes.
+  const collectionCards: CollectionCard[] = visibleInCollection(
+    orderedCards.map((card) => ({
       ...card,
       quantity: quantityByCard.get(card.id) ?? 0,
-    }))
-    .filter((card) => card.variant_of === null || card.quantity > 0);
+    })),
+  );
 
   return (
     <main className="min-h-svh px-4 py-8 sm:px-6">
@@ -89,6 +93,7 @@ export default async function ColeccionPage() {
       <CollectionGrid
         cards={collectionCards}
         sets={typedSets}
+        rings={parseCollectionProgress(progress)}
         genres={(genres as Genre[] | null) ?? []}
         traits={(traits as Trait[] | null) ?? []}
         cardTemplate={(settings as GameSettings | null)?.card_template as CardTemplate | null}

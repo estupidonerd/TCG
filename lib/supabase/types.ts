@@ -30,6 +30,8 @@ export type CardSet = {
   description: string | null;
   released_at: string | null;
   is_active: boolean;
+  // Grupo especial (2.19): su anillo de progreso no se muestra hasta que el jugador tenga una carta de él.
+  hide_progress_until_owned?: boolean;
 };
 
 export type Genre = {
@@ -139,6 +141,8 @@ export type Card = {
   // base). En /coleccion, una variante que el jugador no tiene no aparece
   // en absoluto hasta que consigue al menos 1 copia.
   variant_of: string | null;
+  // Carta secreta marcada a mano (2.19): se comporta como una variante (ver lib/cards/secret.ts).
+  is_secret?: boolean;
 };
 
 // Datos de la carta base que se usan para prellenar el formulario al crear

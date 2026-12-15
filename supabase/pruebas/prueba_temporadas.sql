@@ -15,6 +15,7 @@
 --   6. El premio: configurarlo, revelarlo, «visto», versiones, solo puede subir y no se quita.
 --   7. Cerrar (no antes de la fecha), vista previa, anuncio con el premio por defecto (una sola vez y por grupos, sin
 --      repetir), falla sin cartas y no guarda nada; premio personalizado sin cartas; anuncio por 7 días; ventana de fin.
+--   7b. Cartas secretas (2.19): una carta marcada is_secret entra en el grupo «alta» del premio por defecto y deja de salir en «rara».
 --   8. Permisos y privacidad: nada de posiciones, nombres ni totales de otros; season_winners no se lee directo (ni su total ni ninguna otra columna).
 --   9. Recalcular los totales y que no queda ningún dato.
 -- ============================================================================
@@ -454,6 +455,16 @@ begin
     r := r || ('…los puestos 6 a 10 recibieron raras, sin repetir (hay 6 y se necesitan 5)|5 · 5|' ||
       (select count(*) from public.season_winners where season_id = v_s1 and rank between 6 and 10 and prize_card_id in (r1, r2, r3, r4, r5, r6)) || ' · ' ||
       (select count(distinct prize_card_id) from public.season_winners where season_id = v_s1 and rank between 6 and 10));
+    -- Cartas secretas (2.19): una carta marcada is_secret deja de ser «rara» para el premio y pasa a «alta».
+    update public.cards set is_secret = true where id = r6;
+    r := r || ('Una carta rara marcada is_secret no sale en el grupo «rara» del premio por defecto (150 sorteos)|0 · 5|' ||
+      (select count(*) from (select public.draw_default_season_prize_card(u[1], 'rara', null) c from generate_series(1, 150)) t where c = r6) || ' · ' ||
+      (select count(distinct public.draw_default_season_prize_card(u[1], 'rara', null)) from generate_series(1, 150)));
+    r := r || ('…y sí puede salir en el grupo «alta» (junto a las épicas y la variante)|sí|' ||
+      case when exists (select 1 from (select public.draw_default_season_prize_card(u[1], 'alta', null) c from generate_series(1, 400)) t where c = r6) then 'sí' else 'no' end);
+    update public.cards set is_secret = false where id = r6;
+    r := r || ('…y al desmarcarla vuelve a «rara» (6 cartas posibles)|6|' ||
+      (select count(distinct public.draw_default_season_prize_card(u[1], 'rara', null)) from generate_series(1, 300)));
     r := r || ('Las cartas se entregaron a los ganadores (10 cartas nuevas) y a nadie más|10|' || ((select count(*) from public.user_cards) - v_cards_antes));
     r := r || ('Los ganadores no incluyen al excluido ni al baneado|0|' ||
       (select count(*) from public.season_winners where user_id in (u[40], u[39])));

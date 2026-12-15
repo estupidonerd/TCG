@@ -6,6 +6,7 @@ import { RARITY_BORDER_CLASS } from "@/lib/supabase/rarity-colors";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CardArtOverlay } from "@/components/cards/card-art-overlay";
 import { VariantMark } from "@/components/cards/variant-mark";
+import { SecretMark } from "@/components/cards/secret-mark";
 import type { CardTemplate, Genre, Rarity, Trait } from "@/lib/supabase/types";
 
 export type PickableCard = {
@@ -27,6 +28,8 @@ export type PickableCard = {
   trait: Pick<Trait, "color_hex" | "icon_url"> | null;
   // true si es una carta variante (se marca con ❖).
   isVariant?: boolean;
+  // true si es una carta secreta marcada a mano que no es variante (se marca con ✦ rojo).
+  isSecret?: boolean;
 };
 
 // Grilla de selección con stepper de cantidad por carta, usada tanto para
@@ -140,6 +143,12 @@ export function CardPickerGrid({
                   )}
                   {card.isVariant && (
                     <VariantMark
+                      size="md"
+                      className="pointer-events-none absolute left-1/2 top-px z-10 -translate-x-1/2 -translate-y-1/2"
+                    />
+                  )}
+                  {card.isSecret && !card.isVariant && (
+                    <SecretMark
                       size="md"
                       className="pointer-events-none absolute left-1/2 top-px z-10 -translate-x-1/2 -translate-y-1/2"
                     />

@@ -15,6 +15,8 @@ import type {
 import { CollectionCardTile } from "@/components/coleccion/collection-card-tile";
 import { TradeSettingsModal } from "@/components/coleccion/trade-settings-modal";
 import { EmptyState } from "@/components/ui/empty-state";
+import { CollectionRings } from "@/components/coleccion/collection-rings";
+import { toggleRingFilter, type CollectionRing } from "@/lib/collection/progress";
 import { usePrefersReducedMotion } from "@/lib/hooks/use-prefers-reduced-motion";
 
 type OwnershipFilter = "todas" | "conseguidas" | "faltantes";
@@ -72,8 +74,10 @@ export function CollectionGrid({
   traits,
   cardTemplate,
   initialTradeDefault,
+  rings,
 }: {
   cards: CollectionCard[];
+  rings: CollectionRing[];
   sets: CardSet[];
   genres: Genre[];
   traits: Trait[];
@@ -147,17 +151,6 @@ export function CollectionGrid({
     [cards],
   );
 
-  const progressBySet = useMemo(() => {
-    const map = new Map<string, { obtained: number; total: number }>();
-    for (const card of cards) {
-      const entry = map.get(card.set_id) ?? { obtained: 0, total: 0 };
-      entry.total += 1;
-      if (card.quantity > 0) entry.obtained += 1;
-      map.set(card.set_id, entry);
-    }
-    return map;
-  }, [cards]);
-
   const filteredCards = useMemo(() => {
     return cards.filter((card) => {
       if (expansionFilter && card.set_id !== expansionFilter) return false;
@@ -202,9 +195,13 @@ export function CollectionGrid({
             </button>
           </div>
         </div>
-        <p className="text-lg font-semibold text-fg">
-          {totalObtained} / {cards.length} cartas conseguidas
-        </p>
+        {/* Anillos de progreso (2.19): reemplazan el contador «N / M cartas conseguidas» y los chips por expansión
+            (su código viejo quedó en legacy-collection-counter.tsx). Tocar uno filtra por esa expansión. */}
+        <CollectionRings
+          rings={rings}
+          activeSetId={expansionFilter}
+          onToggle={(setId) => setExpansionFilter((current) => toggleRingFilter(current, setId))}
+        />
         {totalObtained === 0 && (
           // Jugador nuevo, sin ninguna carta: el primer paso es canjear el
           // código que le llegó por correo (pestaña Canjear).
@@ -218,24 +215,6 @@ export function CollectionGrid({
             >
               Canjear código
             </Link>
-          </div>
-        )}
-        {setsInUse.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {setsInUse.map((set) => {
-              const progress = progressBySet.get(set.id) ?? {
-                obtained: 0,
-                total: 0,
-              };
-              return (
-                <span
-                  key={set.id}
-                  className="rounded-full border border-fg/15 bg-surface px-3 py-1 text-xs font-semibold text-fg/80"
-                >
-                  {set.name}: {progress.obtained}/{progress.total}
-                </span>
-              );
-            })}
           </div>
         )}
       </div>

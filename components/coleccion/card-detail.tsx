@@ -17,6 +17,7 @@ import { formatScore } from "@/lib/utils/format-score";
 import { CardArtOverlay } from "@/components/cards/card-art-overlay";
 import { CardFoil, getFoilKind } from "@/components/cards/card-foil";
 import { VariantMark } from "@/components/cards/variant-mark";
+import { SecretMark } from "@/components/cards/secret-mark";
 import { TradeAvailabilityControl } from "./trade-availability-control";
 
 export function CardDetail({
@@ -297,6 +298,13 @@ export function CardDetail({
                 className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide ${badgeNeutralClass}`}
               >
                 <VariantMark /> Variante
+              </span>
+            )}
+            {!card.variant_of && card.is_secret && (
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide ${badgeNeutralClass}`}
+              >
+                <SecretMark /> Secreta
               </span>
             )}
           </div>

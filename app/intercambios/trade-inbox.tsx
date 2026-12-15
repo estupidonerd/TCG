@@ -13,6 +13,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CardArtOverlay } from "@/components/cards/card-art-overlay";
 import { VariantMark } from "@/components/cards/variant-mark";
+import { SecretMark } from "@/components/cards/secret-mark";
 import type { CardTemplate, TradeStatus } from "@/lib/supabase/types";
 import type { TradeItemWithCard, TradeWithDetails } from "./page";
 
@@ -383,6 +384,7 @@ function ItemsColumn({
                   {item.quantity > 1 && ` x${item.quantity}`}
                 </span>
                 {item.card?.isVariant && <VariantMark />}
+                {item.card?.isSecret && !item.card?.isVariant && <SecretMark />}
               </span>            </li>
           ))}
         </ul>

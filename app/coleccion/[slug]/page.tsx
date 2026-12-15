@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { CardDetail } from "@/components/coleccion/card-detail";
 import { sortCardsBySet } from "@/lib/utils/sort-cards-by-set";
 import { canViewCardDetail } from "@/lib/trades/variants";
+import { isSecretCard } from "@/lib/cards/secret";
 import { SecretCardDetail } from "@/components/coleccion/secret-card-detail";
 import type { Card, CardTemplate, Genre, Trait, GameSettings } from "@/lib/supabase/types";
 
@@ -20,7 +21,7 @@ export default async function CardDetailPage({
   const { data: card } = await supabase
     .from("cards")
     .select(
-      "id, set_id, slug, name, description, rarity, image_front_url, print_front_url, artist, is_active, released_at, sort_order, genre_id, trait_id, power, score, is_fandom, use_card_name_as_display, display_line_1, display_line_2, display_line_3, chapter_info, apply_art_template, name_shadow_intensity, name_font_size, name_line_height, variant_of",
+      "id, set_id, slug, name, description, rarity, image_front_url, print_front_url, artist, is_active, released_at, sort_order, genre_id, trait_id, power, score, is_fandom, use_card_name_as_display, display_line_1, display_line_2, display_line_3, chapter_info, apply_art_template, name_shadow_intensity, name_font_size, name_line_height, variant_of, is_secret",
     )
     .eq("slug", slug)
     .eq("is_active", true)
@@ -30,9 +31,9 @@ export default async function CardDetailPage({
 
   const typedCard = card as Card;
 
-  // Una variante que el jugador no tiene NO se muestra: sale una ficha genérica «censurada», igual
-  // para todas (sin ningún dato de la carta); si la tiene, se ve como siempre.
-  if (typedCard.variant_of) {
+  // Una carta secreta (variante o marcada is_secret) que el jugador no tiene NO se muestra: sale una ficha
+  // genérica «censurada», igual para todas (sin ningún dato de la carta); si la tiene, se ve como siempre.
+  if (isSecretCard(typedCard)) {
     const { data: ownedRow } = await supabase
       .from("user_cards")
       .select("quantity")
