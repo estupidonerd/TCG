@@ -13,6 +13,7 @@ const TABS = [
   { href: "/admin/retos/forja", label: "Forja" },
   { href: "/admin/retos/tienda", label: "Tienda" },
   { href: "/admin/retos/legendaria", label: "Ciclo" },
+  { href: "/admin/retos/temporada", label: "Temporada" },
 ];
 
 export function RetosTabs() {

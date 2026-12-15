@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { usePackOpening } from "@/components/providers/pack-opening-provider";
 import { useChallenges } from "@/components/providers/challenges-provider";
+import { SeasonDot } from "@/components/challenges/seasons/season-dot";
 import { ARCADE_BASE, arcadePath } from "@/lib/challenges/routes";
 import { enabledTabs, hasAnyTab } from "@/lib/challenges/types";
 import { SubNav, isSubNavItemActive, type SubNavItem } from "./sub-nav";
@@ -43,7 +44,12 @@ export function SectionSubNav() {
         {
           label: `Secciones de ${challenges.label}`,
           parentHref: ARCADE_BASE,
-          items: enabledTabs(challenges.enabled).map((t) => ({ href: arcadePath(t.path), label: t.label })),
+          items: enabledTabs(challenges.enabled).map((t) => ({
+            href: arcadePath(t.path),
+            label: t.label,
+            // La subpestaña Temporada lleva su propio puntico cuando hay novedades.
+            dot: t.slot === "season" ? <SeasonDot /> : undefined,
+          })),
         },
       ]
     : SECTIONS;

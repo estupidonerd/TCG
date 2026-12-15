@@ -71,8 +71,8 @@ export function SiteNav() {
           >
             {link.label}
             {link.href === "/intercambios" && <TradeBadge />}
-            {link.href === ARCADE_BASE && (challenges.enabled.daily || challenges.enabled.weekly) && (
-              <RetosDot daily={challenges.enabled.daily} weekly={challenges.enabled.weekly} />
+            {link.href === ARCADE_BASE && (challenges.enabled.daily || challenges.enabled.weekly || challenges.enabled.season) && (
+              <RetosDot daily={challenges.enabled.daily} weekly={challenges.enabled.weekly} season={challenges.enabled.season} />
             )}
           </Link>
         );

@@ -1,12 +1,13 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 // alsoActiveOn: prefijos de otras rutas donde esta opción también cuenta como
 // activa (por ejemplo "/mazos/" para crear y editar un mazo).
-export type SubNavItem = { href: string; label: string; alsoActiveOn?: string[] };
+// dot: algo que va pegado al texto (por ejemplo, un puntico rojo de novedades).
+export type SubNavItem = { href: string; label: string; alsoActiveOn?: string[]; dot?: ReactNode };
 
 export function isSubNavItemActive(item: SubNavItem, pathname: string): boolean {
   return pathname === item.href || (item.alsoActiveOn ?? []).some((prefix) => pathname.startsWith(prefix));
@@ -155,6 +156,7 @@ export function SubNav({
               }`}
             >
               {item.label}
+              {item.dot}
             </Link>
           );
         })}
