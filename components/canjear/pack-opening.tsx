@@ -7,6 +7,8 @@ import { usePrefersReducedMotion } from "@/lib/hooks/use-prefers-reduced-motion"
 import { usePackOpening } from "@/components/providers/pack-opening-provider";
 import { RARITY_LABELS } from "@/lib/supabase/types";
 import type { CardTemplate, Genre, PackSkin, RedeemedCard, Trait, TradeDefault } from "@/lib/supabase/types";
+import { useCardSetFrames } from "@/lib/hooks/use-card-set-frames";
+import type { SetFrames } from "@/lib/cards/frame";
 import { FlipCard } from "./flip-card";
 import { TradeAvailabilityToggle } from "./trade-availability-toggle";
 import { PackSkinLayer, usePackShine } from "./pack-skin";
@@ -17,6 +19,7 @@ export function PackOpening({
   cards,
   cardBackUrl,
   cardTemplate,
+  setFrames,
   genresById,
   traitsById,
   packImageUrl,
@@ -32,6 +35,8 @@ export function PackOpening({
   cards: RedeemedCard[];
   cardBackUrl: string | null;
   cardTemplate: CardTemplate | null;
+  // Marco de las expansiones que se salen del de siempre; lo carga la pantalla.
+  setFrames: SetFrames;
   genresById: Map<string, Genre>;
   traitsById: Map<string, Trait>;
   packImageUrl: string | null;
@@ -55,6 +60,8 @@ export function PackOpening({
   const reducedMotion = usePrefersReducedMotion();
   const { setIsOpeningPack } = usePackOpening();
   const shine = usePackShine(skin);
+  // Se pide al montar, con el sobre todavía cerrado, para que esté antes de voltear la primera carta.
+  const cardSetFor = useCardSetFrames(setFrames, cards.map((card) => card.card_id));
 
   // El botón flotante de feedback se esconde mientras esta pantalla está
   // montada, para no taparle el botón de "Toca para abrir" ni el resumen.
@@ -209,6 +216,7 @@ export function PackOpening({
               card={card}
               cardBackUrl={cardBackUrl}
               cardTemplate={cardTemplate}
+              cardSet={cardSetFor(card.card_id)}
               genre={card.genre_id ? (genresById.get(card.genre_id) ?? null) : null}
               trait={card.trait_id ? (traitsById.get(card.trait_id) ?? null) : null}
               flipped={flipped.has(index)}

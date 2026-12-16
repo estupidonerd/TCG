@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { CardShield } from "@/components/cards/card-shield";
 import { CoinAmount } from "@/components/coins/coin-amount";
 import { arcadePath } from "@/lib/challenges/routes";
 import { OWNED_TEXT } from "@/lib/shop/legendary";
@@ -22,7 +23,10 @@ export function LegendaryTile({ legendary }: { legendary: LegendaryState }) {
         <div className="relative flex aspect-square items-center justify-center bg-page p-3">
           <div className="relative h-full max-h-full aspect-[5/7] overflow-hidden rounded-md border-2 border-highlight bg-gray-200">
             {card.image_front_url && (
-              <Image src={card.image_front_url} alt="" fill sizes="160px" className="object-cover" draggable={false} />
+              <>
+                <Image src={card.image_front_url} alt="" fill sizes="160px" className="card-no-save object-cover" draggable={false} onContextMenu={(event) => event.preventDefault()} />
+                <CardShield />
+              </>
             )}
           </div>
           <span className="absolute left-2 top-2 rounded-full bg-highlight px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-fg">

@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { getCardArtContext } from "@/lib/supabase/card-art";
+import { setFrameFor, type SetFrame } from "@/lib/cards/frame";
 import { sortCardsBySet } from "@/lib/utils/sort-cards-by-set";
 import { PrintStudio } from "./print-studio";
 import type { Genre, Trait } from "@/lib/supabase/types";
@@ -21,7 +22,8 @@ export type OwnedPrintableCard = {
   name_shadow_intensity: number;
   name_font_size: number;
   name_line_height: number;
-  genre: Pick<Genre, "color_hex" | "icon_url"> | null;
+  cardSet: SetFrame | null;
+  genre: Pick<Genre, "color_hex" | "icon_url" | "frame_recolor" | "frame_color_hex"> | null;
   trait: Pick<Trait, "color_hex" | "icon_url"> | null;
 };
 
@@ -69,6 +71,7 @@ export default async function ImprimirPage({
       trait_id: string | null;
     })[]).map((c) => ({
       ...c,
+      cardSet: setFrameFor(cardArt.setFrames, c.set_id),
       genre: c.genre_id ? (cardArt.genresById.get(c.genre_id) ?? null) : null,
       trait: c.trait_id ? (cardArt.traitsById.get(c.trait_id) ?? null) : null,
     }));

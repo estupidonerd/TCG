@@ -3,6 +3,8 @@
 import Link from "next/link";
 import Image from "next/image";
 import { CardArtOverlay } from "@/components/cards/card-art-overlay";
+import { CardShield } from "@/components/cards/card-shield";
+import type { SetFrame } from "@/lib/cards/frame";
 import type { CardTemplate, Genre, Trait } from "@/lib/supabase/types";
 
 export function copyLimit(power: number | null): number {
@@ -34,7 +36,8 @@ export type DeckRowCard = {
   name_shadow_intensity: number;
   name_font_size: number;
   name_line_height: number;
-  genre: Pick<Genre, "color_hex" | "icon_url"> | null;
+  cardSet: SetFrame | null;
+  genre: Pick<Genre, "color_hex" | "icon_url" | "frame_recolor" | "frame_color_hex"> | null;
   trait: Pick<Trait, "color_hex" | "icon_url"> | null;
   owned: number;
 };
@@ -83,13 +86,15 @@ export function DeckRow({
               alt={card.name}
               fill
               sizes="40px"
-              className="object-cover"
+              className="card-no-save object-cover"
               draggable={false}
               onContextMenu={(event) => event.preventDefault()}
             />
+            <CardShield />
             <CardArtOverlay
               variant="coleccion"
               template={cardTemplate}
+              cardSet={card.cardSet}
               applyArtTemplate={card.apply_art_template}
               name={card.name}
               useCardNameAsDisplay={card.use_card_name_as_display}

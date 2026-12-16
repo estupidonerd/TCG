@@ -1,3 +1,5 @@
+import type { FrameMode } from "@/lib/cards/frame";
+
 export type TradeDefault = "publicas" | "privadas";
 
 export type Profile = {
@@ -32,6 +34,11 @@ export type CardSet = {
   is_active: boolean;
   // Grupo especial (2.19): su anillo de progreso no se muestra hasta que el jugador tenga una carta de él.
   hide_progress_until_owned?: boolean;
+  // Marco de las cartas de la expansión (ver lib/cards/frame.ts). Solo vienen en las lecturas con select("*").
+  frame_mode?: FrameMode;
+  frame_color_hex?: string | null;
+  frame_url?: string | null;
+  icon_color_hex?: string | null;
 };
 
 export type Genre = {
@@ -45,6 +52,9 @@ export type Genre = {
   fandom_ability_text: string;
   color_hex: string | null;
   icon_url: string | null;
+  // Color propio del marco para las cartas de este género (ver lib/cards/frame.ts).
+  frame_recolor: boolean;
+  frame_color_hex: string | null;
 };
 
 export type Trait = {

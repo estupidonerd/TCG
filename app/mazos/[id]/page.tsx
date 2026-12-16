@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCardArtContext } from "@/lib/supabase/card-art";
+import { setFrameFor } from "@/lib/cards/frame";
 import { DeckBuilder } from "@/app/mazos/deck-builder";
 import type { BuilderCard } from "@/app/mazos/deck-builder";
 import type { Deck, DeckCard } from "@/lib/supabase/types";
@@ -36,7 +37,7 @@ export default async function EditarMazoPage({
     supabase
       .from("cards")
       .select(
-        "id, slug, name, rarity, image_front_url, genre_id, trait_id, power, score, use_card_name_as_display, display_line_1, display_line_2, display_line_3, apply_art_template, name_shadow_intensity, name_font_size, name_line_height",
+        "id, set_id, slug, name, rarity, image_front_url, genre_id, trait_id, power, score, use_card_name_as_display, display_line_1, display_line_2, display_line_3, apply_art_template, name_shadow_intensity, name_font_size, name_line_height",
       )
       .eq("is_active", true),
     supabase.from("genres").select("id, name, sort_order").order("sort_order"),
@@ -54,12 +55,13 @@ export default async function EditarMazoPage({
   );
 
   const myCards: BuilderCard[] = (
-    (cards as Omit<BuilderCard, "owned" | "genre" | "trait">[] | null) ?? []
+    (cards as (Omit<BuilderCard, "owned" | "genre" | "trait" | "cardSet"> & { set_id: string })[] | null) ?? []
   )
     .filter((c) => ownedMap.has(c.id))
     .map((c) => ({
       ...c,
       owned: ownedMap.get(c.id)!,
+      cardSet: setFrameFor(cardArt.setFrames, c.set_id),
       genre: c.genre_id ? (cardArt.genresById.get(c.genre_id) ?? null) : null,
       trait: c.trait_id ? (cardArt.traitsById.get(c.trait_id) ?? null) : null,
     }));

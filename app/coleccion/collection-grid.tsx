@@ -13,6 +13,7 @@ import type {
   TradeDefault,
 } from "@/lib/supabase/types";
 import { CollectionCardTile } from "@/components/coleccion/collection-card-tile";
+import { indexSetFrames, setFrameFor } from "@/lib/cards/frame";
 import { TradeSettingsModal } from "@/components/coleccion/trade-settings-modal";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CollectionRings } from "@/components/coleccion/collection-rings";
@@ -117,6 +118,7 @@ export function CollectionGrid({
   };
 
   const setsById = useMemo(() => new Map(sets.map((s) => [s.id, s])), [sets]);
+  const setFrames = useMemo(() => indexSetFrames(sets), [sets]);
   const genresById = useMemo(() => new Map(genres.map((g) => [g.id, g])), [genres]);
   const traitsById = useMemo(() => new Map(traits.map((t) => [t.id, t])), [traits]);
 
@@ -306,6 +308,7 @@ export function CollectionGrid({
             genre={card.genre_id ? (genresById.get(card.genre_id) ?? null) : null}
             trait={card.trait_id ? (traitsById.get(card.trait_id) ?? null) : null}
             cardTemplate={cardTemplate}
+            cardSet={setFrameFor(setFrames, card.set_id)}
           />
         ))}
       </div>

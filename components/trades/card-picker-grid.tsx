@@ -5,6 +5,8 @@ import Image from "next/image";
 import { RARITY_BORDER_CLASS } from "@/lib/supabase/rarity-colors";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CardArtOverlay } from "@/components/cards/card-art-overlay";
+import { CardShield } from "@/components/cards/card-shield";
+import type { SetFrame } from "@/lib/cards/frame";
 import { VariantMark } from "@/components/cards/variant-mark";
 import { SecretMark } from "@/components/cards/secret-mark";
 import type { CardTemplate, Genre, Rarity, Trait } from "@/lib/supabase/types";
@@ -24,7 +26,8 @@ export type PickableCard = {
   name_shadow_intensity: number;
   name_font_size: number;
   name_line_height: number;
-  genre: Pick<Genre, "color_hex" | "icon_url"> | null;
+  cardSet: SetFrame | null;
+  genre: Pick<Genre, "color_hex" | "icon_url" | "frame_recolor" | "frame_color_hex"> | null;
   trait: Pick<Trait, "color_hex" | "icon_url"> | null;
   // true si es una carta variante (se marca con ❖).
   isVariant?: boolean;
@@ -106,13 +109,15 @@ export function CardPickerGrid({
                           alt={card.name}
                           fill
                           sizes="150px"
-                          className="object-cover"
+                          className="card-no-save object-cover"
                           draggable={false}
                           onContextMenu={(event) => event.preventDefault()}
                         />
+                        <CardShield />
                         <CardArtOverlay
                           variant="coleccion"
                           template={cardTemplate}
+                          cardSet={card.cardSet}
                           applyArtTemplate={card.apply_art_template}
                           name={card.name}
                           useCardNameAsDisplay={card.use_card_name_as_display}

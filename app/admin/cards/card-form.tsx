@@ -11,6 +11,7 @@ import { SubmitButton, ErrorMessage } from "@/components/admin/submit-button";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
 import { CardPickerField } from "@/components/admin/card-picker-field";
 import { CardArtOverlay } from "@/components/cards/card-art-overlay";
+import { indexSetFrames, setFrameFor } from "@/lib/cards/frame";
 import { slugify } from "@/lib/utils/slugify";
 import {
   PRINT_MIN_HEIGHT_POSTAL,
@@ -700,6 +701,7 @@ export function CardForm({
           <CardArtOverlay
             variant={previewTab === "carta" ? "coleccion" : previewTab}
             template={cardTemplate}
+            cardSet={setFrameFor(indexSetFrames(sets), setId)}
             applyArtTemplate={applyArtTemplate}
             name={name}
             useCardNameAsDisplay={useCardNameAsDisplay}

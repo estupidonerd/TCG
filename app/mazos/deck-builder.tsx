@@ -1,5 +1,6 @@
 "use client";
 
+import type { SetFrame } from "@/lib/cards/frame";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -26,7 +27,8 @@ export type BuilderCard = {
   name_shadow_intensity: number;
   name_font_size: number;
   name_line_height: number;
-  genre: Pick<Genre, "color_hex" | "icon_url"> | null;
+  cardSet: SetFrame | null;
+  genre: Pick<Genre, "color_hex" | "icon_url" | "frame_recolor" | "frame_color_hex"> | null;
   trait: Pick<Trait, "color_hex" | "icon_url"> | null;
   owned: number;
 };

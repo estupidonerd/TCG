@@ -4,16 +4,19 @@ import { useMemo, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { CodeInput } from "@/components/canjear/code-input";
 import { PackOpening } from "@/components/canjear/pack-opening";
+import type { SetFrames } from "@/lib/cards/frame";
 import type { CardTemplate, Genre, RedeemResult, Trait } from "@/lib/supabase/types";
 
 export function RedeemForm({
   cardBackUrl,
   cardTemplate,
+  setFrames,
   genres,
   traits,
 }: {
   cardBackUrl: string | null;
   cardTemplate: CardTemplate | null;
+  setFrames: SetFrames;
   genres: Genre[];
   traits: Trait[];
 }) {
@@ -54,6 +57,7 @@ export function RedeemForm({
         cards={result.cards}
         cardBackUrl={cardBackUrl}
         cardTemplate={cardTemplate}
+        setFrames={setFrames}
         genresById={genresById}
         traitsById={traitsById}
         packImageUrl={result.pack_image_url}

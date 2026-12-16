@@ -15,6 +15,8 @@ import {
 import { capitalizeFirst } from "@/lib/utils/capitalize";
 import { formatScore } from "@/lib/utils/format-score";
 import { CardArtOverlay } from "@/components/cards/card-art-overlay";
+import { CardShield } from "@/components/cards/card-shield";
+import type { SetFrame } from "@/lib/cards/frame";
 import { CardFoil, getFoilKind } from "@/components/cards/card-foil";
 import { VariantMark } from "@/components/cards/variant-mark";
 import { SecretMark } from "@/components/cards/secret-mark";
@@ -26,6 +28,7 @@ export function CardDetail({
   trait,
   cardBackUrl,
   cardTemplate,
+  cardSet,
   quantity,
   publicQuantity,
   deckReserved,
@@ -37,6 +40,7 @@ export function CardDetail({
   trait: Trait | null;
   cardBackUrl: string | null;
   cardTemplate: CardTemplate | null;
+  cardSet: SetFrame | null;
   quantity: number;
   publicQuantity: number;
   deckReserved: number;
@@ -145,13 +149,15 @@ export function CardDetail({
                           fill
                           priority
                           sizes="(max-width: 1024px) 90vw, 45vw"
-                          className="object-cover"
+                          className="card-no-save object-cover"
                           draggable={false}
                           onContextMenu={(event) => event.preventDefault()}
                         />
+                        <CardShield />
                         <CardArtOverlay
                           variant="coleccion"
                           template={cardTemplate}
+                          cardSet={cardSet}
                           applyArtTemplate={card.apply_art_template}
                           name={card.name}
                           useCardNameAsDisplay={card.use_card_name_as_display}

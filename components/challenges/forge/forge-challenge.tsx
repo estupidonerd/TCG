@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { PackOpening } from "@/components/canjear/pack-opening";
+import { CardShield } from "@/components/cards/card-shield";
+import type { SetFrames } from "@/lib/cards/frame";
+import { useCardSetFrames } from "@/lib/hooks/use-card-set-frames";
 import { CoinAmount } from "@/components/coins/coin-amount";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useWallet } from "@/components/providers/wallet-provider";
@@ -34,12 +37,14 @@ const DEFAULT_MAX = 6;
 // botón de forjar. Todo se decide en la base: aquí solo se elige y se muestra el resultado.
 export function ForgeChallenge({
   cardTemplate,
+  setFrames,
   genres,
   traits,
   cardBackUrl,
   tradeDefault,
 }: {
   cardTemplate: CardTemplate | null;
+  setFrames: SetFrames;
   genres: Genre[];
   traits: Trait[];
   cardBackUrl: string | null;
@@ -107,6 +112,7 @@ export function ForgeChallenge({
   const total = selectionTotal(selection);
   const button = forgeButton(preview, total, min, max);
   const cardsById = useMemo(() => new Map(cards.map((c) => [c.card_id, c])), [cards]);
+  const cardSetFor = useCardSetFrames(setFrames, cards.map((c) => c.card_id));
   const placed = Array.from(selection.entries())
     .map(([cardId, qty]) => ({ card: cardsById.get(cardId), qty }))
     .filter((x): x is { card: ForgeCard; qty: number } => Boolean(x.card));
@@ -149,6 +155,7 @@ export function ForgeChallenge({
           cards={[result.card]}
           cardBackUrl={cardBackUrl}
           cardTemplate={cardTemplate}
+          setFrames={setFrames}
           genresById={genresById}
           traitsById={traitsById}
           packImageUrl={null}
@@ -247,7 +254,10 @@ export function ForgeChallenge({
               <li key={card.card_id} className="flex items-center gap-3 rounded-xl border border-line px-2 py-1.5">
                 <div className="relative h-12 w-9 shrink-0 overflow-hidden rounded border border-line bg-gray-200">
                   {card.image_front_url && (
-                    <Image src={card.image_front_url} alt="" fill sizes="40px" className="object-cover" draggable={false} />
+                    <>
+                      <Image src={card.image_front_url} alt="" fill sizes="40px" className="card-no-save object-cover" draggable={false} onContextMenu={(event) => event.preventDefault()} />
+                      <CardShield />
+                    </>
                   )}
                 </div>
                 <span className="min-w-0 flex-1 truncate text-sm font-semibold text-fg">
@@ -328,6 +338,7 @@ export function ForgeChallenge({
                 placed={selection.get(card.card_id) ?? 0}
                 full={total >= max}
                 cardTemplate={cardTemplate}
+                cardSet={cardSetFor(card.card_id)}
                 genre={card.genre_id ? (genresById.get(card.genre_id) ?? null) : null}
                 trait={card.trait_id ? (traitsById.get(card.trait_id) ?? null) : null}
                 onAdd={() => setSelection((current) => addCopy(current, card, max))}

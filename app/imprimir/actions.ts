@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { indexSetFrames, setFrameFor, type SetFrame } from "@/lib/cards/frame";
 import type { CardTemplate, Genre, Trait } from "@/lib/supabase/types";
 
 const SIGNED_URL_TTL_SECONDS = 60 * 15;
@@ -19,7 +20,8 @@ export type PrintCardAsset = {
   displayLine3: string | null;
   chapterInfo: string | null;
   artist: string | null;
-  genre: Pick<Genre, "color_hex" | "icon_url"> | null;
+  cardSet: SetFrame | null;
+  genre: Pick<Genre, "color_hex" | "icon_url" | "frame_recolor" | "frame_color_hex"> | null;
   trait: Pick<Trait, "color_hex" | "icon_url"> | null;
   applyArtTemplate: boolean;
   nameShadowIntensity: number;
@@ -60,12 +62,12 @@ export async function getPrintAssets(cardIds: string[]): Promise<PrintAssets> {
   const ownedIds = (ownedRows ?? []).map((row) => row.card_id as string);
   if (ownedIds.length === 0) return empty;
 
-  const [{ data: cardsData }, { data: settings }, { data: genresData }, { data: traitsData }] =
+  const [{ data: cardsData }, { data: settings }, { data: genresData }, { data: traitsData }, { data: setsData }] =
     await Promise.all([
       supabase
         .from("cards")
         .select(
-          "id, name, print_front_url, image_front_url, power, score, artist, genre_id, trait_id, use_card_name_as_display, display_line_1, display_line_2, display_line_3, chapter_info, apply_art_template, name_shadow_intensity, name_font_size, name_line_height",
+          "id, set_id, name, print_front_url, image_front_url, power, score, artist, genre_id, trait_id, use_card_name_as_display, display_line_1, display_line_2, display_line_3, chapter_info, apply_art_template, name_shadow_intensity, name_font_size, name_line_height",
         )
         .in("id", ownedIds),
       supabase
@@ -73,9 +75,12 @@ export async function getPrintAssets(cardIds: string[]): Promise<PrintAssets> {
         .select("card_back_print_url, postal_back_print_url, card_template")
         .eq("id", true)
         .single(),
-      supabase.from("genres").select("id, color_hex, icon_url"),
+      supabase.from("genres").select("*"),
       supabase.from("traits").select("id, color_hex, icon_url"),
+      supabase.from("card_sets").select("*"),
     ]);
+
+  const setFrames = indexSetFrames(setsData);
 
   const genresById = new Map((genresData ?? []).map((g) => [g.id as string, g]));
   const traitsById = new Map((traitsData ?? []).map((t) => [t.id as string, t]));
@@ -100,6 +105,7 @@ export async function getPrintAssets(cardIds: string[]): Promise<PrintAssets> {
     (cardsData ?? []).map(async (card) => {
       const base = {
         id: card.id as string,
+        cardSet: setFrameFor(setFrames, card.set_id as string),
         name: card.name as string,
         power: card.power as number | null,
         score: card.score as number | null,

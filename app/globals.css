@@ -130,6 +130,14 @@ h6 {
    grilla de /coleccion, donde hay cientos a la vez). No reemplaza el border
    de color por rareza que ya tiene cada carta: se suma encima vía
    box-shadow inset, que es una propiedad aparte del border real. */
+/* Ilustración de una carta en las vistas del jugador (la <img> y la capa CardShield que va encima): sin menú
+   de guardar de iPhone al mantener presionado y sin selección. */
+.card-no-save {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 .card-relief {
   box-shadow:
     0 3px 6px rgba(0, 0, 33, 0.28),

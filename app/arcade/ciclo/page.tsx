@@ -1,6 +1,7 @@
 import { ChallengeTab } from "@/components/challenges/challenge-tab";
 import { LegendaryChallenge } from "@/components/challenges/legendary/legendary-challenge";
 import { createClient } from "@/lib/supabase/server";
+import { indexSetFrames } from "@/lib/cards/frame";
 import type { LegendaryState } from "@/lib/shop/types";
 import type { CardTemplate, GameSettings, Genre, TradeDefault, Trait } from "@/lib/supabase/types";
 
@@ -13,11 +14,12 @@ export default async function LegendaryPage() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const [{ data: state }, { data: settings }, { data: genres }, { data: traits }, { data: profile }] = await Promise.all([
+  const [{ data: state }, { data: settings }, { data: genres }, { data: traits }, { data: sets }, { data: profile }] = await Promise.all([
     supabase.rpc("get_my_legendary"),
     supabase.from("game_settings").select("card_template, card_back_screen_url").eq("id", true).single(),
     supabase.from("genres").select("*").order("sort_order"),
     supabase.from("traits").select("*").order("sort_order"),
+    supabase.from("card_sets").select("*"),
     user
       ? supabase.from("profiles").select("trade_default").eq("id", user.id).single()
       : Promise.resolve({ data: null }),
@@ -31,6 +33,7 @@ export default async function LegendaryPage() {
         <LegendaryChallenge
           initial={legendary}
           cardTemplate={(s?.card_template as CardTemplate | null) ?? null}
+          setFrames={indexSetFrames(sets)}
           genres={(genres as Genre[] | null) ?? []}
           traits={(traits as Trait[] | null) ?? []}
           cardBackUrl={s?.card_back_screen_url ?? null}

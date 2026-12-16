@@ -8,6 +8,7 @@ import { CardTemplateForm, type TemplateSampleCard } from "./card-template-form"
 import { TestClockSection } from "./test-clock-section";
 import { DeckLimitForm } from "./deck-limit-form";
 import { isTestEnv } from "@/lib/config/app-env";
+import { indexSetFrames, setFrameFor } from "@/lib/cards/frame";
 import type { CardTemplate, GameSettings, Genre, Trait } from "@/lib/supabase/types";
 
 const SIGNED_URL_TTL_SECONDS = 60 * 10;
@@ -57,7 +58,7 @@ export default async function AdminAjustesPage() {
   await requireAdminOrRedirect();
 
   const supabase = await createClient();
-  const [{ data: settings }, { data: genres }, { data: traits }, { data: sampleCardsData }] =
+  const [{ data: settings }, { data: genres }, { data: traits }, { data: sampleCardsData }, { data: sets }] =
     await Promise.all([
       supabase
         .from("game_settings")
@@ -66,12 +67,7 @@ export default async function AdminAjustesPage() {
         )
         .eq("id", true)
         .single(),
-      supabase
-        .from("genres")
-        .select(
-          "id, slug, name, sort_order, base_ability_name, base_ability_text, fandom_ability_name, fandom_ability_text, color_hex, icon_url",
-        )
-        .order("sort_order"),
+      supabase.from("genres").select("*").order("sort_order"),
       supabase
         .from("traits")
         .select("id, slug, name, sort_order, ability_name, ability_text, color_hex, icon_url")
@@ -79,13 +75,15 @@ export default async function AdminAjustesPage() {
       supabase
         .from("cards")
         .select(
-          "id, name, image_front_url, power, score, use_card_name_as_display, display_line_1, display_line_2, display_line_3, chapter_info, artist, genre_id, trait_id, apply_art_template, name_shadow_intensity, name_font_size, name_line_height",
+          "id, set_id, name, image_front_url, power, score, use_card_name_as_display, display_line_1, display_line_2, display_line_3, chapter_info, artist, genre_id, trait_id, apply_art_template, name_shadow_intensity, name_font_size, name_line_height",
         )
         .eq("is_active", true)
         .not("image_front_url", "is", null)
         .order("sort_order")
         .limit(20),
+      supabase.from("card_sets").select("*"),
     ]);
+  const setFrames = indexSetFrames(sets);
 
   const typedSettings = settings as GameSettings | null;
   const typedGenres = (genres ?? []) as Genre[];
@@ -95,6 +93,7 @@ export default async function AdminAjustesPage() {
 
   const sampleCards: TemplateSampleCard[] = (sampleCardsData ?? []).map((card) => ({
     id: card.id as string,
+    cardSet: setFrameFor(setFrames, card.set_id as string),
     name: card.name as string,
     image_front_url: card.image_front_url as string | null,
     power: card.power as number | null,
@@ -141,7 +140,7 @@ export default async function AdminAjustesPage() {
 
       <DeckLimitForm initialMax={typedSettings?.max_decks_per_user ?? 1} />
 
-      <GenresForm genres={typedGenres} />
+      <GenresForm genres={typedGenres} marcoUrl={typedSettings?.card_template?.marco_url ?? null} />
       <TraitsForm traits={typedTraits} />
       <CardTemplateForm
         initialTemplate={mergeCardTemplate(typedSettings?.card_template, DEFAULT_CARD_TEMPLATE)}

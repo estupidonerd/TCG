@@ -39,15 +39,11 @@ export default async function ColeccionPage() {
         .eq("is_active", true)
         .order("sort_order"),
       supabase
+        // "*" trae también el marco de cada expansión (y no falla si esas columnas todavía no existen).
         .from("card_sets")
-        .select("id, name, slug, description, released_at, is_active")
+        .select("*")
         .order("released_at"),
-      supabase
-        .from("genres")
-        .select(
-          "id, slug, name, sort_order, base_ability_name, base_ability_text, fandom_ability_name, fandom_ability_text, color_hex, icon_url",
-        )
-        .order("sort_order"),
+      supabase.from("genres").select("*").order("sort_order"),
       supabase
         .from("traits")
         .select("id, slug, name, sort_order, ability_name, ability_text, color_hex, icon_url")

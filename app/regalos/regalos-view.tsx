@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useGiftStatus } from "@/components/providers/gift-status-provider";
 import { PackOpening } from "@/components/canjear/pack-opening";
 import { PackSkinLayer, usePackShine } from "@/components/canjear/pack-skin";
+import type { SetFrames } from "@/lib/cards/frame";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatColombiaDateTime } from "@/lib/utils/colombia-time";
 import { RARITY_LABELS } from "@/lib/supabase/types";
@@ -40,6 +41,7 @@ export function RegalosView({
   loadError,
   cardBackUrl,
   cardTemplate,
+  setFrames,
   genres,
   traits,
 }: {
@@ -47,6 +49,7 @@ export function RegalosView({
   loadError: string | null;
   cardBackUrl: string | null;
   cardTemplate: CardTemplate | null;
+  setFrames: SetFrames;
   genres: Genre[];
   traits: Trait[];
 }) {
@@ -91,6 +94,7 @@ export function RegalosView({
         cards={current.cards}
         cardBackUrl={cardBackUrl}
         cardTemplate={cardTemplate}
+        setFrames={setFrames}
         genresById={genresById}
         traitsById={traitsById}
         packImageUrl={current.pack_image_url}

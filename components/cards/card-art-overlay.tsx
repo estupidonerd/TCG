@@ -2,12 +2,15 @@
 
 import type { CSSProperties } from "react";
 import type { CardTemplate } from "@/lib/supabase/types";
+import { resolveCardFrame, resolveIconColor, type CardFrame, type GenreFrame, type SetFrame } from "@/lib/cards/frame";
 import { useFitText } from "@/lib/hooks/use-fit-text";
 import { formatScore } from "@/lib/utils/format-score";
 
 export type CardArtOverlayVariant = "coleccion" | "impresion" | "postal";
 
 type IconInfo = { color_hex: string | null; icon_url: string | null } | null | undefined;
+// El género trae además su color de marco.
+type GenreInfo = ({ color_hex: string | null; icon_url: string | null } & GenreFrame) | null | undefined;
 
 // Superposición en vivo (CSS/DOM, nunca genera ni guarda una imagen) del
 // marco, íconos, Poder, Score, nombre y línea de crédito de una carta. Se
@@ -22,10 +25,13 @@ type IconInfo = { color_hex: string | null; icon_url: string | null } | null | u
 //
 // Regla de color: los 4 elementos (ícono de Género, ícono de Rasgo, Poder y
 // Score) se recolorean con el color_hex del GÉNERO -- el Rasgo no tiene
-// color propio.
+// color propio --, salvo que la expansión de la carta traiga su color de
+// íconos (resolveIconColor). El marco lo decide resolveCardFrame con la
+// plantilla, el género y la expansión de la carta.
 export function CardArtOverlay({
   variant,
   template,
+  cardSet,
   applyArtTemplate = true,
   name,
   useCardNameAsDisplay,
@@ -45,6 +51,8 @@ export function CardArtOverlay({
 }: {
   variant: CardArtOverlayVariant;
   template: CardTemplate | null;
+  // Marco de la expansión de la carta. null = la expansión no cambia nada.
+  cardSet: SetFrame | null;
   // Cartas especiales cuyo arte ya trae todo integrado: no se les superpone
   // nada, en ningún lado.
   applyArtTemplate?: boolean;
@@ -61,7 +69,7 @@ export function CardArtOverlay({
   nameLineHeight?: number;
   power?: number | null;
   score?: number | null;
-  genre?: IconInfo;
+  genre?: GenreInfo;
   trait?: IconInfo;
   chapterInfo?: string | null;
   artist?: string | null;
@@ -83,7 +91,7 @@ export function CardArtOverlay({
   const showFrameAndStats = variant !== "postal";
   // La postal es SOLO arte + texto de crédito -- ni siquiera el nombre.
   const showName = variant !== "postal";
-  const genreColor = genre?.color_hex ?? null;
+  const iconColor = resolveIconColor(genre, cardSet);
   const shadowAlpha = Math.max(0, Math.min(100, nameShadowIntensity ?? 50)) / 100;
 
   return (
@@ -92,20 +100,13 @@ export function CardArtOverlay({
       style={{ containerType: "inline-size" }}
       aria-hidden
     >
-      {showFrameAndStats && template.marco_url && (
-        // eslint-disable-next-line @next/next/no-img-element -- marco decorativo, no necesita optimización de next/image
-        <img
-          src={template.marco_url}
-          alt=""
-          className="absolute inset-0 h-full w-full object-fill"
-        />
-      )}
+      {showFrameAndStats && <CardFrameLayer frame={resolveCardFrame(template, genre, cardSet)} />}
 
       {showFrameAndStats && (
         <>
           <MaskedIcon
             url={genre?.icon_url ?? null}
-            color={genreColor}
+            color={iconColor}
             sizePercent={template["tamaño_iconos"]}
             style={{
               top: `${template.icono_genero.offset_y}%`,
@@ -114,7 +115,7 @@ export function CardArtOverlay({
           />
           <MaskedIcon
             url={trait?.icon_url ?? null}
-            color={genreColor}
+            color={iconColor}
             sizePercent={template["tamaño_iconos"]}
             style={{
               bottom: `${template.icono_rasgo.offset_y}%`,
@@ -129,14 +130,14 @@ export function CardArtOverlay({
               anclado por el borde: "X", "1", "10" y "9.9" tienen ancho
               distinto, así que anclar por el borde los dejaba corridos
               unos respecto de otros según cuántos caracteres tuvieran. */}
-          {genreColor && (
+          {iconColor && (
             <span
               className="absolute font-card-name font-black leading-none"
               style={{
                 bottom: `${template.score.offset_y}%`,
                 left: `${template.score.offset_x}%`,
                 fontSize: `${template["tamaño_score"]}cqw`,
-                color: genreColor,
+                color: iconColor,
                 transform: `translateX(-50%) scaleY(${(template["altura_poder_score"] ?? 100) / 100})`,
                 transformOrigin: "bottom left",
               }}
@@ -148,14 +149,14 @@ export function CardArtOverlay({
           {/* Poder: visible siempre, como cualquier otro dato de la carta.
               Color del Género, sin sombra. Sin poder asignado, "X".
               Centrado en el punto del offset, mismo motivo que Score. */}
-          {genreColor && (
+          {iconColor && (
             <span
               className="absolute font-card-name font-black leading-none"
               style={{
                 top: `${template.poder.offset_y}%`,
                 right: `${template.poder.offset_x}%`,
                 fontSize: `${template["tamaño_poder"]}cqw`,
-                color: genreColor,
+                color: iconColor,
                 transform: `translateX(50%) scaleY(${(template["altura_poder_score"] ?? 100) / 100})`,
                 transformOrigin: "top right",
               }}
@@ -195,6 +196,39 @@ export function CardArtOverlay({
         />
       )}
     </div>
+  );
+}
+
+// El marco genérico o el propio de la expansión son una <img>. Recoloreado es
+// la misma técnica de máscara que los íconos: la transparencia del marco
+// recorta un bloque del color, estirado a toda la carta igual que el
+// object-fill de la <img>.
+export function CardFrameLayer({ frame }: { frame: CardFrame }) {
+  if (frame.kind === "none") return null;
+  if (frame.kind === "generic" && frame.color) {
+    return (
+      <div
+        className="absolute inset-0"
+        data-card-frame="tinted"
+        style={{
+          backgroundColor: frame.color,
+          WebkitMaskImage: `url(${frame.url})`,
+          maskImage: `url(${frame.url})`,
+          WebkitMaskRepeat: "no-repeat",
+          maskRepeat: "no-repeat",
+          WebkitMaskSize: "100% 100%",
+          maskSize: "100% 100%",
+        }}
+      />
+    );
+  }
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- marco decorativo, no necesita optimización de next/image
+    <img
+      src={frame.url}
+      alt=""
+      className="absolute inset-0 h-full w-full object-fill"
+    />
   );
 }
 
