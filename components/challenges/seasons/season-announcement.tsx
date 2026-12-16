@@ -1,3 +1,7 @@
+"use client";
+
+import type { SetFrames } from "@/lib/cards/frame";
+import { useCardSetFrames } from "@/lib/hooks/use-card-set-frames";
 import { LegendaryCard } from "@/components/challenges/legendary/legendary-card";
 import type { CardTemplate, Genre, Trait } from "@/lib/supabase/types";
 import type { PreviousSeason } from "@/lib/seasons/types";
@@ -9,15 +13,19 @@ import { WinnersList } from "./season-winners";
 export function SeasonAnnouncement({
   previous,
   cardTemplate,
+  setFrames,
   genresById,
   traitsById,
 }: {
   previous: PreviousSeason;
   cardTemplate: CardTemplate | null;
+  setFrames: SetFrames;
   genresById: Map<string, Genre>;
   traitsById: Map<string, Trait>;
 }) {
   const a = previous.announcement;
+  const prizeCardId = a?.my_prize_card?.card_id;
+  const cardSetFor = useCardSetFrames(setFrames, prizeCardId ? [prizeCardId] : []);
   if (!a) return null;
   const card = a.my_prize_card;
   return (
@@ -42,6 +50,7 @@ export function SeasonAnnouncement({
             <LegendaryCard
               card={card}
               cardTemplate={cardTemplate}
+              cardSet={cardSetFor(card.card_id)}
               genre={card.genre_id ? (genresById.get(card.genre_id) ?? null) : null}
               trait={card.trait_id ? (traitsById.get(card.trait_id) ?? null) : null}
             />

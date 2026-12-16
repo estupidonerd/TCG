@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PackOpening } from "@/components/canjear/pack-opening";
+import { indexSetFrames, type SetFrames } from "@/lib/cards/frame";
 import { CoinAmount } from "@/components/coins/coin-amount";
 import { useUser } from "@/components/providers/user-provider";
 import { useWallet } from "@/components/providers/wallet-provider";
@@ -19,6 +20,7 @@ import {
 type Extras = {
   cardBackUrl: string | null;
   cardTemplate: CardTemplate | null;
+  setFrames: SetFrames;
   genresById: Map<string, Genre>;
   traitsById: Map<string, Trait>;
   tradeDefault: TradeDefault;
@@ -44,9 +46,10 @@ export function WeeklyRevealGate() {
 
   const loadExtras = useCallback(async (uid: string): Promise<Extras> => {
     const supabase = createClient();
-    const [genres, traits, settings, profile] = await Promise.all([
+    const [genres, traits, sets, settings, profile] = await Promise.all([
       supabase.from("genres").select("*"),
       supabase.from("traits").select("*"),
+      supabase.from("card_sets").select("*"),
       supabase.from("game_settings").select("card_template, card_back_screen_url").eq("id", true).single(),
       supabase.from("profiles").select("trade_default").eq("id", uid).single(),
     ]);
@@ -54,6 +57,7 @@ export function WeeklyRevealGate() {
     return {
       cardBackUrl: s?.card_back_screen_url ?? null,
       cardTemplate: (s?.card_template as CardTemplate | null) ?? null,
+      setFrames: indexSetFrames(sets.data),
       genresById: new Map(((genres.data ?? []) as Genre[]).map((g) => [g.id, g])),
       traitsById: new Map(((traits.data ?? []) as Trait[]).map((t) => [t.id, t])),
       tradeDefault: ((profile.data?.trade_default as TradeDefault | undefined) ?? "publicas") as TradeDefault,
@@ -115,6 +119,7 @@ export function WeeklyRevealGate() {
         cards={[current.card]}
         cardBackUrl={extras.cardBackUrl}
         cardTemplate={extras.cardTemplate}
+        setFrames={extras.setFrames}
         genresById={extras.genresById}
         traitsById={extras.traitsById}
         packImageUrl={null}

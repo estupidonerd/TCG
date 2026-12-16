@@ -6,6 +6,8 @@ import { RARITY_LABELS } from "@/lib/supabase/types";
 import { RARITY_BORDER_CLASS } from "@/lib/supabase/rarity-colors";
 import type { ForgeCard } from "@/lib/forge/types";
 import { CardArtOverlay } from "@/components/cards/card-art-overlay";
+import { CardShield } from "@/components/cards/card-shield";
+import type { SetFrame } from "@/lib/cards/frame";
 import { VariantMark } from "@/components/cards/variant-mark";
 
 // Una carta de la forja: se toca para poner una copia. Las marcas (copias libres y ❖ de las
@@ -16,6 +18,7 @@ export function ForgeCardTile({
   placed,
   full,
   cardTemplate,
+  cardSet,
   genre,
   trait,
   onAdd,
@@ -27,6 +30,7 @@ export function ForgeCardTile({
   // El máximo de cartas ya se alcanzó.
   full: boolean;
   cardTemplate: CardTemplate | null;
+  cardSet: SetFrame | null;
   genre: Genre | null;
   trait: Trait | null;
   onAdd: () => void;
@@ -52,13 +56,15 @@ export function ForgeCardTile({
               alt=""
               fill
               sizes="(max-width: 640px) 30vw, 140px"
-              className="object-cover"
+              className="card-no-save object-cover"
               draggable={false}
               onContextMenu={(event) => event.preventDefault()}
             />
+            <CardShield />
             <CardArtOverlay
               variant="coleccion"
               template={cardTemplate}
+              cardSet={cardSet}
               applyArtTemplate={card.apply_art_template}
               name={card.name}
               useCardNameAsDisplay={card.use_card_name_as_display}

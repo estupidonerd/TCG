@@ -15,13 +15,11 @@ export default async function NewCardPage() {
     await Promise.all([
       supabase
         .from("card_sets")
-        .select("id, name, slug, description, released_at, is_active")
+        .select("*")
         .order("name"),
       supabase
         .from("genres")
-        .select(
-          "id, slug, name, sort_order, base_ability_name, base_ability_text, fandom_ability_name, fandom_ability_text, color_hex, icon_url",
-        )
+        .select("*")
         .order("sort_order"),
       supabase
         .from("traits")

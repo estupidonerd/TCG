@@ -12,6 +12,7 @@ import {
 import type { PastSeason, SeasonProgress, SeasonWinner } from "@/lib/seasons/types";
 import type { CardTemplate, Genre, Trait } from "@/lib/supabase/types";
 import { PastSeasons } from "./past-seasons";
+import type { SetFrames } from "@/lib/cards/frame";
 import { SeasonAnnouncement } from "./season-announcement";
 import { getSeasonProgress, getSeasonWinners, markSeasonEndSeen, markSeasonPrizeSeen } from "./season-api";
 import { SeasonEndWindow } from "./season-end-window";
@@ -26,12 +27,14 @@ export function SeasonChallenge({
   initial,
   past,
   cardTemplate,
+  setFrames,
   genres,
   traits,
 }: {
   initial: SeasonProgress;
   past: PastSeason[];
   cardTemplate: CardTemplate | null;
+  setFrames: SetFrames;
   genres: Genre[];
   traits: Trait[];
 }) {
@@ -116,7 +119,7 @@ export function SeasonChallenge({
       )}
 
       {previous?.announcement && (
-        <SeasonAnnouncement previous={previous} cardTemplate={cardTemplate} genresById={genresById} traitsById={traitsById} />
+        <SeasonAnnouncement previous={previous} cardTemplate={cardTemplate} setFrames={setFrames} genresById={genresById} traitsById={traitsById} />
       )}
 
       {season && me ? (

@@ -6,6 +6,8 @@ import { RARITY_LABELS } from "@/lib/supabase/types";
 import type { CardTemplate, Genre, RedeemedCard, Rarity, Trait } from "@/lib/supabase/types";
 import { RARITY_BORDER_CLASS, RARITY_HEX } from "@/lib/supabase/rarity-colors";
 import { CardArtOverlay } from "@/components/cards/card-art-overlay";
+import { CardShield } from "@/components/cards/card-shield";
+import type { SetFrame } from "@/lib/cards/frame";
 import { CardFoil, getFoilKind } from "@/components/cards/card-foil";
 
 // Pulso de brillo una sola vez para rara/épica/legendaria, del color de su
@@ -18,6 +20,7 @@ export function FlipCard({
   card,
   cardBackUrl,
   cardTemplate,
+  cardSet,
   genre,
   trait,
   flipped,
@@ -28,6 +31,7 @@ export function FlipCard({
   card: RedeemedCard;
   cardBackUrl: string | null;
   cardTemplate: CardTemplate | null;
+  cardSet: SetFrame | null;
   genre: Genre | null;
   trait: Trait | null;
   flipped: boolean;
@@ -96,13 +100,15 @@ export function FlipCard({
                   <img
                     src={card.image_front_url}
                     alt={card.name}
-                    className="h-full w-full object-cover"
+                    className="card-no-save h-full w-full object-cover"
                     draggable={false}
                     onContextMenu={(event) => event.preventDefault()}
                   />
+                  <CardShield />
                   <CardArtOverlay
                     variant="coleccion"
                     template={cardTemplate}
+                    cardSet={cardSet}
                     applyArtTemplate={card.apply_art_template}
                     name={card.name}
                     useCardNameAsDisplay={card.use_card_name_as_display}

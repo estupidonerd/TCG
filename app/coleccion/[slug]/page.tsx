@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { CardDetail } from "@/components/coleccion/card-detail";
+import { indexSetFrames, setFrameFor } from "@/lib/cards/frame";
 import { sortCardsBySet } from "@/lib/utils/sort-cards-by-set";
 import { canViewCardDetail } from "@/lib/trades/variants";
 import { isSecretCard } from "@/lib/cards/secret";
@@ -56,9 +57,7 @@ export default async function CardDetailPage({
     typedCard.genre_id
       ? supabase
           .from("genres")
-          .select(
-            "id, slug, name, sort_order, base_ability_name, base_ability_text, fandom_ability_name, fandom_ability_text, color_hex, icon_url",
-          )
+          .select("*")
           .eq("id", typedCard.genre_id)
           .single()
       : Promise.resolve({ data: null }),
@@ -87,7 +86,7 @@ export default async function CardDetailPage({
       .from("cards")
       .select("id, slug, set_id, sort_order")
       .eq("is_active", true),
-    supabase.from("card_sets").select("id, released_at").order("released_at"),
+    supabase.from("card_sets").select("*").order("released_at"),
     // user_cards solo tiene filas para cartas que el usuario tiene (quantity
     // siempre > 0 por constraint), así que con que exista la fila alcanza.
     supabase.from("user_cards").select("card_id").eq("user_id", user!.id),
@@ -137,6 +136,7 @@ export default async function CardDetailPage({
       trait={trait as Trait | null}
       cardBackUrl={(settings as GameSettings | null)?.card_back_screen_url ?? null}
       cardTemplate={(settings as GameSettings | null)?.card_template as CardTemplate | null}
+      cardSet={setFrameFor(indexSetFrames(sets), typedCard.set_id)}
       quantity={userCard?.quantity ?? 0}
       publicQuantity={userCard?.public_quantity ?? 0}
       deckReserved={deckReserved}

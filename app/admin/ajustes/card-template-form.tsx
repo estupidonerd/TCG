@@ -4,6 +4,7 @@ import { useMemo, useState, useTransition, type FormEvent } from "react";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
 import { SubmitButton, ErrorMessage } from "@/components/admin/submit-button";
 import { CardArtOverlay } from "@/components/cards/card-art-overlay";
+import type { SetFrame } from "@/lib/cards/frame";
 import type { CardTemplate, CardTemplateOffset, Genre, Trait } from "@/lib/supabase/types";
 import { updateCardTemplate } from "./actions";
 
@@ -19,7 +20,8 @@ export type TemplateSampleCard = {
   display_line_3: string | null;
   chapter_info: string | null;
   artist: string | null;
-  genre: Pick<Genre, "color_hex" | "icon_url"> | null;
+  cardSet: SetFrame | null;
+  genre: Pick<Genre, "color_hex" | "icon_url" | "frame_recolor" | "frame_color_hex"> | null;
   trait: Pick<Trait, "color_hex" | "icon_url"> | null;
   apply_art_template: boolean;
   name_shadow_intensity: number;
@@ -321,6 +323,7 @@ export function CardTemplateForm({
             <CardArtOverlay
               variant="impresion"
               template={{ ...template, marco_url: marcoPreviewUrl }}
+              cardSet={sample.cardSet}
               applyArtTemplate={sample.apply_art_template}
               name={sample.name}
               useCardNameAsDisplay={sample.use_card_name_as_display}

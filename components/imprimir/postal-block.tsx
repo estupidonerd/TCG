@@ -185,6 +185,7 @@ export function PostalBlock({
               <CardArtOverlay
                 variant="postal"
                 template={cardTemplate}
+                cardSet={card.cardSet}
                 applyArtTemplate={card.applyArtTemplate}
                 name={card.name}
                 useCardNameAsDisplay={card.useCardNameAsDisplay}

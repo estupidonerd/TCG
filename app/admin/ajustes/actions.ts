@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/admin/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { parseGenreFrame, type GenreFrameUpdate } from "@/lib/cards/frame-admin";
 
 const SCREEN_MAX_BYTES = 8 * 1024 * 1024;
 const PRINT_MAX_BYTES = 25 * 1024 * 1024;
@@ -125,6 +126,14 @@ export async function updateGenres(formData: FormData) {
     .select("id, name");
   if (fetchError) throw new Error(fetchError.message);
 
+  // Se valida el marco de todos antes de escribir ninguno.
+  const frames = new Map<string, GenreFrameUpdate>();
+  for (const genre of genres ?? []) {
+    const parsed = parseGenreFrame(formData, genre.id as string, genre.name as string);
+    if (!parsed.ok) throw new Error(parsed.error);
+    frames.set(genre.id as string, parsed.value);
+  }
+
   await Promise.all(
     (genres ?? []).map(async (genre) => {
       const id = genre.id as string;
@@ -137,7 +146,7 @@ export async function updateGenres(formData: FormData) {
         SCREEN_MAX_BYTES,
       );
 
-      const update: Record<string, unknown> = { color_hex };
+      const update: Record<string, unknown> = { color_hex, ...frames.get(id) };
       if (iconUrl !== undefined) update.icon_url = iconUrl;
 
       const { error } = await admin.from("genres").update(update).eq("id", id);

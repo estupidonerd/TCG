@@ -146,6 +146,7 @@ export function PrintBlock({
               <CardArtOverlay
                 variant="impresion"
                 template={cardTemplate}
+                cardSet={card.cardSet}
                 applyArtTemplate={card.applyArtTemplate}
                 name={card.name}
                 useCardNameAsDisplay={card.useCardNameAsDisplay}

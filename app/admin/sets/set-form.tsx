@@ -10,9 +10,10 @@ import {
 import { SubmitButton, ErrorMessage } from "@/components/admin/submit-button";
 import { slugify } from "@/lib/utils/slugify";
 import type { CardSet } from "@/lib/supabase/types";
+import { FrameFields, type FramePreviewData } from "./frame-fields";
 import { createSet, updateSet } from "./actions";
 
-export function SetForm({ initialSet }: { initialSet?: CardSet }) {
+export function SetForm({ initialSet, preview }: { initialSet?: CardSet; preview: FramePreviewData }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -100,6 +101,8 @@ export function SetForm({ initialSet }: { initialSet?: CardSet }) {
         defaultChecked={initialSet?.hide_progress_until_owned ?? false}
         hint="Para grupos especiales (como uno de Patreon): su anillo de progreso no aparece en la Colección hasta que el jugador consigue una carta de esta expansión."
       />
+
+      <FrameFields initialSet={initialSet} preview={preview} />
 
       <div className="flex items-center gap-4">
         <SubmitButton pending={pending}>

@@ -12,6 +12,7 @@ import { tradePartyLabel } from "@/lib/utils/profile-label";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CardArtOverlay } from "@/components/cards/card-art-overlay";
+import { CardShield } from "@/components/cards/card-shield";
 import { VariantMark } from "@/components/cards/variant-mark";
 import { SecretMark } from "@/components/cards/secret-mark";
 import type { CardTemplate, TradeStatus } from "@/lib/supabase/types";
@@ -321,6 +322,7 @@ function crossingCardFromItem(item: TradeItemWithCard) {
     name_shadow_intensity: item.card?.name_shadow_intensity ?? 50,
     name_font_size: item.card?.name_font_size ?? 10,
     name_line_height: item.card?.name_line_height ?? 110,
+    cardSet: item.card?.cardSet ?? null,
     genre: item.card?.genre ?? null,
     trait: item.card?.trait ?? null,
   };
@@ -354,13 +356,15 @@ function ItemsColumn({
                       alt=""
                       fill
                       sizes="30px"
-                      className="object-cover"
+                      className="card-no-save object-cover"
                       draggable={false}
                       onContextMenu={(event) => event.preventDefault()}
                     />
+                    <CardShield />
                     <CardArtOverlay
                       variant="coleccion"
                       template={cardTemplate}
+                      cardSet={item.card.cardSet}
                       applyArtTemplate={item.card.apply_art_template}
                       name={item.card.name}
                       useCardNameAsDisplay={item.card.use_card_name_as_display}

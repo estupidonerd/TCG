@@ -2,6 +2,8 @@
 
 import Image from "next/image";
 import { CardArtOverlay } from "@/components/cards/card-art-overlay";
+import { CardShield } from "@/components/cards/card-shield";
+import type { SetFrame } from "@/lib/cards/frame";
 import type { CardTemplate, Genre, RedeemedCard, Trait } from "@/lib/supabase/types";
 
 // La carta del ciclo, grande y quieta: el arte con su marco y textos (la misma plantilla de la
@@ -9,11 +11,13 @@ import type { CardTemplate, Genre, RedeemedCard, Trait } from "@/lib/supabase/ty
 export function LegendaryCard({
   card,
   cardTemplate,
+  cardSet,
   genre,
   trait,
 }: {
   card: RedeemedCard;
   cardTemplate: CardTemplate | null;
+  cardSet: SetFrame | null;
   genre: Genre | null;
   trait: Trait | null;
 }) {
@@ -26,14 +30,16 @@ export function LegendaryCard({
             alt={card.name}
             fill
             sizes="(max-width: 640px) 70vw, 288px"
-            className="object-cover"
+            className="card-no-save object-cover"
             draggable={false}
             onContextMenu={(event) => event.preventDefault()}
             priority
           />
+          <CardShield />
           <CardArtOverlay
             variant="coleccion"
             template={cardTemplate}
+            cardSet={cardSet}
             applyArtTemplate={card.apply_art_template}
             name={card.name}
             useCardNameAsDisplay={card.use_card_name_as_display}

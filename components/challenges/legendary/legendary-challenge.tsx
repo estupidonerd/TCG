@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PackOpening } from "@/components/canjear/pack-opening";
+import type { SetFrames } from "@/lib/cards/frame";
+import { useCardSetFrames } from "@/lib/hooks/use-card-set-frames";
 import { CoinAmount, formatCoins } from "@/components/coins/coin-amount";
 import { useWallet } from "@/components/providers/wallet-provider";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -28,6 +30,7 @@ import { LegendaryCard } from "./legendary-card";
 export function LegendaryChallenge({
   initial,
   cardTemplate,
+  setFrames,
   genres,
   traits,
   cardBackUrl,
@@ -35,6 +38,7 @@ export function LegendaryChallenge({
 }: {
   initial: LegendaryState;
   cardTemplate: CardTemplate | null;
+  setFrames: SetFrames;
   genres: Genre[];
   traits: Trait[];
   cardBackUrl: string | null;
@@ -98,6 +102,7 @@ export function LegendaryChallenge({
   }
 
   const card = data.card;
+  const cardSetFor = useCardSetFrames(setFrames, card ? [card.card_id] : []);
   const button = legendaryButton(data.status);
   const price = data.price ?? 0;
   const percent = progressPercent(data.balance, price);
@@ -127,6 +132,7 @@ export function LegendaryChallenge({
           <LegendaryCard
             card={card}
             cardTemplate={cardTemplate}
+            cardSet={cardSetFor(card.card_id)}
             genre={card.genre_id ? (genresById.get(card.genre_id) ?? null) : null}
             trait={card.trait_id ? (traitsById.get(card.trait_id) ?? null) : null}
           />
@@ -228,6 +234,7 @@ export function LegendaryChallenge({
             cards={[purchase.delivery.card]}
             cardBackUrl={cardBackUrl}
             cardTemplate={cardTemplate}
+            setFrames={setFrames}
             genresById={genresById}
             traitsById={traitsById}
             packImageUrl={null}

@@ -22,6 +22,8 @@ import {
   announceWeeklyPending,
 } from "./weekly-events";
 import { WeekDays } from "./week-days";
+import type { SetFrames } from "@/lib/cards/frame";
+import { useCardSetFrames } from "@/lib/hooks/use-card-set-frames";
 import { WeeklyGoalCard } from "./weekly-goal-card";
 
 type View = { name: "loading" } | { name: "error"; message: string } | { name: "ready"; state: WeekState };
@@ -44,10 +46,12 @@ function ShieldIcon() {
 // se muestra.
 export function WeeklyChallenge({
   cardTemplate,
+  setFrames,
   genres,
   traits,
 }: {
   cardTemplate: CardTemplate | null;
+  setFrames: SetFrames;
   genres: Genre[];
   traits: Trait[];
 }) {
@@ -101,6 +105,8 @@ export function WeeklyChallenge({
   }, [secondsLeft, load]);
 
   const state = view.name === "ready" ? view.state : null;
+  const goalCardId = state?.card?.card_id;
+  const cardSetFor = useCardSetFrames(setFrames, goalCardId ? [goalCardId] : []);
   const deliveryPending = state?.delivery_pending ?? false;
   useEffect(() => {
     if (!deliveryPending) return;
@@ -200,7 +206,7 @@ export function WeeklyChallenge({
         </h2>
         {card ? (
           <>
-            <WeeklyGoalCard card={card} cardTemplate={cardTemplate} genre={genre} trait={trait} />
+            <WeeklyGoalCard card={card} cardTemplate={cardTemplate} cardSet={cardSetFor(card.card_id)} genre={genre} trait={trait} />
             <div className="flex w-full flex-col items-center gap-1 text-center">
               <p className="text-sm text-fg">
                 Completa los 7 días y es tuya

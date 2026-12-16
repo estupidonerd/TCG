@@ -5,6 +5,8 @@ import type { CardTemplate, Genre, RedeemedCard, Trait } from "@/lib/supabase/ty
 import { RARITY_LABELS } from "@/lib/supabase/types";
 import { RARITY_BADGE_CLASS, RARITY_BORDER_CLASS } from "@/lib/supabase/rarity-colors";
 import { CardArtOverlay } from "@/components/cards/card-art-overlay";
+import { CardShield } from "@/components/cards/card-shield";
+import type { SetFrame } from "@/lib/cards/frame";
 import { CardFoil, getFoilKind } from "@/components/cards/card-foil";
 
 // La carta de la semana, grande, como meta. Se ve con su arte (es la meta de todos, no un
@@ -12,11 +14,13 @@ import { CardFoil, getFoilKind } from "@/components/cards/card-foil";
 export function WeeklyGoalCard({
   card,
   cardTemplate,
+  cardSet,
   genre,
   trait,
 }: {
   card: RedeemedCard;
   cardTemplate: CardTemplate | null;
+  cardSet: SetFrame | null;
   genre: Genre | null;
   trait: Trait | null;
 }) {
@@ -33,13 +37,15 @@ export function WeeklyGoalCard({
               alt={card.name}
               fill
               sizes="(max-width: 640px) 80vw, 320px"
-              className="object-cover"
+              className="card-no-save object-cover"
               draggable={false}
               onContextMenu={(event) => event.preventDefault()}
             />
+            <CardShield />
             <CardArtOverlay
               variant="coleccion"
               template={cardTemplate}
+              cardSet={cardSet}
               applyArtTemplate={card.apply_art_template}
               name={card.name}
               useCardNameAsDisplay={card.use_card_name_as_display}

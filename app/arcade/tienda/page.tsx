@@ -3,6 +3,7 @@ import { ShopChallenge } from "@/components/challenges/shop/shop-challenge";
 import { ShopLinks } from "@/components/challenges/shop/shop-links";
 import { readShopLink, type ShopLink } from "@/lib/shop/link";
 import { createClient } from "@/lib/supabase/server";
+import { indexSetFrames } from "@/lib/cards/frame";
 import type { CardTemplate, GameSettings, Genre, TradeDefault, Trait } from "@/lib/supabase/types";
 
 // La subpestaña Tienda. Lee de la base lo que hace falta para revelar lo comprado (plantilla,
@@ -12,10 +13,11 @@ export default async function ShopPage() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const [{ data: settings }, { data: genres }, { data: traits }, { data: profile }] = await Promise.all([
+  const [{ data: settings }, { data: genres }, { data: traits }, { data: sets }, { data: profile }] = await Promise.all([
     supabase.from("game_settings").select("card_template, card_back_screen_url").eq("id", true).single(),
     supabase.from("genres").select("*").order("sort_order"),
     supabase.from("traits").select("*").order("sort_order"),
+    supabase.from("card_sets").select("*"),
     user
       ? supabase.from("profiles").select("trade_default").eq("id", user.id).single()
       : Promise.resolve({ data: null }),
@@ -36,6 +38,7 @@ export default async function ShopPage() {
     <ChallengeTab slot="shop" headerAction={links.length > 0 ? <ShopLinks links={links} /> : null}>
       <ShopChallenge
         cardTemplate={(s?.card_template as CardTemplate | null) ?? null}
+        setFrames={indexSetFrames(sets)}
         genres={(genres as Genre[] | null) ?? []}
         traits={(traits as Trait[] | null) ?? []}
         cardBackUrl={s?.card_back_screen_url ?? null}

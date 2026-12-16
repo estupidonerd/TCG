@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { getCardArtContext } from "@/lib/supabase/card-art";
+import { setFrameFor } from "@/lib/cards/frame";
 import { sortCardsBySet } from "@/lib/utils/sort-cards-by-set";
 import { catalogWithoutSecrets } from "@/lib/trades/variants";
 import { TradeWizard } from "./trade-wizard";
@@ -72,6 +73,7 @@ export default async function NuevoIntercambioPage({
   }
 
   const cardArtFields = (c: Card) => ({
+    cardSet: setFrameFor(cardArt.setFrames, c.set_id),
     power: c.power,
     score: c.score,
     use_card_name_as_display: c.use_card_name_as_display,

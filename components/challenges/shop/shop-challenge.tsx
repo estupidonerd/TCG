@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PackOpening } from "@/components/canjear/pack-opening";
+import type { SetFrames } from "@/lib/cards/frame";
 import { CoinAmount, formatCoins } from "@/components/coins/coin-amount";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { InfoDialog } from "@/components/ui/info-dialog";
@@ -22,12 +23,14 @@ const ITEM_NAMES: Record<string, string> = { shield: "escudos de racha", forge_t
 // una sola transacción; aquí solo se confirma, se pide y se muestra la entrega.
 export function ShopChallenge({
   cardTemplate,
+  setFrames,
   genres,
   traits,
   cardBackUrl,
   tradeDefault,
 }: {
   cardTemplate: CardTemplate | null;
+  setFrames: SetFrames;
   genres: Genre[];
   traits: Trait[];
   cardBackUrl: string | null;
@@ -206,6 +209,7 @@ export function ShopChallenge({
             cards={"cards" in cardsDelivery ? cardsDelivery.cards : [cardsDelivery.card]}
             cardBackUrl={cardBackUrl}
             cardTemplate={cardTemplate}
+            setFrames={setFrames}
             genresById={genresById}
             traitsById={traitsById}
             packImageUrl={"cards" in cardsDelivery ? cardsDelivery.pack_image_url : null}

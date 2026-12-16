@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { getCardArtContext } from "@/lib/supabase/card-art";
+import { setFrameFor, type SetFrame } from "@/lib/cards/frame";
 import { TradeInbox } from "./trade-inbox";
 import type { Genre, Trade, TradeItem, PublicProfile, Rarity, Trait } from "@/lib/supabase/types";
 
@@ -19,7 +20,8 @@ export type TradeCardLite = {
   name_shadow_intensity: number;
   name_font_size: number;
   name_line_height: number;
-  genre: Pick<Genre, "color_hex" | "icon_url"> | null;
+  cardSet: SetFrame | null;
+  genre: Pick<Genre, "color_hex" | "icon_url" | "frame_recolor" | "frame_color_hex"> | null;
   trait: Pick<Trait, "color_hex" | "icon_url"> | null;
   // true si es una carta variante (se marca con ❖).
   isVariant: boolean;
@@ -103,10 +105,10 @@ export default async function IntercambiosPage() {
       ? supabase
           .from("cards")
           .select(
-            "id, slug, name, rarity, image_front_url, power, score, use_card_name_as_display, display_line_1, display_line_2, display_line_3, apply_art_template, name_shadow_intensity, name_font_size, name_line_height, genre_id, trait_id, variant_of, is_secret",
+            "id, set_id, slug, name, rarity, image_front_url, power, score, use_card_name_as_display, display_line_1, display_line_2, display_line_3, apply_art_template, name_shadow_intensity, name_font_size, name_line_height, genre_id, trait_id, variant_of, is_secret",
           )
           .in("id", cardIds)
-      : Promise.resolve({ data: [] as (Omit<TradeCardLite, "isVariant"> & { genre_id: string | null; trait_id: string | null; variant_of: string | null; is_secret?: boolean | null })[] }),
+      : Promise.resolve({ data: [] as (Omit<TradeCardLite, "isVariant"> & { set_id: string; genre_id: string | null; trait_id: string | null; variant_of: string | null; is_secret?: boolean | null })[] }),
     otherPartyIds.length > 0
       ? supabase.rpc("get_public_profiles", { p_user_ids: otherPartyIds })
       : Promise.resolve({ data: [] as PublicProfile[] }),
@@ -115,13 +117,14 @@ export default async function IntercambiosPage() {
 
   const cardsById = new Map(
     (
-      (cards as (Omit<TradeCardLite, "isVariant"> & { genre_id: string | null; trait_id: string | null; variant_of: string | null; is_secret?: boolean | null })[] | null) ?? []
+      (cards as (Omit<TradeCardLite, "isVariant"> & { set_id: string; genre_id: string | null; trait_id: string | null; variant_of: string | null; is_secret?: boolean | null })[] | null) ?? []
     ).map((c) => [
       c.id,
       {
         ...c,
         isVariant: c.variant_of !== null,
         isSecret: c.variant_of === null && c.is_secret === true,
+        cardSet: setFrameFor(cardArt.setFrames, c.set_id),
         genre: c.genre_id ? (cardArt.genresById.get(c.genre_id) ?? null) : null,
         trait: c.trait_id ? (cardArt.traitsById.get(c.trait_id) ?? null) : null,
       } as TradeCardLite,

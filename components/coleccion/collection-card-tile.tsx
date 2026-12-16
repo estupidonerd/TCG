@@ -7,6 +7,8 @@ import { motion } from "framer-motion";
 import type { CardTemplate, CollectionCard, Genre, Trait } from "@/lib/supabase/types";
 import { RARITY_BORDER_CLASS } from "@/lib/supabase/rarity-colors";
 import { CardArtOverlay } from "@/components/cards/card-art-overlay";
+import { CardShield } from "@/components/cards/card-shield";
+import type { SetFrame } from "@/lib/cards/frame";
 import { CardFoil, getFoilKind } from "@/components/cards/card-foil";
 import { VariantMark } from "@/components/cards/variant-mark";
 import { SecretMark } from "@/components/cards/secret-mark";
@@ -25,6 +27,7 @@ export function CollectionCardTile({
   genre,
   trait,
   cardTemplate,
+  cardSet,
 }: {
   card: CollectionCard;
   index: number;
@@ -32,6 +35,7 @@ export function CollectionCardTile({
   genre: Genre | null;
   trait: Trait | null;
   cardTemplate: CardTemplate | null;
+  cardSet: SetFrame | null;
 }) {
   const owned = card.quantity > 0;
   const foilKind = owned ? getFoilKind(card) : null;
@@ -70,16 +74,19 @@ export function CollectionCardTile({
             className={`card-relief relative isolate aspect-[5/7] w-full overflow-hidden rounded-lg border-2 ${RARITY_BORDER_CLASS[card.rarity]}`}
           >
             {owned && card.image_front_url ? (
-              <Image
-                src={card.image_front_url}
-                alt={card.name}
-                fill
-                loading="lazy"
-                sizes="(max-width: 640px) 45vw, (max-width: 768px) 30vw, (max-width: 1024px) 23vw, (max-width: 1280px) 18vw, 15vw"
-                className="object-cover"
-                draggable={false}
-                onContextMenu={(event) => event.preventDefault()}
-              />
+              <>
+                <Image
+                  src={card.image_front_url}
+                  alt={card.name}
+                  fill
+                  loading="lazy"
+                  sizes="(max-width: 640px) 45vw, (max-width: 768px) 30vw, (max-width: 1024px) 23vw, (max-width: 1280px) 18vw, 15vw"
+                  className="card-no-save object-cover"
+                  draggable={false}
+                  onContextMenu={(event) => event.preventDefault()}
+                />
+                <CardShield />
+              </>
             ) : (
               // Sin dueño: ni siquiera se pide la imagen (son cientos de
               // cartas potencialmente, no tiene sentido bajar el arte de
@@ -95,6 +102,7 @@ export function CollectionCardTile({
               <CardArtOverlay
                 variant="coleccion"
                 template={cardTemplate}
+                cardSet={cardSet}
                 applyArtTemplate={card.apply_art_template}
                 name={card.name}
                 useCardNameAsDisplay={card.use_card_name_as_display}

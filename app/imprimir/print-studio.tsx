@@ -7,6 +7,7 @@ import { PrintSheet, PAGE_SIZES } from "@/components/imprimir/print-sheet";
 import { PostalSheet } from "@/components/imprimir/postal-sheet";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CardArtOverlay } from "@/components/cards/card-art-overlay";
+import { CardShield } from "@/components/cards/card-shield";
 import type { CardTemplate } from "@/lib/supabase/types";
 import type { OwnedPrintableCard } from "./page";
 
@@ -158,13 +159,15 @@ export function PrintStudio({
                         alt={card.name}
                         fill
                         sizes="150px"
-                        className="object-cover"
+                        className="card-no-save object-cover"
                         draggable={false}
                         onContextMenu={(event) => event.preventDefault()}
                       />
+                      <CardShield />
                       <CardArtOverlay
                         variant="coleccion"
                         template={cardTemplate}
+                        cardSet={card.cardSet}
                         applyArtTemplate={card.apply_art_template}
                         name={card.name}
                         useCardNameAsDisplay={card.use_card_name_as_display}
