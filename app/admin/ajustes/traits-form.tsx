@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
-import { ImageUploadField } from "@/components/admin/image-upload-field";
+import { IconTileField } from "@/components/admin/icon-tile-field";
 import { SubmitButton, ErrorMessage } from "@/components/admin/submit-button";
+import { traitFields } from "@/lib/admin/catalog-fields";
 import type { Trait } from "@/lib/supabase/types";
 import { updateTraits } from "./actions";
 
@@ -30,6 +31,10 @@ export function TraitsForm({ traits }: { traits: Trait[] }) {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <h2 className="text-xl">Rasgos</h2>
+      <p className="text-xs text-marca-noche/60">
+        Toca el cuadrito para cambiar el ícono (PNG con transparencia recomendado). Se recolorea con el color del
+        Género de cada carta; los Rasgos no tienen color propio.
+      </p>
       <ErrorMessage message={error} />
       {success && (
         <p className="rounded border border-marca-violeta/40 bg-marca-violeta/10 px-3 py-2 text-sm text-marca-violeta">
@@ -37,21 +42,22 @@ export function TraitsForm({ traits }: { traits: Trait[] }) {
         </p>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
         {traits.map((trait) => (
           <div
             key={trait.id}
-            className="flex flex-col gap-3 rounded-lg border border-marca-noche/10 p-4"
+            className="flex flex-col items-center gap-2 rounded-lg border border-marca-noche/10 p-3"
           >
-            <span className="text-sm font-bold uppercase tracking-wide text-marca-noche/70">
+            <IconTileField
+              key={trait.icon_url ?? "sin-icono"}
+              name={traitFields(trait.id).icon}
+              label={trait.name}
+              initialUrl={trait.icon_url}
+              size="lg"
+            />
+            <span className="text-center text-xs font-bold uppercase tracking-wide text-marca-noche/70">
               {trait.name}
             </span>
-            <ImageUploadField
-              label="Ícono"
-              name={`icon_${trait.id}`}
-              initialPreviewUrl={trait.icon_url}
-              hint="PNG con transparencia recomendado. Se recolorea con el color del Género de cada carta."
-            />
           </div>
         ))}
       </div>
