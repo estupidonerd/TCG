@@ -11,6 +11,7 @@ import { SubmitButton, ErrorMessage } from "@/components/admin/submit-button";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
 import { CardPickerField } from "@/components/admin/card-picker-field";
 import { CardArtOverlay } from "@/components/cards/card-art-overlay";
+import { PreviewCardBox, StickyPreview } from "@/components/admin/sticky-preview";
 import { indexSetFrames, setFrameFor } from "@/lib/cards/frame";
 import { slugify } from "@/lib/utils/slugify";
 import {
@@ -175,7 +176,7 @@ export function CardForm({
   };
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_400px]">
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <ErrorMessage message={error} />
 
@@ -662,7 +663,7 @@ export function CardForm({
         </div>
       </form>
 
-      <div className="flex flex-col gap-2 lg:sticky lg:top-6 lg:self-start">
+      <StickyPreview>
         <div className="flex gap-2">
           {PREVIEW_TABS.map((tab) => (
             <button
@@ -685,7 +686,7 @@ export function CardForm({
           {previewTab === "postal" && "Cómo sale la carta en la hoja de postal."}
         </p>
 
-        <div className="relative aspect-[5/7] w-full overflow-hidden rounded-xl border-2 border-marca-noche/10 bg-marca-noche/5 shadow-sm">
+        <PreviewCardBox>
           {(previewTab === "carta" ? frontPreview : printFrontPreview ?? frontPreview) ? (
             // eslint-disable-next-line @next/next/no-img-element -- preview de un archivo local (object URL) o remoto, sin necesidad de optimización
             <img
@@ -718,8 +719,8 @@ export function CardForm({
             chapterInfo={chapterInfo}
             artist={artist}
           />
-        </div>
-      </div>
+        </PreviewCardBox>
+      </StickyPreview>
     </div>
   );
 }

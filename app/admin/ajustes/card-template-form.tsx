@@ -4,6 +4,7 @@ import { useMemo, useState, useTransition, type FormEvent } from "react";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
 import { SubmitButton, ErrorMessage } from "@/components/admin/submit-button";
 import { CardArtOverlay } from "@/components/cards/card-art-overlay";
+import { PreviewCardBox, StickyPreview } from "@/components/admin/sticky-preview";
 import type { SetFrame } from "@/lib/cards/frame";
 import { COORD_MAX, COORD_MIN } from "@/lib/cards/template";
 import type { CardTemplate, CardTemplateCenter, Genre, Trait } from "@/lib/supabase/types";
@@ -243,7 +244,7 @@ export function CardTemplateForm({
         </p>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="flex flex-col gap-5">
           <ImageUploadField
             label="Marco"
@@ -361,7 +362,7 @@ export function CardTemplateForm({
           <SubmitButton pending={pending}>Guardar plantilla</SubmitButton>
         </div>
 
-        <div className="flex flex-col gap-2 lg:sticky lg:top-6 lg:self-start">
+        <StickyPreview>
           <label className="flex flex-col gap-1">
             <span className="text-sm font-semibold text-marca-noche">Carta de ejemplo</span>
             <select
@@ -377,7 +378,7 @@ export function CardTemplateForm({
             </select>
           </label>
 
-          <div className="relative aspect-[5/7] w-full overflow-hidden rounded-xl border-2 border-marca-noche/10 bg-marca-noche/5 shadow-sm">
+          <PreviewCardBox>
             {sample.image_front_url ? (
               // eslint-disable-next-line @next/next/no-img-element -- preview en vivo, no necesita optimización de next/image
               <img
@@ -406,8 +407,8 @@ export function CardTemplateForm({
               genre={sample.genre}
               trait={sample.trait}
             />
-          </div>
-        </div>
+          </PreviewCardBox>
+        </StickyPreview>
       </div>
     </form>
   );
