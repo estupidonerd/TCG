@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/admin/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseGenreFrame, type GenreFrameUpdate } from "@/lib/cards/frame-admin";
+import { parseCoord } from "@/lib/cards/template";
 
 const SCREEN_MAX_BYTES = 8 * 1024 * 1024;
 const PRINT_MAX_BYTES = 25 * 1024 * 1024;
@@ -239,6 +240,14 @@ async function uploadFontIfPresent(
   return `${publicUrl}?v=${Date.now()}`;
 }
 
+// Centro de un elemento de la carta: x e y de -100 a 100 (0,0 = centro de la carta).
+function readCenter(formData: FormData, key: string, label: string) {
+  return {
+    x: parseCoord(formData.get(`${key}_x`), `${label} (X)`),
+    y: parseCoord(formData.get(`${key}_y`), `${label} (Y)`),
+  };
+}
+
 // Plantilla general de composición del arte de carta -- todo en porcentaje
 // relativo al tamaño de la carta, nunca píxeles fijos. El marco y la fuente
 // son opcionales (suben solo si vino un archivo nuevo, upsert sobre el
@@ -246,6 +255,15 @@ async function uploadFontIfPresent(
 export async function updateCardTemplate(formData: FormData) {
   await requireAdmin();
   const admin = createAdminClient();
+
+  // Se validan las posiciones ANTES de subir nada: si una está mal, no queda un marco o una fuente
+  // subidos sin que se guarde la plantilla.
+  const posiciones = {
+    icono_genero: readCenter(formData, "icono_genero", "Ícono de Género"),
+    icono_rasgo: readCenter(formData, "icono_rasgo", "Ícono de Rasgo"),
+    poder: readCenter(formData, "poder", "Poder"),
+    score: readCenter(formData, "score", "Puntaje"),
+  };
 
   const [marcoUrl, fontUrl] = await Promise.all([
     uploadIfPresent(
@@ -278,22 +296,7 @@ export async function updateCardTemplate(formData: FormData) {
     "tamaño_poder": parsePercent(formData, "tamano_poder"),
     "tamaño_score": parsePercent(formData, "tamano_score"),
     "altura_poder_score": parsePercent(formData, "altura_poder_score"),
-    icono_genero: {
-      offset_x: parsePercent(formData, "icono_genero_offset_x"),
-      offset_y: parsePercent(formData, "icono_genero_offset_y"),
-    },
-    icono_rasgo: {
-      offset_x: parsePercent(formData, "icono_rasgo_offset_x"),
-      offset_y: parsePercent(formData, "icono_rasgo_offset_y"),
-    },
-    poder: {
-      offset_x: parsePercent(formData, "poder_offset_x"),
-      offset_y: parsePercent(formData, "poder_offset_y"),
-    },
-    score: {
-      offset_x: parsePercent(formData, "score_offset_x"),
-      offset_y: parsePercent(formData, "score_offset_y"),
-    },
+    ...posiciones,
     credito: {
       offset_y: parsePercent(formData, "credito_offset_y"),
       "tamaño": parsePercent(formData, "credito_tamano"),

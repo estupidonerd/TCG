@@ -5,7 +5,8 @@ import { ImageUploadField } from "@/components/admin/image-upload-field";
 import { SubmitButton, ErrorMessage } from "@/components/admin/submit-button";
 import { CardArtOverlay } from "@/components/cards/card-art-overlay";
 import type { SetFrame } from "@/lib/cards/frame";
-import type { CardTemplate, CardTemplateOffset, Genre, Trait } from "@/lib/supabase/types";
+import { COORD_MAX, COORD_MIN } from "@/lib/cards/template";
+import type { CardTemplate, CardTemplateCenter, Genre, Trait } from "@/lib/supabase/types";
 import { updateCardTemplate } from "./actions";
 
 export type TemplateSampleCard = {
@@ -66,10 +67,74 @@ function SliderField({
   );
 }
 
-// Grupo repetido para los 4 elementos con offset propio (ícono de género,
-// ícono de rasgo, Poder, Puntaje): un tamaño compartido (se pasa por
-// separado, no acá) más su propio offset X/Y.
-function OffsetFields({
+// Un valor con deslizador y cuadro numérico sincronizados. El valor exacto vive en el estado del
+// formulario y viaja en un campo oculto (`name`): el deslizador no envía nada, porque un
+// <input type="range"> redondea al paso (0,5) y movería el elemento al guardar. El cuadro numérico
+// admite cualquier decimal. Mientras se escribe en él se muestra el texto tal cual (para poder
+// teclear "-" o "83.") y al salir vuelve al valor, redondeado a 2 decimales solo para mostrarlo.
+function CoordField({
+  label,
+  groupLabel,
+  name,
+  value,
+  onChange,
+}: {
+  label: string;
+  // Para el lector de pantalla: a qué elemento pertenece (Género, Rasgo...).
+  groupLabel: string;
+  name: string;
+  value: number;
+  onChange: (value: number) => void;
+}) {
+  const [typing, setTyping] = useState<string | null>(null);
+  const fuera = value < COORD_MIN || value > COORD_MAX;
+  const shown = typing ?? String(Math.round(value * 100) / 100);
+
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center justify-between gap-2 text-sm font-semibold text-marca-noche">
+        <span>{label}</span>
+        <input
+          type="number"
+          inputMode="decimal"
+          step="any"
+          min={COORD_MIN}
+          max={COORD_MAX}
+          aria-label={`${groupLabel} ${label}, valor exacto`}
+          value={shown}
+          onFocus={() => setTyping(String(Math.round(value * 100) / 100))}
+          onChange={(event) => {
+            setTyping(event.target.value);
+            const n = event.target.valueAsNumber;
+            if (Number.isFinite(n)) onChange(n);
+          }}
+          onBlur={() => setTyping(null)}
+          className="w-24 rounded border border-marca-noche/20 bg-white px-2 py-1 text-right text-sm font-normal text-marca-noche focus:border-marca-violeta focus:outline-none"
+        />
+      </div>
+      <input type="hidden" name={name} value={value} />
+      <input
+        type="range"
+        min={COORD_MIN}
+        max={COORD_MAX}
+        step={0.5}
+        value={Math.max(COORD_MIN, Math.min(COORD_MAX, value))}
+        onChange={(event) => onChange(Number(event.target.value))}
+        aria-label={`${groupLabel} ${label}`}
+        className="w-full accent-marca-violeta"
+      />
+      {fuera && (
+        <span className="text-xs text-marca-rojo">
+          Tiene que estar entre {COORD_MIN} y {COORD_MAX}.
+        </span>
+      )}
+    </div>
+  );
+}
+
+// Grupo repetido para los 4 elementos con posición propia (ícono de género, ícono de rasgo, Poder,
+// Puntaje): el CENTRO del elemento, X e Y de -100 a 100. El tamaño se pasa por separado, no acá.
+function CenterFields({
   label,
   namePrefix,
   value,
@@ -77,8 +142,8 @@ function OffsetFields({
 }: {
   label: string;
   namePrefix: string;
-  value: CardTemplateOffset;
-  onChange: (value: CardTemplateOffset) => void;
+  value: CardTemplateCenter;
+  onChange: (value: CardTemplateCenter) => void;
 }) {
   return (
     <div className="flex flex-col gap-2">
@@ -86,28 +151,27 @@ function OffsetFields({
         {label}
       </span>
       <div className="grid grid-cols-2 gap-3">
-        <SliderField
-          label="Offset X"
-          name={`${namePrefix}_offset_x`}
-          min={-20}
-          max={20}
-          step={0.5}
-          value={value.offset_x}
-          onChange={(v) => onChange({ ...value, offset_x: v })}
+        <CoordField
+          label="X"
+          groupLabel={label}
+          name={`${namePrefix}_x`}
+          value={value.x}
+          onChange={(v) => onChange({ ...value, x: v })}
         />
-        <SliderField
-          label="Offset Y"
-          name={`${namePrefix}_offset_y`}
-          min={-20}
-          max={20}
-          step={0.5}
-          value={value.offset_y}
-          onChange={(v) => onChange({ ...value, offset_y: v })}
+        <CoordField
+          label="Y"
+          groupLabel={label}
+          name={`${namePrefix}_y`}
+          value={value.y}
+          onChange={(v) => onChange({ ...value, y: v })}
         />
       </div>
     </div>
   );
 }
+
+const CENTER_HELP =
+  "Cada elemento se ubica por su centro. 0, 0 es el centro de la carta; X positivo va a la derecha e Y positivo hacia arriba. -100 y 100 son los bordes de la carta: con 100 se ve la mitad del elemento.";
 
 export function CardTemplateForm({
   initialTemplate,
@@ -231,15 +295,16 @@ export function CardTemplateForm({
               Íconos de Género y Rasgo
             </legend>
             <SliderField label="Tamaño (compartido)" name="tamano_iconos" min={1} max={40} step={0.5} value={template["tamaño_iconos"]} onChange={(v) => update("tamaño_iconos", v)} />
+            <p className="text-xs text-marca-noche/60">{CENTER_HELP}</p>
             <div className="grid gap-4 sm:grid-cols-2">
-              <OffsetFields
-                label="Género (ancla arriba-izquierda)"
+              <CenterFields
+                label="Género"
                 namePrefix="icono_genero"
                 value={template.icono_genero}
                 onChange={(v) => update("icono_genero", v)}
               />
-              <OffsetFields
-                label="Rasgo (ancla abajo-derecha)"
+              <CenterFields
+                label="Rasgo"
                 namePrefix="icono_rasgo"
                 value={template.icono_rasgo}
                 onChange={(v) => update("icono_rasgo", v)}
@@ -258,17 +323,18 @@ export function CardTemplateForm({
             <SliderField label="Altura (compartida)" name="altura_poder_score" min={50} max={200} step={5} value={template["altura_poder_score"]} onChange={(v) => update("altura_poder_score", v)} />
             <p className="text-xs text-marca-noche/60">
               Altura estira o achica solo lo alto de los números (100 = normal), sin cambiar su
-              ancho. No aplica al nombre.
+              ancho, desde su centro: cambiar la altura no mueve el número. No aplica al nombre.
             </p>
+            <p className="text-xs text-marca-noche/60">{CENTER_HELP}</p>
             <div className="grid gap-4 sm:grid-cols-2">
-              <OffsetFields
-                label="Poder (ancla arriba-derecha)"
+              <CenterFields
+                label="Poder"
                 namePrefix="poder"
                 value={template.poder}
                 onChange={(v) => update("poder", v)}
               />
-              <OffsetFields
-                label="Puntaje (ancla abajo-izquierda)"
+              <CenterFields
+                label="Puntaje"
                 namePrefix="score"
                 value={template.score}
                 onChange={(v) => update("score", v)}
