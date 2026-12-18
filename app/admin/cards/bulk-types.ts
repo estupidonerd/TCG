@@ -15,3 +15,11 @@ export type BulkCardChanges = {
 export type BulkUpdateResult = { updated: number; error?: undefined } | { updated?: undefined; error: string };
 
 export const BULK_MAX_CARDS = 1000;
+
+// Resultado de createCard y updateCard: solo trae algo si falló (en éxito redirigen).
+export type CardActionResult = { error: string } | undefined;
+
+// Resultado de crear una carta desde la tabla de subida en masa (createCardFromRow).
+export type CreateRowResult =
+  | { ok: true; id: string; alreadyExisted: boolean }
+  | { ok: false; error: string };

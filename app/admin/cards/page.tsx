@@ -73,12 +73,27 @@ export default async function AdminCardsPage({
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl">Cartas</h1>
-        <Link
-          href="/admin/cards/new"
-          className="rounded bg-marca-rojo px-4 py-2 text-sm font-semibold text-marca-claro"
-        >
-          Nueva carta
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/admin/cards/subida-masa"
+            aria-label="Subir varias cartas"
+            title="Subir varias cartas"
+            className="flex h-9 w-9 items-center justify-center rounded border border-marca-noche/20 text-marca-noche hover:bg-marca-noche/5"
+          >
+            {/* Varias cartas apiladas con una flecha hacia arriba. */}
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="3" y="7" width="10" height="14" rx="1.5" />
+              <path d="M7 4.5h9.5A1.5 1.5 0 0 1 18 6v8" />
+              <path d="M20.5 18V9m0 0-2.5 2.5M20.5 9l2.5 2.5" />
+            </svg>
+          </Link>
+          <Link
+            href="/admin/cards/new"
+            className="rounded bg-marca-rojo px-4 py-2 text-sm font-semibold text-marca-claro"
+          >
+            Nueva carta
+          </Link>
+        </div>
       </div>
 
       <AutoFilterForm className="flex flex-wrap gap-3">
