@@ -1,35 +1,17 @@
 "use client";
 
-import { useMemo, useState, useTransition, type FormEvent } from "react";
+import { useRef, useState, useTransition, type FormEvent } from "react";
+import { CardPickerField, type PickableCard } from "@/components/admin/card-picker-field";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
 import { SubmitButton, ErrorMessage } from "@/components/admin/submit-button";
 import { CardArtOverlay } from "@/components/cards/card-art-overlay";
 import { PreviewCardBox, StickyPreview } from "@/components/admin/sticky-preview";
-import type { SetFrame } from "@/lib/cards/frame";
 import { COORD_MAX, COORD_MIN } from "@/lib/cards/template";
-import type { CardTemplate, CardTemplateCenter, Genre, Trait } from "@/lib/supabase/types";
-import { updateCardTemplate } from "./actions";
+import type { CardTemplate, CardTemplateCenter } from "@/lib/supabase/types";
+import { loadSampleCard, updateCardTemplate } from "./actions";
+import type { TemplateSampleCard } from "@/lib/admin/sample-cards";
 
-export type TemplateSampleCard = {
-  id: string;
-  name: string;
-  image_front_url: string | null;
-  power: number | null;
-  score: number | null;
-  use_card_name_as_display: boolean;
-  display_line_1: string | null;
-  display_line_2: string | null;
-  display_line_3: string | null;
-  chapter_info: string | null;
-  artist: string | null;
-  cardSet: SetFrame | null;
-  genre: Pick<Genre, "color_hex" | "icon_url" | "frame_recolor" | "frame_color_hex"> | null;
-  trait: Pick<Trait, "color_hex" | "icon_url"> | null;
-  apply_art_template: boolean;
-  name_shadow_intensity: number;
-  name_font_size: number;
-  name_line_height: number;
-};
+export type { TemplateSampleCard };
 
 function SliderField({
   label,
@@ -177,11 +159,17 @@ const CENTER_HELP =
 export function CardTemplateForm({
   initialTemplate,
   initialFontUrl,
-  sampleCards,
+  initialSample,
+  sampleOptions,
+  loadSample = loadSampleCard,
 }: {
   initialTemplate: CardTemplate;
   initialFontUrl: string | null;
-  sampleCards: TemplateSampleCard[];
+  // La carta con la que arranca la vista previa, y todas las cartas con imagen para buscar otra por nombre.
+  initialSample: TemplateSampleCard | null;
+  sampleOptions: PickableCard[];
+  // Solo se cambia para probar la pantalla sin sesión de admin.
+  loadSample?: (id: string) => Promise<{ card: TemplateSampleCard } | { error: string }>;
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -189,12 +177,36 @@ export function CardTemplateForm({
   const [template, setTemplate] = useState<CardTemplate>(initialTemplate);
   const [marcoPreviewUrl, setMarcoPreviewUrl] = useState(initialTemplate.marco_url);
   const [fontFileName, setFontFileName] = useState<string | null>(null);
-  const [sampleId, setSampleId] = useState(sampleCards[0]?.id ?? "");
+  // La carta de ejemplo se busca por nombre (la lista fija de antes solo traía unas pocas y no se actualizaba). Mientras
+  // se busca otra o se carga, la vista previa sigue mostrando la actual.
+  const [sample, setSample] = useState<TemplateSampleCard | null>(initialSample);
+  const [searching, setSearching] = useState(false);
+  const [loadingSample, setLoadingSample] = useState(false);
+  const [sampleError, setSampleError] = useState<string | null>(null);
+  const sampleRequest = useRef(0);
 
-  const sample = useMemo(
-    () => sampleCards.find((card) => card.id === sampleId) ?? sampleCards[0] ?? null,
-    [sampleCards, sampleId],
-  );
+  const pickSample = (id: string) => {
+    if (!id) {
+      setSearching(true);
+      return;
+    }
+    setSearching(false);
+    setSampleError(null);
+    setLoadingSample(true);
+    const request = ++sampleRequest.current;
+    void loadSample(id)
+      .then((result) => {
+        if (request !== sampleRequest.current) return;
+        if ("card" in result) setSample(result.card);
+        else setSampleError(result.error);
+      })
+      .catch(() => {
+        if (request === sampleRequest.current) setSampleError("No se pudo cargar la carta. Intenta de nuevo.");
+      })
+      .finally(() => {
+        if (request === sampleRequest.current) setLoadingSample(false);
+      });
+  };
 
   const update = <K extends keyof CardTemplate>(key: K, value: CardTemplate[K]) =>
     setTemplate((prev) => ({ ...prev, [key]: value }));
@@ -228,7 +240,7 @@ export function CardTemplateForm({
   if (!sample) {
     return (
       <p className="text-sm text-marca-noche/60">
-        Necesitas al menos una carta activa con imagen para poder ajustar la plantilla con vista
+        Necesitas al menos una carta con imagen para poder ajustar la plantilla con vista
         previa en vivo.
       </p>
     );
@@ -363,20 +375,27 @@ export function CardTemplateForm({
         </div>
 
         <StickyPreview>
-          <label className="flex flex-col gap-1">
-            <span className="text-sm font-semibold text-marca-noche">Carta de ejemplo</span>
-            <select
-              value={sampleId}
-              onChange={(event) => setSampleId(event.target.value)}
-              className="w-full rounded border border-marca-noche/20 bg-white px-3 py-2 text-sm text-marca-noche focus:border-marca-violeta focus:outline-none"
-            >
-              {sampleCards.map((card) => (
-                <option key={card.id} value={card.id}>
-                  {card.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div role="group" aria-labelledby="carta-ejemplo" className="flex flex-col gap-1">
+            <span id="carta-ejemplo" className="text-sm font-semibold text-marca-noche">
+              Carta de ejemplo
+            </span>
+            <CardPickerField
+              cards={sampleOptions}
+              value={searching ? "" : sample.id}
+              onChange={pickSample}
+              placeholder="Buscar una carta por nombre…"
+            />
+            {loadingSample && (
+              <span role="status" className="text-xs text-marca-noche/60">
+                Cargando la carta…
+              </span>
+            )}
+            {sampleError && (
+              <span role="alert" className="text-xs text-marca-rojo">
+                {sampleError}
+              </span>
+            )}
+          </div>
 
           <PreviewCardBox>
             {sample.image_front_url ? (

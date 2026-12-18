@@ -169,8 +169,8 @@ async function saveCardChanges(id: string, formData: FormData): Promise<void> {
 
 // Edición en masa desde el listado: aplica SOLO los campos recibidos (los que el
 // admin marcó) a todas las cartas seleccionadas, en un único UPDATE (o se
-// cambian todas o ninguna). Cualquier otro campo que llegue se ignora: Género,
-// Poder y chapter_info nunca se cambian en masa. Devuelve el error como dato
+// cambian todas o ninguna). Cualquier otro campo que llegue se ignora: Poder y
+// chapter_info nunca se cambian en masa. Devuelve el error como dato
 // para que el mensaje llegue tal cual a la pantalla.
 export async function bulkUpdateCards(
   ids: string[],
@@ -210,6 +210,13 @@ export async function bulkUpdateCards(
     const { data } = await admin.from("traits").select("id").eq("id", changes.trait_id).maybeSingle();
     if (!data) return { error: "El Rasgo elegido no existe." };
     update.trait_id = changes.trait_id;
+  }
+
+  if (changes.genre_id !== undefined) {
+    if (!UUID_RE.test(changes.genre_id)) return { error: "Elige un Género." };
+    const { data } = await admin.from("genres").select("id").eq("id", changes.genre_id).maybeSingle();
+    if (!data) return { error: "El Género elegido no existe." };
+    update.genre_id = changes.genre_id;
   }
 
   if (Object.keys(update).length === 0) {

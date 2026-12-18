@@ -35,12 +35,6 @@ export function TraitsForm({ traits }: { traits: Trait[] }) {
         Toca el cuadrito para cambiar el ícono (PNG con transparencia recomendado). Se recolorea con el color del
         Género de cada carta; los Rasgos no tienen color propio.
       </p>
-      <ErrorMessage message={error} />
-      {success && (
-        <p className="rounded border border-marca-violeta/40 bg-marca-violeta/10 px-3 py-2 text-sm text-marca-violeta">
-          Rasgos actualizados.
-        </p>
-      )}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
         {traits.map((trait) => (
@@ -63,6 +57,12 @@ export function TraitsForm({ traits }: { traits: Trait[] }) {
       </div>
 
       <SubmitButton pending={pending}>Guardar rasgos</SubmitButton>
+      <ErrorMessage message={error} />
+      {success && (
+        <p className="rounded border border-marca-violeta/40 bg-marca-violeta/10 px-3 py-2 text-sm text-marca-violeta">
+          Rasgos actualizados.
+        </p>
+      )}
     </form>
   );
 }

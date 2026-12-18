@@ -11,25 +11,26 @@ type SortMode = "name" | "orden";
 export default async function AdminCardsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ set?: string; rarity?: string; q?: string; sort?: string; print?: string; sel?: string }>;
+  searchParams: Promise<{ set?: string; rarity?: string; genre?: string; q?: string; sort?: string; print?: string; sel?: string }>;
 }) {
   const params = await searchParams;
   // ?sel=1: "Ver solo las seleccionadas". Se ignoran los demás filtros y se
   // carga todo el catálogo; el listado muestra solo las que están seleccionadas.
   const onlySelected = params.sel === "1";
-  const { set: setFilter, rarity: rarityFilter, q, sort, print: printFilter } = onlySelected
-    ? { set: undefined, rarity: undefined, q: undefined, sort: params.sort, print: undefined }
+  const { set: setFilter, rarity: rarityFilter, genre: genreFilter, q, sort, print: printFilter } = onlySelected
+    ? { set: undefined, rarity: undefined, genre: undefined, q: undefined, sort: params.sort, print: undefined }
     : params;
   const onlyWithoutPrint = printFilter === "sin";
   const sortMode: SortMode = sort === "orden" ? "orden" : "name";
   const supabase = await createClient();
 
-  const [{ data: sets }, { data: traits }] = await Promise.all([
+  const [{ data: sets }, { data: traits }, { data: genres }] = await Promise.all([
     supabase
       .from("card_sets")
       .select("id, name, slug, description, released_at, is_active")
       .order("name"),
     supabase.from("traits").select("id, name").order("sort_order"),
+    supabase.from("genres").select("id, name").order("sort_order"),
   ]);
 
   let query = supabase
@@ -39,6 +40,7 @@ export default async function AdminCardsPage({
 
   if (setFilter) query = query.eq("set_id", setFilter);
   if (rarityFilter) query = query.eq("rarity", rarityFilter);
+  if (genreFilter) query = query.eq("genre_id", genreFilter);
   if (onlyWithoutPrint) query = query.is("print_front_url", null);
   if (q?.trim()) query = query.ilike("name", `%${q.trim()}%`);
 
@@ -120,6 +122,14 @@ export default async function AdminCardsPage({
               </option>
             ))}
           </select>
+          <select name="genre" defaultValue={genreFilter ?? ""} className={`${fieldInputClass} w-full sm:w-auto`}>
+            <option value="">Todos los géneros</option>
+            {((genres as { id: string; name: string }[] | null) ?? []).map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.name}
+              </option>
+            ))}
+          </select>
           <select name="print" defaultValue={onlyWithoutPrint ? "sin" : ""} className={`${fieldInputClass} w-full sm:w-auto`}>
             <option value="">Con o sin archivo de impresión</option>
             <option value="sin">Sin archivo de impresión</option>
@@ -154,6 +164,7 @@ export default async function AdminCardsPage({
         )}
         sets={typedSets.map((st) => ({ id: st.id, name: st.name }))}
         traits={((traits as { id: string; name: string }[] | null) ?? []).map((t) => ({ id: t.id, name: t.name }))}
+        genres={((genres as { id: string; name: string }[] | null) ?? []).map((g) => ({ id: g.id, name: g.name }))}
         onlySelected={onlySelected}
       />
     </div>

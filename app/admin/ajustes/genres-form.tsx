@@ -110,12 +110,6 @@ export function GenresForm({ genres, marcoUrl }: { genres: Genre[]; marcoUrl: st
         Toca el cuadrito para cambiar el ícono (PNG con transparencia recomendado). Se ve del color del género, como
         lo ve el jugador.
       </p>
-      <ErrorMessage message={error} />
-      {success && (
-        <p className="rounded border border-marca-violeta/40 bg-marca-violeta/10 px-3 py-2 text-sm text-marca-violeta">
-          Géneros actualizados.
-        </p>
-      )}
 
       <div className="flex flex-col gap-2">
         {genres.map((genre) => (
@@ -124,6 +118,12 @@ export function GenresForm({ genres, marcoUrl }: { genres: Genre[]; marcoUrl: st
       </div>
 
       <SubmitButton pending={pending}>Guardar géneros</SubmitButton>
+      <ErrorMessage message={error} />
+      {success && (
+        <p className="rounded border border-marca-violeta/40 bg-marca-violeta/10 px-3 py-2 text-sm text-marca-violeta">
+          Géneros actualizados.
+        </p>
+      )}
     </form>
   );
 }

@@ -8,14 +8,14 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 // con cada letra): se aplica con Enter (en celular, la tecla «Buscar»). No hay
 // botón «Filtrar»: con un solo campo de texto, Enter envía el formulario.
 //
-// Los filtros siguen en la URL (?set=…&rarity=…) y el filtrado sigue en el
+// Los filtros siguen en la URL (?set=…&rarity=…&genre=…) y el filtrado sigue en el
 // servidor, pero se navega con el router de Next en vez de enviar el
 // formulario: no se recarga la página, no parpadea y no se pierde la posición.
 // Cada filtro queda en el historial (el botón Atrás vuelve al anterior) y la
 // URL se puede compartir. La selección de cartas (sessionStorage) no se toca.
 // «Limpiar filtros» aparece solo con algún filtro puesto y vuelve a la lista
 // sin filtros por el mismo camino (sin recargar), conservando el orden.
-const FILTER_PARAMS = ["q", "set", "rarity", "print"];
+const FILTER_PARAMS = ["q", "set", "rarity", "genre", "print"];
 
 export function AutoFilterForm({ className, children }: { className?: string; children: ReactNode }) {
   const router = useRouter();
