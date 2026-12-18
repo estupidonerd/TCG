@@ -163,11 +163,11 @@ export function CardForm({
 
     startTransition(async () => {
       try {
-        if (initialCard) {
-          await updateCard(initialCard.id, formData);
-        } else {
-          await createCard(formData);
-        }
+        // Las dos acciones devuelven el error como dato (en éxito redirigen).
+        const result = initialCard
+          ? await updateCard(initialCard.id, formData)
+          : await createCard(formData);
+        if (result?.error) setError(result.error);
       } catch (err) {
         setError(err instanceof Error ? err.message : "Error inesperado.");
       }
@@ -178,6 +178,98 @@ export function CardForm({
     <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <ErrorMessage message={error} />
+
+        <fieldset className="flex flex-col gap-3 rounded-lg border border-marca-noche/10 p-4">
+          <legend className="px-1 text-sm font-bold uppercase tracking-wide text-marca-noche/60">
+            Imágenes
+          </legend>
+          <p className="text-xs text-marca-noche/60">
+            El dorso es único para todo el juego, se configura en{" "}
+            <span className="font-semibold">/admin/ajustes</span>.
+          </p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-2">
+              <ImageUploadField
+                label="Imagen web (obligatoria)"
+                name="image_front"
+                initialPreviewUrl={initialCard?.image_front_url ?? null}
+                hint="Es la que ven los jugadores en el juego."
+                onFileChange={(file) => {
+                  if (file) setFrontPreview(URL.createObjectURL(file));
+                  setWebSize(null);
+                  if (file) void readImageSize(file).then(setWebSize);
+                }}
+              />
+              {webSize && (
+                <div className="flex flex-col gap-1 text-xs" aria-live="polite">
+                  <span className="text-marca-noche/70">
+                    Tamaño: {webSize.width} × {webSize.height} px
+                  </span>
+                  {!hasPrintFile && webSize.width < PRINT_MIN_WIDTH_CARD && (
+                    <span className="font-semibold text-marca-rojo">
+                      Esta imagen es pequeña para imprimir una carta.
+                    </span>
+                  )}
+                  {!hasPrintFile &&
+                    (webSize.width < PRINT_MIN_WIDTH_POSTAL ||
+                      webSize.height < PRINT_MIN_HEIGHT_POSTAL) && (
+                      <span className="font-semibold text-marca-rojo">
+                        Esta imagen es pequeña para imprimir una postal.
+                      </span>
+                    )}
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <ImageUploadField
+                key={printFieldKey}
+                label="Archivo de impresión (opcional)"
+                name="print_front"
+                initialPreviewUrl={removePrint ? null : (initialPrintFrontPreviewUrl ?? null)}
+                hint="Opcional. Si no lo subes, se imprimirá con la imagen web, que tiene menor resolución. No se muestra a jugadores."
+                onFileChange={(file) => {
+                  setPrintFileChosen(Boolean(file));
+                  if (file) {
+                    setPrintFrontPreview(URL.createObjectURL(file));
+                    setRemovePrint(false);
+                  }
+                }}
+              />
+              <input type="hidden" name="remove_print_front" value={removePrint ? "1" : ""} />
+              {initialCard?.print_front_url && !removePrint && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRemovePrint(true);
+                    setPrintFieldKey((k) => k + 1);
+                    setPrintFileChosen(false);
+                    setPrintFrontPreview(null);
+                  }}
+                  className="self-start rounded border border-marca-rojo px-3 py-1.5 text-sm font-semibold text-marca-rojo hover:bg-marca-rojo/5"
+                >
+                  Quitar archivo de impresión
+                </button>
+              )}
+              {removePrint && (
+                <p className="text-xs text-marca-noche/70" role="status">
+                  El archivo de impresión se borrará al guardar los cambios.{" "}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRemovePrint(false);
+                      setPrintFieldKey((k) => k + 1);
+                      setPrintFrontPreview(initialPrintFrontPreviewUrl ?? null);
+                    }}
+                    className="font-semibold text-marca-violeta underline"
+                  >
+                    Deshacer
+                  </button>
+                </p>
+              )}
+            </div>
+          </div>
+        </fieldset>
 
         <fieldset className="flex flex-col gap-3 rounded-lg border border-marca-noche/10 p-4">
           <legend className="px-1 text-sm font-bold uppercase tracking-wide text-marca-noche/60">
@@ -555,98 +647,6 @@ export function CardForm({
             hint="Oculta hasta que un jugador la consiga. No cuenta en los totales ni se puede pedir en intercambios."
           />
         </div>
-
-        <fieldset className="flex flex-col gap-3 rounded-lg border border-marca-noche/10 p-4">
-          <legend className="px-1 text-sm font-bold uppercase tracking-wide text-marca-noche/60">
-            Imágenes
-          </legend>
-          <p className="text-xs text-marca-noche/60">
-            El dorso es único para todo el juego, se configura en{" "}
-            <span className="font-semibold">/admin/ajustes</span>.
-          </p>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-2">
-              <ImageUploadField
-                label="Imagen web (obligatoria)"
-                name="image_front"
-                initialPreviewUrl={initialCard?.image_front_url ?? null}
-                hint="Es la que ven los jugadores en el juego."
-                onFileChange={(file) => {
-                  if (file) setFrontPreview(URL.createObjectURL(file));
-                  setWebSize(null);
-                  if (file) void readImageSize(file).then(setWebSize);
-                }}
-              />
-              {webSize && (
-                <div className="flex flex-col gap-1 text-xs" aria-live="polite">
-                  <span className="text-marca-noche/70">
-                    Tamaño: {webSize.width} × {webSize.height} px
-                  </span>
-                  {!hasPrintFile && webSize.width < PRINT_MIN_WIDTH_CARD && (
-                    <span className="font-semibold text-marca-rojo">
-                      Esta imagen es pequeña para imprimir una carta.
-                    </span>
-                  )}
-                  {!hasPrintFile &&
-                    (webSize.width < PRINT_MIN_WIDTH_POSTAL ||
-                      webSize.height < PRINT_MIN_HEIGHT_POSTAL) && (
-                      <span className="font-semibold text-marca-rojo">
-                        Esta imagen es pequeña para imprimir una postal.
-                      </span>
-                    )}
-                </div>
-              )}
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <ImageUploadField
-                key={printFieldKey}
-                label="Archivo de impresión (opcional)"
-                name="print_front"
-                initialPreviewUrl={removePrint ? null : (initialPrintFrontPreviewUrl ?? null)}
-                hint="Opcional. Si no lo subes, se imprimirá con la imagen web, que tiene menor resolución. No se muestra a jugadores."
-                onFileChange={(file) => {
-                  setPrintFileChosen(Boolean(file));
-                  if (file) {
-                    setPrintFrontPreview(URL.createObjectURL(file));
-                    setRemovePrint(false);
-                  }
-                }}
-              />
-              <input type="hidden" name="remove_print_front" value={removePrint ? "1" : ""} />
-              {initialCard?.print_front_url && !removePrint && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setRemovePrint(true);
-                    setPrintFieldKey((k) => k + 1);
-                    setPrintFileChosen(false);
-                    setPrintFrontPreview(null);
-                  }}
-                  className="self-start rounded border border-marca-rojo px-3 py-1.5 text-sm font-semibold text-marca-rojo hover:bg-marca-rojo/5"
-                >
-                  Quitar archivo de impresión
-                </button>
-              )}
-              {removePrint && (
-                <p className="text-xs text-marca-noche/70" role="status">
-                  El archivo de impresión se borrará al guardar los cambios.{" "}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setRemovePrint(false);
-                      setPrintFieldKey((k) => k + 1);
-                      setPrintFrontPreview(initialPrintFrontPreviewUrl ?? null);
-                    }}
-                    className="font-semibold text-marca-violeta underline"
-                  >
-                    Deshacer
-                  </button>
-                </p>
-              )}
-            </div>
-          </div>
-        </fieldset>
 
         <div className="flex items-center gap-4">
           <SubmitButton pending={pending}>

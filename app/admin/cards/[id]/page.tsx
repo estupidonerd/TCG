@@ -2,8 +2,8 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CardForm } from "../card-form";
+import { loadBaseCardOptions } from "@/lib/supabase/base-cards";
 import type {
-  BaseCardOption,
   Card,
   CardSet,
   CardTemplate,
@@ -28,7 +28,7 @@ export default async function EditCardPage({
     { data: genres },
     { data: traits },
     { data: settings },
-    { data: baseCards },
+    baseCards,
   ] = await Promise.all([
       supabase
         .from("cards")
@@ -53,13 +53,7 @@ export default async function EditCardPage({
       // Excluye la carta que se está editando: no puede ser variante de sí
       // misma (la base también lo rechaza con un check constraint, esto
       // solo evita que aparezca como opción elegible en el buscador).
-      supabase
-        .from("cards")
-        .select(
-          "id, name, description, chapter_info, genre_id, trait_id, power, score, set_id, sort_order, released_at",
-        )
-        .neq("id", id)
-        .order("name"),
+      loadBaseCardOptions(supabase, id),
     ]);
 
   if (!card) notFound();
@@ -86,7 +80,7 @@ export default async function EditCardPage({
         sets={(sets as CardSet[] | null) ?? []}
         genres={(genres as Genre[] | null) ?? []}
         traits={(traits as Trait[] | null) ?? []}
-        baseCardOptions={(baseCards as BaseCardOption[] | null) ?? []}
+        baseCardOptions={baseCards}
         initialPrintFrontPreviewUrl={printFrontSigned?.data?.signedUrl ?? null}
         cardTemplate={(settings as GameSettings | null)?.card_template as CardTemplate | null}
       />
