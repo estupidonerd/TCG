@@ -61,11 +61,11 @@ export function TradeWizard({
     let cancelled = false;
     setTheirCardsLoading(true);
     const supabase = createClient();
+    // La colección de otro jugador no se lee directo (RLS: solo las propias filas): esta función devuelve solo lo que
+    // marcó como disponible para intercambio (card_id y public_quantity), sin secretas ni inactivas, y valida las
+    // mismas reglas de create_trade para elegir destinatario.
     supabase
-      .from("user_cards")
-      .select("card_id, public_quantity")
-      .eq("user_id", recipient.id)
-      .gt("public_quantity", 0)
+      .rpc("get_player_tradeable_cards", { p_user_id: recipient.id })
       .then(({ data }) => {
         if (cancelled) return;
         setTheirAvailable(

@@ -28,12 +28,19 @@ export default async function CardDetailPage({
     .eq("is_active", true)
     .single();
 
-  if (!card) notFound();
+  if (!card) {
+    // Una carta secreta o variante activa que no tienes no se puede leer (RLS de cards), pero se sigue mostrando su ficha
+    // «censurada», igual para todas y sin ningún dato: la función solo contesta sí o no. Cualquier otro caso es un 404.
+    const { data: isSecretSlug } = await supabase.rpc("is_secret_card_slug", { p_slug: slug });
+    if (isSecretSlug === true) return <SecretCardDetail />;
+    notFound();
+  }
 
   const typedCard = card as Card;
 
-  // Una carta secreta (variante o marcada is_secret) que el jugador no tiene NO se muestra: sale una ficha
-  // genérica «censurada», igual para todas (sin ningún dato de la carta); si la tiene, se ve como siempre.
+  // Una carta secreta (variante o marcada is_secret) que el jugador no tiene NO se puede leer (RLS de cards): la consulta
+  // de arriba no la encuentra y se muestra la ficha «censurada» (ver arriba). Esta rama queda para quien sí puede leerla
+  // sin tenerla (el admin): igual para todas, sin ningún dato de la carta; si la tiene, se ve como siempre.
   if (isSecretCard(typedCard)) {
     const { data: ownedRow } = await supabase
       .from("user_cards")

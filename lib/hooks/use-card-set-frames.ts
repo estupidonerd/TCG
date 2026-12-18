@@ -8,11 +8,12 @@ import { createClient } from "@/lib/supabase/client";
 // vean un instante con lo de siempre en una carta cuya expansión los cambia.
 const PENDING: SetFrame = { frame_mode: "none", frame_color_hex: null, frame_url: null, icon_color_hex: null, pending: true };
 
-// Ids por consulta: viajan en la URL.
+// Ids por llamada (la función de la base acepta hasta 300).
 const CHUNK = 150;
 
 // Para las cartas que llegan de una función de Postgres (sobre, forja, semana, ciclo, premio de temporada),
-// cuyo JSON no trae set_id: se pide en lote `id, set_id` de todas a la vez y se cruza con el mapa de
+// cuyo JSON no trae set_id: se pide en lote `id, set_id` de todas a la vez (get_card_set_ids, que no depende de que la carta
+// sea visible para ti: una secreta que aún no tienes igual lleva el marco de su expansión) y se cruza con el mapa de
 // expansiones que ya cargó la pantalla. Si ninguna expansión tiene marco propio (el mapa viene vacío) no se
 // consulta nada.
 export function useCardSetFrames(setFrames: SetFrames, cardIds: string[]) {
@@ -30,7 +31,7 @@ export function useCardSetFrames(setFrames: SetFrames, cardIds: string[]) {
     const supabase = createClient();
     const ask = async (chunk: string[]) => {
       try {
-        const { data } = await supabase.from("cards").select("id, set_id").in("id", chunk);
+        const { data } = await supabase.rpc("get_card_set_ids", { p_card_ids: chunk });
         return (data ?? []) as { id: string; set_id: string }[];
       } catch {
         return [];

@@ -88,6 +88,18 @@ toca.
   $verificar_on_delete$;
   ```
 
+- **Lectura de colecciones y cartas secretas (regla permanente).** Una pantalla NUNCA lee directamente filas de
+  `user_cards` de otro jugador ni cartas secretas (según `is_card_secret`) o inactivas que el jugador no tiene; siempre
+  pasa por una función SECURITY DEFINER. La RLS lo hace cumplir: `user_cards` solo deja leer las filas propias
+  (`user_id = auth.uid()`); `cards` deja leer una carta si eres admin (`is_current_user_admin()`), si está activa y no es
+  secreta, si la tienes, o si aparece en uno de tus intercambios; `anon` no lee ninguna de las dos; nadie con sesión
+  escribe en ellas (solo `service_role` o funciones SECURITY DEFINER). Lo ajeno que sí se muestra (por ejemplo lo que
+  otro jugador marcó como disponible para intercambio, `get_player_tradeable_cards`) sale de una función nueva con
+  `search_path` fijo que recibe el id mínimo, valida que quien llama tiene derecho y devuelve solo lo que esa pantalla
+  necesita. Lo que decide qué carta es secreta vive en `is_card_secret` (1.3 la extiende con `is_medal_reward`): nunca
+  se copia esa condición en otra parte. Las piezas que vienen (1.3 medallas, 1.4 sobres automáticos, 1.5 Mercado) tienen
+  que cumplirla.
+
 ## Identidad de marca
 Tipografía: Titillium Web (Google Fonts). Títulos y nombres de carta en peso 900
 siempre en MAYÚSCULAS. Subtítulos en 300. Texto corrido en 400.
