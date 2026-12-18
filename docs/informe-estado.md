@@ -192,7 +192,7 @@ Sin usuario: `card_sets`, `cards`, `genres`, `traits`, `pack_types`, `codes`, `g
 ## 6. Ajustes (`game_settings`)
 
 - **Columnas, no clave-valor.** Fila única: `id boolean primary key default true` con `check (id)`.
-- Columnas hoy: `id`, `card_back_screen_url`, `card_back_print_url` (ruta en bucket privado `card-print`), `pack_image_url`, `card_template` (jsonb: marco, zona de nombre, tamaños de íconos y de Poder/Score, offsets), `postal_back_print_url` (ruta en `card-print`), `card_name_font_url`.
+- Columnas hoy: `id`, `card_back_screen_url`, `card_back_print_url` (ruta en bucket privado `card-print`), `pack_image_url`, `card_template` (jsonb: marco, zona de nombre, tamaños de íconos y de Poder/Score, y el centro `x`/`y` de -100 a 100 de los íconos, Poder y Score; las plantillas guardadas con `offset_x`/`offset_y` se convierten al leerlas, ver `lib/cards/template.ts`), `postal_back_print_url` (ruta en `card-print`), `card_name_font_url`.
 - Lectura: la leen jugadores y admin con el cliente normal; la escritura la hace solo `/admin/ajustes` con `service_role`.
 - No hay columnas para modos de sitio, monedas, tienda, reto diario ni fechas.
 
@@ -257,7 +257,7 @@ La navegación del admin está duplicada: `LINKS` en `components/admin/admin-nav
 - Se dibuja en `components/cards/card-art-overlay.tsx` (línea 95, `showFrameAndStats && template.marco_url`, en las variantes `coleccion` e `impresion`; la `postal` no lo lleva). Ese componente también dibuja íconos, nombre, Poder y Score.
 - Se monta en: `components/coleccion/collection-card-tile.tsx`, `components/coleccion/card-detail.tsx`, `components/canjear/flip-card.tsx`, `components/trades/card-picker-grid.tsx`, `components/trades/trade-accept-animation.tsx`, `components/mazos/deck-row.tsx`, `app/intercambios/trade-inbox.tsx`, `components/imprimir/print-block.tsx`, `components/imprimir/postal-block.tsx`, `app/imprimir/print-studio.tsx`, y las vistas previas de `app/admin/cards/card-form.tsx` y `app/admin/ajustes/card-template-form.tsx`.
 - Datos: `lib/supabase/card-art.ts` (`getCardArtContext`) y `lib/supabase/types.ts` (`CardTemplate`).
-- Se edita en `/admin/ajustes` (`card-template-form.tsx`, acción `updateCardTemplate`).
+- Se edita en `/admin/ajustes` (`card-template-form.tsx`, acción `updateCardTemplate`). La posición de íconos, Poder y Score se normaliza en `lib/cards/template.ts` (`normalizeCardTemplate`).
 
 ---
 

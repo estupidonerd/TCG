@@ -73,11 +73,13 @@ export type Trait = {
 // píxeles fijos, para que escale igual en pantalla e impresión. El tamaño de
 // los íconos va compartido de a par (un tamaño para los dos); Poder y
 // Puntaje tienen cada uno su propio tamaño (no siempre se leen igual de
-// bien al mismo tamaño). Cada uno de los 4 elementos (íconos, Poder,
-// Puntaje) tiene su propio offset independiente, medido desde su esquina de
-// anclaje (género: arriba-izq, rasgo: abajo-der, poder: arriba-der, score:
-// abajo-izq).
-export type CardTemplateOffset = { offset_x: number; offset_y: number };
+// bien al mismo tamaño). Cada uno de los 4 elementos (íconos de Género y
+// Rasgo, Poder, Puntaje) se ubica por su CENTRO: x e y de -100 a 100, donde
+// 0,0 es el centro de la carta, x positivo es a la derecha, y positivo hacia
+// arriba y +-100 son los bordes (la escala es por eje). Una plantilla guardada
+// con el formato viejo (offset_x/offset_y desde una esquina) se convierte al
+// leerla: ver lib/cards/template.ts.
+export type CardTemplateCenter = { x: number; y: number };
 
 export type CardTemplate = {
   marco_url: string | null;
@@ -97,10 +99,10 @@ export type CardTemplate = {
   // Estiramiento vertical de Poder/Puntaje, en % (100 = normal), sin tocar
   // el ancho -- solo la altura de esos dos números, nunca del nombre.
   "altura_poder_score": number;
-  icono_genero: CardTemplateOffset;
-  icono_rasgo: CardTemplateOffset;
-  poder: CardTemplateOffset;
-  score: CardTemplateOffset;
+  icono_genero: CardTemplateCenter;
+  icono_rasgo: CardTemplateCenter;
+  poder: CardTemplateCenter;
+  score: CardTemplateCenter;
   // Línea de crédito de impresión/postal: siempre centrada en X, solo
   // necesita desplazamiento vertical y tamaño.
   credito: { offset_y: number; "tamaño": number };

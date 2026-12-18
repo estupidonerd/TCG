@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import type { CardTemplate } from "@/lib/supabase/types";
+import { centerPosition, normalizeCardTemplate, type CardTemplateInput } from "@/lib/cards/template";
 import { resolveCardFrame, resolveIconColor, type CardFrame, type GenreFrame, type SetFrame } from "@/lib/cards/frame";
 import { useFitText } from "@/lib/hooks/use-fit-text";
 import { formatScore } from "@/lib/utils/format-score";
@@ -30,7 +30,7 @@ type GenreInfo = ({ color_hex: string | null; icon_url: string | null } & GenreF
 // plantilla, el género y la expansión de la carta.
 export function CardArtOverlay({
   variant,
-  template,
+  template: rawTemplate,
   cardSet,
   applyArtTemplate = true,
   name,
@@ -50,7 +50,9 @@ export function CardArtOverlay({
   showCreditLine,
 }: {
   variant: CardArtOverlayVariant;
-  template: CardTemplate | null;
+  // La plantilla tal como esté guardada (formato nuevo o viejo): se normaliza acá, que es el único
+  // lugar por donde pasan todas las cartas.
+  template: CardTemplateInput | null;
   // Marco de la expansión de la carta. null = la expansión no cambia nada.
   cardSet: SetFrame | null;
   // Cartas especiales cuyo arte ya trae todo integrado: no se les superpone
@@ -79,7 +81,8 @@ export function CardArtOverlay({
   // sin necesidad de un variant nuevo.
   showCreditLine?: boolean;
 }) {
-  if (!template || !applyArtTemplate) return null;
+  if (!rawTemplate || !applyArtTemplate) return null;
+  const template = normalizeCardTemplate(rawTemplate);
 
   const lines = useCardNameAsDisplay
     ? [name]
@@ -108,38 +111,34 @@ export function CardArtOverlay({
             url={genre?.icon_url ?? null}
             color={iconColor}
             sizePercent={template["tamaño_iconos"]}
-            style={{
-              top: `${template.icono_genero.offset_y}%`,
-              left: `${template.icono_genero.offset_x}%`,
-            }}
+            style={centerPosition(template.icono_genero)}
           />
           <MaskedIcon
             url={trait?.icon_url ?? null}
             color={iconColor}
             sizePercent={template["tamaño_iconos"]}
-            style={{
-              bottom: `${template.icono_rasgo.offset_y}%`,
-              right: `${template.icono_rasgo.offset_x}%`,
-            }}
+            style={centerPosition(template.icono_rasgo)}
           />
 
-          {/* Score: siempre visible, abajo-izquierda, color del Género. Sin
-              sombra -- el color se elige a mano para que ya se lea bien.
-              Sin puntaje asignado, muestra "X" en vez de no mostrar nada.
-              Centrado en el punto del offset (translateX -50%) en vez de
-              anclado por el borde: "X", "1", "10" y "9.9" tienen ancho
-              distinto, así que anclar por el borde los dejaba corridos
-              unos respecto de otros según cuántos caracteres tuvieran. */}
+          {/* Score: siempre visible, color del Género. Sin sombra -- el color se
+              elige a mano para que ya se lea bien. Sin puntaje asignado, muestra
+              "X" en vez de no mostrar nada. Se ubica por su CENTRO: left/top
+              marcan el punto y translate(-50%, -50%) lo lleva al centro del
+              texto, así "X", "1", "10" y "9.9" (de ancho distinto) quedan
+              centrados igual. La altura estira desde el centro (scaleY con
+              origen al centro), por eso cambiarla no mueve el centro. nowrap:
+              cerca del borde derecho el espacio disponible del texto sería
+              menor que su ancho y podría partirse en dos líneas. */}
           {iconColor && (
             <span
               className="absolute font-card-name font-black leading-none"
               style={{
-                bottom: `${template.score.offset_y}%`,
-                left: `${template.score.offset_x}%`,
+                ...centerPosition(template.score),
                 fontSize: `${template["tamaño_score"]}cqw`,
                 color: iconColor,
-                transform: `translateX(-50%) scaleY(${(template["altura_poder_score"] ?? 100) / 100})`,
-                transformOrigin: "bottom left",
+                transform: `translate(-50%, -50%) scaleY(${template["altura_poder_score"] / 100})`,
+                transformOrigin: "center",
+                whiteSpace: "nowrap",
               }}
             >
               {score !== null && score !== undefined ? formatScore(score) : "X"}
@@ -148,17 +147,17 @@ export function CardArtOverlay({
 
           {/* Poder: visible siempre, como cualquier otro dato de la carta.
               Color del Género, sin sombra. Sin poder asignado, "X".
-              Centrado en el punto del offset, mismo motivo que Score. */}
+              Ubicado por su centro, igual que Score. */}
           {iconColor && (
             <span
               className="absolute font-card-name font-black leading-none"
               style={{
-                top: `${template.poder.offset_y}%`,
-                right: `${template.poder.offset_x}%`,
+                ...centerPosition(template.poder),
                 fontSize: `${template["tamaño_poder"]}cqw`,
                 color: iconColor,
-                transform: `translateX(50%) scaleY(${(template["altura_poder_score"] ?? 100) / 100})`,
-                transformOrigin: "top right",
+                transform: `translate(-50%, -50%) scaleY(${template["altura_poder_score"] / 100})`,
+                transformOrigin: "center",
+                whiteSpace: "nowrap",
               }}
             >
               {power !== null && power !== undefined ? power : "X"}
@@ -258,6 +257,8 @@ function MaskedIcon({
         maskSize: "contain",
         WebkitMaskPosition: "center",
         maskPosition: "center",
+        // El style trae el punto del centro; esto lo lleva al centro del ícono.
+        transform: "translate(-50%, -50%)",
         ...style,
       }}
     />
