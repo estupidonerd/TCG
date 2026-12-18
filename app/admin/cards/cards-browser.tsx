@@ -54,11 +54,13 @@ export function CardsBrowser({
   cards,
   sets,
   traits,
+  genres,
   onlySelected,
 }: {
   cards: BrowserCard[];
   sets: Option[];
   traits: Option[];
+  genres: Option[];
   onlySelected: boolean;
 }) {
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
@@ -104,7 +106,7 @@ export function CardsBrowser({
       )}
 
       {count > 0 && (
-        <BulkEditPanel ids={Array.from(selected)} sets={sets} traits={traits} />
+        <BulkEditPanel ids={Array.from(selected)} sets={sets} traits={traits} genres={genres} />
       )}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -213,33 +215,46 @@ export function CardsBrowser({
 // ---------------------------------------------------------------------------
 // Panel de edición en masa: solo se aplican los campos marcados.
 // ---------------------------------------------------------------------------
-type FieldKey = "set_id" | "rarity" | "is_active" | "trait_id" | "is_secret";
+type FieldKey = "set_id" | "rarity" | "genre_id" | "trait_id" | "is_active" | "is_secret";
 
 const FIELD_LABEL: Record<FieldKey, string> = {
   set_id: "Expansión",
   rarity: "Rareza",
-  is_active: "Activa / Inactiva",
+  genre_id: "Género",
   trait_id: "Rasgo",
+  is_active: "Activa / Inactiva",
   is_secret: "Secreta",
 };
 
 // Ayuda del campo «Secreta» (la misma del editor de una carta).
 const SECRET_HELP = "Oculta hasta que un jugador la consiga. No cuenta en los totales ni se puede pedir en intercambios.";
 
-function BulkEditPanel({ ids, sets, traits }: { ids: string[]; sets: Option[]; traits: Option[] }) {
+function BulkEditPanel({
+  ids,
+  sets,
+  traits,
+  genres,
+}: {
+  ids: string[];
+  sets: Option[];
+  traits: Option[];
+  genres: Option[];
+}) {
   const router = useRouter();
   const [enabled, setEnabled] = useState<Record<FieldKey, boolean>>({
     set_id: false,
     rarity: false,
-    is_active: false,
+    genre_id: false,
     trait_id: false,
+    is_active: false,
     is_secret: false,
   });
   const [values, setValues] = useState({
     set_id: "",
     rarity: "" as Rarity | "",
-    is_active: "" as "activa" | "inactiva" | "",
+    genre_id: "",
     trait_id: "",
+    is_active: "" as "activa" | "inactiva" | "",
     is_secret: "" as "si" | "no" | "",
   });
   const [confirming, setConfirming] = useState(false);
@@ -254,6 +269,7 @@ function BulkEditPanel({ ids, sets, traits }: { ids: string[]; sets: Option[]; t
   if (enabled.set_id && values.set_id) changes.set_id = values.set_id;
   if (enabled.rarity && values.rarity) changes.rarity = values.rarity;
   if (enabled.is_active && values.is_active) changes.is_active = values.is_active === "activa";
+  if (enabled.genre_id && values.genre_id) changes.genre_id = values.genre_id;
   if (enabled.trait_id && values.trait_id) changes.trait_id = values.trait_id;
   if (enabled.is_secret && values.is_secret) changes.is_secret = values.is_secret === "si";
 
@@ -263,17 +279,19 @@ function BulkEditPanel({ ids, sets, traits }: { ids: string[]; sets: Option[]; t
       const label =
         k === "set_id"
           ? sets.find((s) => s.id === v)?.name
-          : k === "trait_id"
-            ? traits.find((t) => t.id === v)?.name
-            : k === "rarity"
-              ? RARITY_LABELS[v as Rarity]
-              : k === "is_secret"
-                ? v === "si"
-                  ? "Secreta"
-                  : "No secreta"
-                : v === "activa"
-                  ? "Activa"
-                  : "Inactiva";
+          : k === "genre_id"
+            ? genres.find((g) => g.id === v)?.name
+            : k === "trait_id"
+              ? traits.find((t) => t.id === v)?.name
+              : k === "rarity"
+                ? RARITY_LABELS[v as Rarity]
+                : k === "is_secret"
+                  ? v === "si"
+                    ? "Secreta"
+                    : "No secreta"
+                  : v === "activa"
+                    ? "Activa"
+                    : "Inactiva";
       return `${FIELD_LABEL[k]}: ${label ?? "—"}`;
     })
     .join(" · ");
@@ -316,12 +334,12 @@ function BulkEditPanel({ ids, sets, traits }: { ids: string[]; sets: Option[]; t
       </h2>
       <p className="text-xs text-marca-noche/60">
         Marca los campos que quieres cambiar. Los que no marques quedan como están en cada carta.
-        Género, Poder y el texto de capítulo se editan solo carta por carta.
+        Poder y el texto de capítulo se editan solo carta por carta.
       </p>
 
-      {/* Una sola línea desde el ancho de un iPad mini (744 px); en pantallas
+      {/* Tres por fila desde el ancho de un iPad mini (744 px); en pantallas
           más estrechas se acomodan hacia abajo. */}
-      <div className="grid gap-3 min-[640px]:grid-cols-2 min-[744px]:grid-cols-3 lg:grid-cols-5">
+      <div className="grid gap-3 min-[640px]:grid-cols-2 min-[744px]:grid-cols-3">
         {(Object.keys(FIELD_LABEL) as FieldKey[]).map((key) => (
           <div key={key} className="flex min-w-0 flex-col gap-2 rounded border border-marca-noche/10 p-3">
             <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-marca-noche">
@@ -353,6 +371,12 @@ function BulkEditPanel({ ids, sets, traits }: { ids: string[]; sets: Option[]; t
                   sets.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.name}
+                    </option>
+                  ))}
+                {key === "genre_id" &&
+                  genres.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.name}
                     </option>
                   ))}
                 {key === "trait_id" &&

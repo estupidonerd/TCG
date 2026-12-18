@@ -5,6 +5,9 @@ import { requireAdmin } from "@/lib/admin/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseGenreFrame, type GenreFrameUpdate } from "@/lib/cards/frame-admin";
 import { parseCoord } from "@/lib/cards/template";
+import { indexSetFrames } from "@/lib/cards/frame";
+import type { Genre, Trait } from "@/lib/supabase/types";
+import { SAMPLE_CARD_COLUMNS, toSampleCard, type TemplateSampleCard } from "@/lib/admin/sample-cards";
 
 const SCREEN_MAX_BYTES = 8 * 1024 * 1024;
 const PRINT_MAX_BYTES = 25 * 1024 * 1024;
@@ -331,4 +334,32 @@ export async function updateMaxDecks(value: number): Promise<{ error: string } |
   revalidatePath("/admin/ajustes");
   revalidatePath("/mazos");
   return { ok: true };
+}
+
+// Carga la carta de ejemplo que el admin elige en el buscador de la plantilla. Devuelve el error como dato (no lo lanza)
+// para que el mensaje llegue tal cual a la pantalla también en producción.
+export async function loadSampleCard(
+  id: string,
+): Promise<{ card: TemplateSampleCard } | { error: string }> {
+  try {
+    await requireAdmin();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      return { error: "Esa carta no existe." };
+    }
+    const admin = createAdminClient();
+    const [{ data: card }, { data: genres }, { data: traits }, { data: sets }] = await Promise.all([
+      admin.from("cards").select(SAMPLE_CARD_COLUMNS).eq("id", id).maybeSingle(),
+      admin.from("genres").select("*"),
+      admin.from("traits").select("id, slug, name, sort_order, ability_name, ability_text, color_hex, icon_url"),
+      admin.from("card_sets").select("*"),
+    ]);
+    if (!card) return { error: "Esa carta no existe." };
+    const genresById = new Map(((genres ?? []) as Genre[]).map((g) => [g.id, g]));
+    const traitsById = new Map(((traits ?? []) as Trait[]).map((t) => [t.id, t]));
+    return {
+      card: toSampleCard(card as unknown as Record<string, unknown>, genresById, traitsById, indexSetFrames(sets)),
+    };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "No se pudo cargar la carta." };
+  }
 }

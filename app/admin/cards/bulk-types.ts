@@ -1,14 +1,15 @@
 import type { Rarity } from "@/lib/supabase/types";
 
-// Campos que se pueden cambiar en masa. A propósito NO están Género, Poder ni
-// el texto de capítulo (chapter_info): esos se editan siempre carta por carta.
-// «Secreta» (2.19) sí: marcar o desmarcar no modifica las colecciones de nadie.
+// Campos que se pueden cambiar en masa. A propósito NO están Poder ni el texto
+// de capítulo (chapter_info): esos se editan siempre carta por carta. Género sí.
+// «Secreta» (2.19) también: marcar o desmarcar no modifica las colecciones de nadie.
 // Va en un archivo aparte porque un archivo "use server" solo exporta funciones.
 export type BulkCardChanges = {
   set_id?: string;
   rarity?: Rarity;
   is_active?: boolean;
   trait_id?: string;
+  genre_id?: string;
   is_secret?: boolean;
 };
 

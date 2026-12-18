@@ -4,12 +4,14 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { SettingsForm } from "./settings-form";
 import { GenresForm } from "./genres-form";
 import { TraitsForm } from "./traits-form";
-import { CardTemplateForm, type TemplateSampleCard } from "./card-template-form";
+import { CardTemplateForm } from "./card-template-form";
+import { SAMPLE_CARD_COLUMNS, toSampleCard } from "@/lib/admin/sample-cards";
 import { TestClockSection } from "./test-clock-section";
 import { DeckLimitForm } from "./deck-limit-form";
 import { isTestEnv } from "@/lib/config/app-env";
-import { indexSetFrames, setFrameFor } from "@/lib/cards/frame";
+import { indexSetFrames } from "@/lib/cards/frame";
 import { normalizeCardTemplate } from "@/lib/cards/template";
+import { fetchAllPages } from "@/lib/utils/paginate";
 import type { GameSettings, Genre, Trait } from "@/lib/supabase/types";
 
 const SIGNED_URL_TTL_SECONDS = 60 * 10;
@@ -36,15 +38,15 @@ export default async function AdminAjustesPage() {
         .from("traits")
         .select("id, slug, name, sort_order, ability_name, ability_text, color_hex, icon_url")
         .order("sort_order"),
+      // La carta de ejemplo con la que arranca la vista previa (la primera con imagen, activas primero). Las demás se
+      // buscan por nombre desde el formulario.
       supabase
         .from("cards")
-        .select(
-          "id, set_id, name, image_front_url, power, score, use_card_name_as_display, display_line_1, display_line_2, display_line_3, chapter_info, artist, genre_id, trait_id, apply_art_template, name_shadow_intensity, name_font_size, name_line_height",
-        )
-        .eq("is_active", true)
+        .select(SAMPLE_CARD_COLUMNS)
         .not("image_front_url", "is", null)
+        .order("is_active", { ascending: false })
         .order("sort_order")
-        .limit(20),
+        .limit(1),
       supabase.from("card_sets").select("*"),
     ]);
   const setFrames = indexSetFrames(sets);
@@ -55,26 +57,22 @@ export default async function AdminAjustesPage() {
   const genresById = new Map(typedGenres.map((genre) => [genre.id, genre]));
   const traitsById = new Map(typedTraits.map((trait) => [trait.id, trait]));
 
-  const sampleCards: TemplateSampleCard[] = (sampleCardsData ?? []).map((card) => ({
-    id: card.id as string,
-    cardSet: setFrameFor(setFrames, card.set_id as string),
-    name: card.name as string,
-    image_front_url: card.image_front_url as string | null,
-    power: card.power as number | null,
-    score: card.score as number | null,
-    use_card_name_as_display: card.use_card_name_as_display as boolean,
-    display_line_1: card.display_line_1 as string | null,
-    display_line_2: card.display_line_2 as string | null,
-    display_line_3: card.display_line_3 as string | null,
-    chapter_info: card.chapter_info as string | null,
-    artist: card.artist as string | null,
-    genre: card.genre_id ? (genresById.get(card.genre_id as string) ?? null) : null,
-    trait: card.trait_id ? (traitsById.get(card.trait_id as string) ?? null) : null,
-    apply_art_template: card.apply_art_template as boolean,
-    name_shadow_intensity: card.name_shadow_intensity as number,
-    name_font_size: card.name_font_size as number,
-    name_line_height: card.name_line_height as number,
-  }));
+  const firstSample = (sampleCardsData ?? [])[0];
+  const initialSample = firstSample
+    ? toSampleCard(firstSample as unknown as Record<string, unknown>, genresById, traitsById, setFrames)
+    : null;
+
+  // Todas las cartas con imagen, para el buscador de la carta de ejemplo (por páginas: Supabase corta en 1.000).
+  const sampleOptions = await fetchAllPages<{ id: string; name: string }>(async (from, to) => {
+    const { data, error } = await supabase
+      .from("cards")
+      .select("id, name")
+      .not("image_front_url", "is", null)
+      .order("name")
+      .order("id")
+      .range(from, to);
+    return { data: data as { id: string; name: string }[] | null, error };
+  });
 
   const admin = createAdminClient();
   const [printSigned, postalBackSigned] = await Promise.all([
@@ -111,7 +109,8 @@ export default async function AdminAjustesPage() {
         // sin cambiar cómo se ve la carta. Lo guardado no cambia hasta que se guarde la plantilla.
         initialTemplate={normalizeCardTemplate(typedSettings?.card_template)}
         initialFontUrl={typedSettings?.card_name_font_url ?? null}
-        sampleCards={sampleCards}
+        initialSample={initialSample}
+        sampleOptions={sampleOptions}
       />
 
       {isTestEnv && <TestClockSection />}
