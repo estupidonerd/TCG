@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PackOpening } from "@/components/canjear/pack-opening";
+import { ExtrasReceived } from "@/components/cosmetics/extras-received";
 import type { SetFrames } from "@/lib/cards/frame";
 import { useCardSetFrames } from "@/lib/hooks/use-card-set-frames";
 import { CoinAmount, formatCoins } from "@/components/coins/coin-amount";
@@ -109,7 +110,7 @@ export function LegendaryChallenge({
   const hasCard = data.status !== "sin_legendaria" && card !== null;
 
   return (
-    <div className="flex flex-col items-center gap-6 pb-2">
+    <div className="mat-header mat-join-bottom mat-keep-gap flex flex-col items-center gap-6 pb-2">
       {!hasCard ? (
         <section
           aria-labelledby="legendaria-vacia"
@@ -243,6 +244,7 @@ export function LegendaryChallenge({
             caption={`Legendaria del ciclo ${data.cycle_number}`}
             resetLabel="Volver a la legendaria"
             onReset={() => setPurchase(null)}
+            extra={<ExtrasReceived extras={purchase.delivery.extras ?? []} />}
           />
         </div>
       )}

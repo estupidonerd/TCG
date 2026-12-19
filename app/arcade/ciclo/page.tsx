@@ -28,7 +28,7 @@ export default async function LegendaryPage() {
   const s = settings as Pick<GameSettings, "card_template" | "card_back_screen_url"> | null;
 
   return (
-    <ChallengeTab slot="cycle" bannerImageOverride={legendary?.banner_url ?? null}>
+    <ChallengeTab slot="cycle" join bannerImageOverride={legendary?.banner_url ?? null}>
       {legendary?.any_cycle ? (
         <LegendaryChallenge
           initial={legendary}

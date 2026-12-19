@@ -10,6 +10,8 @@ import { VoteStatusProvider } from "@/components/providers/vote-status-provider"
 import { GiftStatusProvider } from "@/components/providers/gift-status-provider";
 import { WalletProvider } from "@/components/providers/wallet-provider";
 import { ChallengesProvider } from "@/components/providers/challenges-provider";
+import { EquippedCosmeticsProvider } from "@/components/cosmetics/equipped-provider";
+import { PlayerMat } from "@/components/cosmetics/player-mat";
 import { getChallengesConfig } from "@/lib/challenges/get-config";
 import { GiftNotice } from "@/components/gifts/gift-notice";
 import { VotePrompt } from "@/components/votes/vote-prompt";
@@ -18,6 +20,9 @@ import { SiteHeader } from "@/components/nav/site-header";
 import { PlayerNoticeBar } from "@/components/access/player-notice-bar";
 import { FeedbackButton } from "@/components/feedback/feedback-button";
 import type { GameSettings } from "@/lib/supabase/types";
+import type { MyCosmetics } from "@/lib/cosmetics/types";
+import { equippedFrom } from "@/lib/cosmetics/equipped";
+import { getMyCosmetics } from "@/lib/cosmetics/get-my-cosmetics";
 
 const titilliumWeb = Titillium_Web({
   variable: "--font-titillium-web",
@@ -89,6 +94,13 @@ export default async function RootLayout({
   const accessBlocked = requestHeaders.get("x-access-blocked") === "1";
   const showChrome = !accessBlocked && !(accessState.access_mode === "closed" && !user);
 
+  // Lo que el jugador tiene equipado (skin y dorso). Solo con sesión y con el menú a la vista; si la consulta falla
+  // (por ejemplo, una migración que todavía no está en ese proyecto) queda en Base y el resto del sitio no cambia.
+  const myCosmetics: MyCosmetics | null = user && showChrome ? await getMyCosmetics() : null;
+  // `data-mat` en <html> solo si hay un mat equipado y los cosméticos están encendidos (equippedFrom ya lo resuelve): activa las
+  // reglas de legibilidad de globals.css. Sale de la MISMA lectura de arriba: no añade ninguna consulta.
+  const hasMat = equippedFrom(myCosmetics).matUrl !== null;
+
   // La fuente del nombre la sube el admin desde /admin/ajustes (no un
   // asset del proyecto): se inyecta acá como @font-face apuntando a esa
   // URL pública, así un cambio de fuente se aplica a todo el juego al
@@ -123,7 +135,7 @@ export default async function RootLayout({
   }
 
   return (
-    <html lang="es">
+    <html lang="es" data-mat={hasMat ? "" : undefined}>
       {cardNameFontUrl && (
         <head>
           <style>{`
@@ -145,6 +157,8 @@ export default async function RootLayout({
               <GiftStatusProvider>
                 <WalletProvider>
                 <ChallengesProvider value={challenges}>
+                <EquippedCosmeticsProvider initial={myCosmetics}>
+                <PlayerMat />
                 {showChrome && user && accessState.access_mode === "notice" && (
                   <PlayerNoticeBar
                     title={accessState.notice_title}
@@ -157,6 +171,7 @@ export default async function RootLayout({
                 {children}
                 {showChrome && <FeedbackButton />}
                 {showChrome && <VotePrompt />}
+                </EquippedCosmeticsProvider>
                 </ChallengesProvider>
                 </WalletProvider>
               </GiftStatusProvider>

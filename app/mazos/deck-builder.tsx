@@ -185,7 +185,7 @@ export function DeckBuilder({
             />
           </div>
 
-          <label className="flex w-fit cursor-pointer items-center gap-2 text-sm font-medium text-fg/70">
+          <label className="mat-pill flex w-fit cursor-pointer items-center gap-2 text-sm font-medium text-fg/70">
             <input
               type="checkbox"
               checked={autoRelease}
@@ -275,7 +275,7 @@ export function DeckBuilder({
         </div>
 
         {filteredCards.length === 0 ? (
-          <p className="py-12 text-center text-sm text-fg/50">
+          <p className="mat-card py-12 text-center text-sm text-fg/50">
             Ninguna carta coincide con los filtros.
           </p>
         ) : (
@@ -322,7 +322,7 @@ export function DeckBuilder({
                     key={cardId}
                     type="button"
                     onClick={() => changeQty(cardId, 0)}
-                    className="touch-manipulation rounded-full border border-accent bg-accent/10 px-2 py-1 text-[11px] font-semibold text-accent"
+                    className="mat-bg touch-manipulation rounded-full border border-accent bg-accent/10 px-2 py-1 text-[11px] font-semibold text-accent"
                     title={`Quitar ${card.name}`}
                   >
                     {card.name} ×{qty} ✕

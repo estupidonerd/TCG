@@ -14,6 +14,21 @@ test("el botón según el estado", () => {
   assert.deepEqual(buyButton(item({ status: "limite_alcanzado" })), { label: "Límite alcanzado", disabled: true });
   assert.deepEqual(buyButton(item({ status: "inventario_lleno" })), { label: "Inventario lleno", disabled: true });
   assert.deepEqual(buyButton(item({ status: "saldo_insuficiente" })), { label: "Saldo insuficiente", disabled: true });
+  assert.deepEqual(buyButton(item({ status: "ya_lo_tienes" })), { label: "Ya lo tienes", disabled: true });
+});
+
+test("las skins y los dorsos son artículos normales: entran en el filtro «Extras» y no tienen cantidad", () => {
+  assert.deepEqual(availableFilters([item({ kind: "skin" })]), ["extras"]);
+  assert.deepEqual(availableFilters([item({ kind: "back" }), item({ kind: "pack" })]), ["pack", "extras"]);
+  const items = [item({ id: "a", kind: "pack" }), item({ id: "b", kind: "skin" }), item({ id: "c", kind: "back" }), item({ id: "d", kind: "shield" })];
+  assert.deepEqual(filterItems(items, "extras").map((i) => i.id), ["b", "c", "d"]);
+  assert.deepEqual(filterItems(items, "pack").map((i) => i.id), ["a"]);
+  assert.equal(quantityText(item({ kind: "skin", quantity: 1 })), null);
+});
+
+test("los errores de comprar un cosmético", () => {
+  assert.equal(shopErrorText("ya_lo_tienes"), "Ya lo tienes: no se te cobró nada.");
+  assert.equal(shopErrorText("Los cosméticos están apagados por ahora."), "Los cosméticos están apagados por ahora.");
 });
 
 test("el texto del límite y de lo que queda", () => {

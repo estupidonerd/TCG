@@ -46,11 +46,13 @@ export default async function ProximasPage() {
 
   return (
     <main className="mx-auto flex min-h-svh max-w-2xl flex-col gap-4 px-4 py-8 sm:px-6">
-      <h1 className="text-3xl sm:text-4xl">Próximas actualizaciones</h1>
-      <p className="text-sm text-fg/70">
-        Estamos decidiendo qué construir primero. Ordena estas ideas, de la que más te importa
-        (arriba) a la que menos (abajo).
-      </p>
+      <div className="mat-header flex flex-col gap-4">
+        <h1 className="text-3xl sm:text-4xl">Próximas actualizaciones</h1>
+        <p className="text-sm text-fg/70">
+          Estamos decidiendo qué construir primero. Ordena estas ideas, de la que más te importa
+          (arriba) a la que menos (abajo).
+        </p>
+      </div>
 
       {ordered.length === 0 ? (
         <EmptyState icon="🗳️" message="Por ahora no hay ideas para ordenar." compact />

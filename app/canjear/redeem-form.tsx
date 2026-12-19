@@ -76,6 +76,8 @@ export function RedeemForm({
 
   return (
     <div className="flex min-h-svh flex-col items-center justify-center gap-8 px-6 py-12">
+      {/* Con un mat equipado, una sola caja envuelve el título, el código y el botón (clase mat-header). */}
+      <div className="mat-header flex w-full max-w-md flex-col items-center gap-8">
       <h1 className="text-3xl sm:text-4xl">Canjear código</h1>
 
       <form
@@ -98,6 +100,7 @@ export function RedeemForm({
           {loading ? "Canjeando…" : "Canjear código"}
         </button>
       </form>
+      </div>
     </div>
   );
 }

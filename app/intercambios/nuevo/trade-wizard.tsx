@@ -166,12 +166,17 @@ export function TradeWizard({
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6 pb-24">
-      <h1 className="text-3xl sm:text-4xl">Nuevo intercambio</h1>
+      {/* Con un mat equipado, una sola caja envuelve el título y los pasos (clase mat-header). */}
+      <div className="mat-header flex flex-col gap-6">
+        <h1 className="text-3xl sm:text-4xl">Nuevo intercambio</h1>
 
-      <StepIndicator step={step} />
+        <StepIndicator step={step} />
+      </div>
 
+      {/* Con un mat equipado, cada paso es UNA caja (clase mat-header): la pregunta, la lista y la búsqueda (paso 1); el jugador, lo
+          que ofreces y las cartas (paso 2); el jugador, lo que pides y las cartas (paso 3); y el resumen (paso 4). */}
       {step === "recipient" && (
-        <div className="flex flex-col gap-4">
+        <div className="mat-header flex flex-col gap-4">
           <h2 className="text-lg font-bold">¿Con quién quieres intercambiar?</h2>
 
           {contacts.length > 0 && (
@@ -237,7 +242,7 @@ export function TradeWizard({
       )}
 
       {step === "offer" && recipient && (
-        <div className="flex flex-col gap-4">
+        <div className="mat-header flex flex-col gap-4">
           <RecipientHeader recipient={recipient} onChange={() => setStep("recipient")} />
           <h2 className="text-lg font-bold">¿Qué le ofreces?</h2>
           <CardPickerGrid
@@ -259,13 +264,13 @@ export function TradeWizard({
       )}
 
       {step === "request" && recipient && (
-        <div className="flex flex-col gap-4">
+        <div className="mat-header flex flex-col gap-4">
           <RecipientHeader recipient={recipient} onChange={() => setStep("recipient")} />
           <h2 className="text-lg font-bold">
             ¿Qué le pides a {profileLabel(recipient)}?
           </h2>
           {theirCardsLoading ? (
-            <p className="py-8 text-center text-sm text-fg/50">Cargando su colección…</p>
+            <p className="mat-card py-8 text-center text-sm text-fg/50">Cargando su colección…</p>
           ) : (
             <CardPickerGrid
               cards={theirRequestCards}
@@ -287,7 +292,7 @@ export function TradeWizard({
       )}
 
       {step === "review" && recipient && (
-        <div className="flex flex-col gap-4">
+        <div className="mat-header flex flex-col gap-4">
           <RecipientHeader recipient={recipient} onChange={() => setStep("recipient")} />
 
           <div>

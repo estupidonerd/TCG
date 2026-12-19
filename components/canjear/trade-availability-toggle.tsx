@@ -39,12 +39,14 @@ export function TradeAvailabilityToggle({
       disabled={pending}
       aria-pressed={available}
       aria-label="Disponible para intercambio"
-      className={`relative h-6 w-11 shrink-0 touch-manipulation rounded-full transition-colors disabled:opacity-50 ${
+      className={`relative h-6 w-11 shrink-0 touch-manipulation rounded-full transition-colors motion-reduce:transition-none disabled:opacity-50 ${
         available ? "bg-marca-violeta" : "bg-marca-noche/20"
       }`}
     >
       <span
-        className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
+        // left-0: la perilla se mide desde el borde izquierdo del carril. Sin él, su posición inicial dependía de cómo el
+        // navegador centra el contenido de un <button> y la perilla se salía del carril.
+        className={`absolute left-0 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform motion-reduce:transition-none ${
           available ? "translate-x-5" : "translate-x-0.5"
         }`}
       />

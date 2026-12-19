@@ -20,6 +20,8 @@ import type { SetFrame } from "@/lib/cards/frame";
 import { CardFoil, getFoilKind } from "@/components/cards/card-foil";
 import { VariantMark } from "@/components/cards/variant-mark";
 import { SecretMark } from "@/components/cards/secret-mark";
+import { CoverLayer } from "@/components/cosmetics/cover-layer";
+import { useEquippedCosmetics } from "@/components/cosmetics/equipped-provider";
 import { TradeAvailabilityControl } from "./trade-availability-control";
 
 export function CardDetail({
@@ -48,6 +50,10 @@ export function CardDetail({
   nextSlug: string | null;
 }) {
   const [flipped, setFlipped] = useState(false);
+  // Lo que el jugador eligió en Ajustes → Personalizar: el dorso (sin uno, el oficial) y el cover (una capa dentro de
+  // la cara frontal, ver CoverLayer).
+  const equipped = useEquippedCosmetics();
+  const backUrl = equipped.backUrl ?? cardBackUrl;
   const owned = quantity > 0;
   const foilKind = owned ? getFoilKind(card) : null;
   const [sweeping, setSweeping] = useState(false);
@@ -79,7 +85,7 @@ export function CardDetail({
 
   const linkClass = darkPanel
     ? "text-white/70 hover:text-white"
-    : "text-muted hover:text-fg";
+    : "mat-pill text-muted hover:text-fg";
   const cardBlockClass = darkPanel
     ? "border-white/15 bg-white/10"
     : "border-line bg-surface";
@@ -90,7 +96,7 @@ export function CardDetail({
 
   return (
     <main
-      className={`min-h-svh ${darkPanel ? "bg-marca-noche text-white" : "bg-page text-fg"}`}
+      className={`min-h-svh ${darkPanel ? "bg-marca-noche text-white" : "mat-clear bg-page text-fg"}`}
     >
       <div className="mx-auto flex max-w-5xl flex-col lg:h-svh lg:flex-row lg:items-stretch">
         {/* Arte: arriba en mobile, columna izquierda fija en desktop. La fila
@@ -175,6 +181,8 @@ export function CardDetail({
                           artist={card.artist}
                           showCreditLine
                         />
+                        {/* El cover de la skin equipada: encima de la carta y de su marco, dentro de su cara frontal. */}
+                        <CoverLayer coverUrl={equipped.coverUrl} />
                         <CardFoil
                           kind={foilKind}
                           sweeping={sweeping}
@@ -194,9 +202,9 @@ export function CardDetail({
                     className="absolute inset-0 [backface-visibility:hidden]"
                     style={{ transform: "rotateY(180deg)" }}
                   >
-                    {cardBackUrl ? (
+                    {backUrl ? (
                       <Image
-                        src={cardBackUrl}
+                        src={backUrl}
                         alt="Dorso de la carta"
                         fill
                         sizes="(max-width: 1024px) 90vw, 45vw"
@@ -277,6 +285,8 @@ export function CardDetail({
         {/* Datos: abajo con scroll normal en mobile, columna derecha con
             scroll propio (si hace falta) en desktop, sin mover el arte. */}
         <div className="flex flex-1 flex-col gap-4 p-4 pb-10 sm:p-6 lg:w-1/2 lg:overflow-y-auto lg:p-8">
+          {/* Con un mat equipado, una sola caja envuelve el nombre y las etiquetas (solo en la versión clara). */}
+          <div className={`flex flex-col gap-4 ${darkPanel ? "" : "mat-header"}`}>
           <h1 className="text-3xl sm:text-4xl">{card.name}</h1>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -313,6 +323,7 @@ export function CardDetail({
                 <SecretMark /> Secreta
               </span>
             )}
+          </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -383,8 +394,9 @@ export function CardDetail({
             </div>
           )}
 
+          {/* La descripción (lore) y el crédito del arte van en su propia caja, como las habilidades, tenga o no mat. */}
           {(card.description || card.artist) && (
-            <div className={`space-y-1 text-sm ${mutedTextClass}`}>
+            <div className={`space-y-1 rounded-xl border p-4 text-sm ${cardBlockClass} ${mutedTextClass}`}>
               {card.description && <p>{card.description}</p>}
               {card.artist && <p className="text-xs">Arte: {card.artist}</p>}
             </div>

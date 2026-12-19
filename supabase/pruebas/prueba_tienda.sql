@@ -488,12 +488,13 @@ begin
     r := r || ('Un sobre trae su imagen (la del tipo de sobre o la general) y su piel|normal|' ||
       (select x ->> 'skin' from jsonb_array_elements(j -> 'items') x where (x ->> 'id')::uuid = i_pack));
     r := r || ('get_shop trae el saldo del jugador|' || pg_temp.saldo(v_b) || '|' || (j ->> 'balance'));
-    -- Legendaria, skin y dorso (insertados directo): no se muestran ni se compran todavía.
+    -- Legendaria (insertada directo) y una skin cuyo cosmético no existe: no se muestran ni se compran. (Las skins y
+    -- los dorsos de verdad se prueban en prueba_cosmeticos.sql.)
     insert into public.shop_items (kind, title, price, ref_id, active) values ('legendary', 'Legendaria', 500, c1l, true) returning id into i_leg;
     insert into public.shop_items (kind, title, price, ref_id, active) values ('skin', 'Skin', 500, gen_random_uuid(), true) returning id into i_skin;
     j := pg_temp.como(v_a, 'public.get_shop()');
     r := r || ('get_shop no muestra la legendaria ni la skin|0|' || (select count(*) from jsonb_array_elements(j -> 'items') x where (x ->> 'id')::uuid in (i_leg, i_skin)));
-    r := r || ('Comprar una skin hoy se rechaza con un error claro|Disponible cuando existan los cosméticos.|' || pg_temp.err(v_a, 'public.buy_shop_item(''' || i_skin || '''::uuid)'));
+    r := r || ('Comprar una skin cuyo cosmético no existe se rechaza con un error claro|Ese artículo no está disponible.|' || pg_temp.err(v_a, 'public.buy_shop_item(''' || i_skin || '''::uuid)'));
     delete from public.shop_items where id in (i_leg, i_skin);
 
     -- ===== 8. El admin =====
@@ -621,12 +622,14 @@ begin
     r := r || ('Los mismos candados que usan la forja y el escudo automático (la misma clave)|sí|' ||
       case when pg_get_functiondef('public.forge_cards(jsonb)'::regprocedure) like '%hashtextextended(''forge:''%'
                 and pg_get_functiondef('public.apply_auto_shields(uuid)'::regprocedure) like '%hashtextextended(''shield:''%' then 'sí' else 'no' end);
-    r := r || ('Ninguna otra función toca shop_items (solo las de la tienda, las de la legendaria y el premio por defecto de las temporadas)|0|' ||
+    r := r || ('Ninguna otra función toca shop_items (solo las de la tienda, las de la legendaria, las de los cosméticos y el premio por defecto de las temporadas)|0|' ||
       (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace
          and p.proname not in ('shop_item_status', 'get_shop', 'buy_shop_item', 'admin_upsert_shop_item', 'admin_delete_shop_item',
                                'admin_shop_overview', 'admin_economy_check', 'shop_period_range', 'draw_shop_random_card',
                                'legendary_state', 'admin_list_legendary_cycles', 'admin_set_legendary_cycle',
-                               'draw_default_season_prize_card')
+                               'draw_default_season_prize_card',
+                               'admin_upsert_cosmetic', 'admin_set_cosmetic_active', 'admin_delete_cosmetic',
+                               'admin_list_cosmetics', 'admin_set_legendary_extra')
          and pg_get_functiondef(p.oid) like '%shop_items%'));
 
     raise exception 'DESHACER_PRUEBA';

@@ -148,7 +148,7 @@ export function CollectionCardTile({
           )}
         </div>
         <p
-          className={`mt-1 truncate text-center text-xs font-medium ${
+          className={`mat-card mt-1 truncate px-1.5 py-0.5 text-center text-xs font-medium ${
             owned ? "text-marca-noche" : "text-marca-noche/40"
           }`}
         >

@@ -23,7 +23,7 @@ export default async function SeasonPage() {
   const hasContent = Boolean(data && (data.season || data.previous || pastSeasons.length > 0));
 
   return (
-    <ChallengeTab slot="season">
+    <ChallengeTab slot="season" join>
       {data && hasContent ? (
         <SeasonChallenge
           initial={data}

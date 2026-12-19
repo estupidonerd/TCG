@@ -79,7 +79,7 @@ export default async function ImprimirPage({
   }
 
   return (
-    <main className="min-h-svh px-4 py-8 sm:px-6 print:p-0">
+    <main data-no-mat className="min-h-svh px-4 py-8 sm:px-6 print:p-0">
       <PrintStudio ownedCards={ownedCards} initialSelectedSlug={carta ?? null} cardTemplate={cardTemplate} />
     </main>
   );

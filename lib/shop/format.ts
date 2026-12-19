@@ -6,10 +6,12 @@ export const KIND_LABELS: Record<ShopKind, string> = {
   random_card: "Cartas misteriosas",
   shield: "Escudos de racha",
   forge_token: "Forjas extra",
+  skin: "Skins",
+  back: "Dorsos",
 };
 
 // Orden en que salen las secciones de la tienda.
-export const KIND_ORDER: ShopKind[] = ["pack", "random_card", "shield", "forge_token"];
+export const KIND_ORDER: ShopKind[] = ["pack", "random_card", "shield", "forge_token", "skin", "back"];
 
 // El tipo en singular, para la etiqueta de cada artículo.
 export const KIND_SINGULAR: Record<ShopKind, string> = {
@@ -17,6 +19,8 @@ export const KIND_SINGULAR: Record<ShopKind, string> = {
   random_card: "Carta misteriosa",
   shield: "Escudo",
   forge_token: "Forja extra",
+  skin: "Skin",
+  back: "Dorso",
 };
 
 export const PERIOD_LABELS: Record<ShopPeriod, string> = {
@@ -45,6 +49,8 @@ export function buyButton(item: Pick<ShopItem, "status" | "stock_left" | "user_l
       return { label: "Inventario lleno", disabled: true };
     case "saldo_insuficiente":
       return { label: "Saldo insuficiente", disabled: true };
+    case "ya_lo_tienes":
+      return { label: "Ya lo tienes", disabled: true };
   }
 }
 
@@ -64,7 +70,8 @@ export function quantityText(item: Pick<ShopItem, "kind" | "quantity">): string 
   return (item.kind === "shield" || item.kind === "forge_token") && item.quantity > 1 ? `x${item.quantity}` : null;
 }
 
-// Los filtros de arriba de la tienda: Todo, Sobres, Cartas y Extras (escudos y forjas extra juntos).
+// Los filtros de arriba de la tienda: Todo, Sobres, Cartas y Extras (escudos, forjas extra, skins y dorsos juntos: los
+// cosméticos son artículos normales, sin sección aparte).
 export type ShopFilter = "all" | "pack" | "random_card" | "extras";
 
 export const FILTER_LABELS: Record<Exclude<ShopFilter, "all">, string> = {
@@ -76,7 +83,7 @@ export const FILTER_LABELS: Record<Exclude<ShopFilter, "all">, string> = {
 const FILTER_ORDER: Exclude<ShopFilter, "all">[] = ["pack", "random_card", "extras"];
 
 function filterOf(kind: ShopKind): Exclude<ShopFilter, "all"> {
-  return kind === "shield" || kind === "forge_token" ? "extras" : kind;
+  return kind === "pack" || kind === "random_card" ? kind : "extras";
 }
 
 // Los filtros que tienen algo que mostrar ahora (en el orden de siempre), sin «Todo».
@@ -95,6 +102,7 @@ const KNOWN: Record<string, string> = {
   limite_alcanzado: "Ya llegaste al límite de compras de este artículo.",
   inventario_lleno: "Tu inventario de este objeto está lleno: no se te cobró nada.",
   saldo_insuficiente: "No te alcanzan las monedas.",
+  ya_lo_tienes: "Ya lo tienes: no se te cobró nada.",
 };
 
 // Los mensajes de la base que sí se muestran tal cual al jugador.
@@ -104,6 +112,7 @@ const PASS_THROUGH = [
   "Tu cuenta está inhabilitada temporalmente y no puede hacer compras.",
   "Necesitas iniciar sesión.",
   "Disponible cuando existan las temporadas",
+  "Los cosméticos están apagados por ahora.",
   "No hay cartas disponibles para esta carta misteriosa.",
   "Esa carta no está disponible.",
   "No hay cartas disponibles para este sobre. Contacta a un admin.",

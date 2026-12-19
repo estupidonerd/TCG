@@ -79,6 +79,8 @@ export function DecksList({
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
+      {/* Con un mat equipado, una sola caja envuelve el título, el botón y el aviso del máximo (clase mat-header). */}
+      <div className="mat-header flex flex-col gap-6">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-3xl sm:text-4xl">Mazos</h1>
         {atLimit ? (
@@ -105,6 +107,7 @@ export function DecksList({
           Llegaste al máximo de mazos
         </p>
       )}
+      </div>
 
       {error && (
         <p className="rounded border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">

@@ -205,3 +205,83 @@ h6 {
     animation: none;
   }
 }
+
+
+/* Legibilidad con un MAT equipado (cosméticos, 2.10). El layout raíz pone `data-mat` en <html> solo cuando el jugador tiene un
+   mat equipado y los cosméticos están encendidos; sin él, NADA de esto aplica y todo se ve como siempre. Las clases mat-* se
+   ponen a mano en los elementos que van sueltos sobre el fondo (la lista está en ESTADO.md) y solo usan tokens de color.
+   /admin e /imprimir quedan fuera: sus raíces llevan `data-no-mat`, y las pantallas inmersivas oscuras no usan estas clases. */
+html[data-mat] .mat-clear:not([data-no-mat] *) {
+  background-color: transparent;
+}
+/* Un elemento que ya tiene su forma: solo se vuelve sólido (fondo de los cuadros de descripción). */
+html[data-mat] .mat-bg:not([data-no-mat] *) {
+  background-color: var(--surface);
+}
+/* Un bloque suelto: sólido, con borde y esquinas redondeadas, como un cuadro de descripción. */
+html[data-mat] .mat-card:not([data-no-mat] *) {
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+}
+/* Un texto o enlace suelto: una píldora sólida. */
+html[data-mat] .mat-pill:not([data-no-mat] *) {
+  display: inline-flex;
+  align-items: center;
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 9999px;
+  padding: 0.25rem 0.75rem;
+}
+/* Caja de pantalla (`mat-header`): UNA caja sólida de puntas redondeadas de 4 px, tan ancha como las demás cajas, que envuelve el
+   bloque completo que explica o agrupa: título, subtítulo, texto explicativo y controles (botón de la derecha, filtros, pestañas,
+   búsqueda, anillos, código) y, cuando toda la pantalla es un bloque (Ciclo, Temporada, Amigos, cada paso de Nuevo intercambio),
+   todo el bloque hasta su texto final. Sin mat no hace nada y el contenedor conserva su espaciado de siempre.
+     mat-keep-gap   conserva el espaciado original entre lo de adentro (las cajas grandes).
+     mat-unbleed    quita el sangrado negativo de una fila deslizable para que no se salga de la caja.
+   En Arcade, la caja del título se une a la del contenido (`mat-join` en la raíz del banner, `mat-join-top` en la caja del
+   título, `mat-join-gap` en el contenedor del contenido y `mat-join-bottom` en la caja de abajo): se ven como una sola. */
+html[data-mat] .mat-header:not([data-no-mat] *) {
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0.75rem 1rem;
+}
+html[data-mat] .mat-header:not(.mat-keep-gap):not([data-no-mat] *) {
+  gap: 0.75rem;
+}
+html[data-mat] .mat-header > .-mt-3:not([data-no-mat] *) {
+  margin-top: 0;
+}
+/* Un bloque suelto que cae dentro de una caja no se anida: pierde su propio fondo y borde. */
+html[data-mat] .mat-header .mat-card:not([data-no-mat] *) {
+  background-color: transparent;
+  border: 0;
+}
+html[data-mat] .mat-header .mat-unbleed:not([data-no-mat] *) {
+  margin-inline: 0;
+  padding-inline: 0;
+}
+html[data-mat] .mat-join .mat-join-top:not([data-no-mat] *) {
+  border-bottom-width: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  padding-bottom: 0;
+}
+html[data-mat] .mat-join .mat-join-gap:not([data-no-mat] *) {
+  padding-top: 0;
+}
+html[data-mat] .mat-join .mat-join-bottom:not([data-no-mat] *) {
+  border-top-width: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+/* Un título que no va dentro de un encabezado: su propia caja, tan ancha como el contenedor. No se aplica a los que ya están
+   dentro de algo sólido (un encabezado, una tarjeta `bg-surface`, un cuadro `mat-card`), de un panel oscuro (`bg-marca-noche`)
+   o de un diálogo, ni en /admin e /imprimir. */
+html[data-mat] :where(h1, h2, h3):not([data-no-mat] *, .mat-header *, .bg-surface *, .bg-surface-raised *, .mat-card *, .bg-marca-noche *, [role="dialog"] *) {
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0.1em 0.45em;
+}

@@ -1,13 +1,15 @@
 // Tienda: tipos de lo que devuelven las funciones de la base (get_shop, buy_shop_item,
 // admin_shop_overview, admin_economy_check). Ver supabase/migrations/20261022000000_shop.sql.
 import type { PackSkin, RedeemedCard, TradeDefault } from "@/lib/supabase/types";
+import type { CosmeticBrief, LegendaryExtra } from "@/lib/cosmetics/types";
 
-// Los cuatro tipos que se venden hoy. La base acepta además «legendary» (día 2), «skin» y «back».
-export type ShopKind = "pack" | "shield" | "random_card" | "forge_token";
+// Los tipos que se ven en la tienda: sobres, cartas misteriosas, escudos, forjas extra y, desde 2.10, skins y dorsos
+// (cosméticos). La base acepta además «legendary», que tiene su propia subpestaña.
+export type ShopKind = "pack" | "shield" | "random_card" | "forge_token" | "skin" | "back";
 
 export type ShopPeriod = "day" | "week" | "cycle" | "forever";
 
-export type ShopStatus = "ok" | "agotado" | "limite_alcanzado" | "inventario_lleno" | "saldo_insuficiente";
+export type ShopStatus = "ok" | "agotado" | "limite_alcanzado" | "inventario_lleno" | "saldo_insuficiente" | "ya_lo_tienes";
 
 // Un artículo tal como lo ve el jugador (sin la configuración de la carta misteriosa).
 export type ShopItem = {
@@ -63,7 +65,8 @@ export type LegendaryCycleRow = {
   card: { card_id: string; name: string; rarity: string; image_front_url: string | null; visible: boolean } | null;
   price: number;
   banner_url: string | null;
-  extra: null;
+  // El extra sorpresa del ciclo (skin y dorso); null si no tiene. Solo lo ve el admin.
+  extra: LegendaryExtra | null;
   status: LegendaryCycleStatus;
   purchases: number;
 };
@@ -72,7 +75,9 @@ export type LegendaryCycles = { current_cycle: number; cycles: LegendaryCycleRow
 
 export type ShopDelivery =
   | { pack_type_name: string; pack_image_url: string | null; skin: PackSkin; trade_default: TradeDefault; cards: RedeemedCard[] }
-  | { card: RedeemedCard }
+  // Una compra de carta (misteriosa o legendaria). En la legendaria puede traer extras (skin y dorso sorpresa).
+  | { card: RedeemedCard; extras?: CosmeticBrief[] }
+  | { cosmetic: CosmeticBrief }
   | { item_key: string; quantity: number; inventory: number; max: number | null };
 
 export type ShopPurchase = {

@@ -13,7 +13,7 @@ export function EmptyState({
   compact?: boolean;
 }) {
   return (
-    <div className={`flex flex-col items-center gap-2 text-center ${compact ? "py-6" : "py-12"}`}>
+    <div className={`mat-card flex flex-col items-center gap-2 text-center ${compact ? "py-6" : "py-12"}`}>
       <span className="text-4xl" aria-hidden="true">
         {icon}
       </span>

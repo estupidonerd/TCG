@@ -7,6 +7,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { adminLegendaryError } from "@/lib/shop/legendary";
 import { removeShopImage, uploadShopImage } from "@/lib/shop/image-storage";
 import type { LegendaryCycleRow } from "@/lib/shop/types";
+import { adminCosmeticError, isUuid } from "@/lib/cosmetics/admin";
+import type { LegendaryExtra } from "@/lib/cosmetics/types";
 
 export type SaveCycleResult = { ok: true; row: LegendaryCycleRow } | { ok: false; error: string };
 export type CardOption = { card_id: string; name: string; rarity: string; image_front_url: string | null };
@@ -86,4 +88,47 @@ export async function saveCycle(formData: FormData): Promise<SaveCycleResult> {
   if (oldUrl && bannerUrl !== oldUrl) await removeShopImage(admin, oldUrl);
   refresh();
   return { ok: true, row: data as LegendaryCycleRow };
+}
+
+// ---------------------------------------------------------------------------------------------
+// El extra opcional de un ciclo (2.10): una skin y un dorso sorpresa que el jugador recibe al comprar la legendaria. Se
+// ELIGEN entre los cosméticos ya creados (sin subir archivos). Los jugadores no ven nada del extra antes de comprar. Con
+// compras, ya no se puede cambiar.
+// ---------------------------------------------------------------------------------------------
+
+export type ExtraResult = { ok: true; extra: LegendaryExtra | null } | { ok: false; error: string };
+
+function refreshExtra() {
+  revalidatePath("/admin/retos/legendaria");
+  revalidatePath(arcadePath("ciclo"));
+  revalidatePath("/", "layout");
+}
+
+// Fija el extra del ciclo: los dos ids (o null = «Ninguno») son el estado final que se quiere.
+export async function saveLegendaryExtra(itemId: string, skinId: string | null, backId: string | null): Promise<ExtraResult> {
+  await requireAdmin();
+  if (!isUuid(itemId)) return { ok: false, error: "El ciclo no es válido." };
+  if ((skinId !== null && !isUuid(skinId)) || (backId !== null && !isUuid(backId))) {
+    return { ok: false, error: "El cosmético elegido no es válido." };
+  }
+  const admin = createAdminClient();
+  const { data, error } = await admin.rpc("admin_set_legendary_extra", {
+    p_item_id: itemId,
+    p_skin_id: skinId,
+    p_back_id: backId,
+  });
+  if (error) return { ok: false, error: adminCosmeticError(error.message) };
+  refreshExtra();
+  return { ok: true, extra: (data as LegendaryExtra | null) ?? null };
+}
+
+// Quita el extra del ciclo (los cosméticos no se borran: siguen en «Skins y dorsos»).
+export async function clearLegendaryExtra(itemId: string): Promise<ExtraResult> {
+  await requireAdmin();
+  if (!isUuid(itemId)) return { ok: false, error: "El ciclo no es válido." };
+  const admin = createAdminClient();
+  const { error } = await admin.rpc("admin_clear_legendary_extra", { p_item_id: itemId });
+  if (error) return { ok: false, error: adminCosmeticError(error.message) };
+  refreshExtra();
+  return { ok: true, extra: null };
 }
