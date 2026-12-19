@@ -6,8 +6,10 @@ import { useRouter } from "next/navigation";
 import { CoinAmount } from "@/components/coins/coin-amount";
 import { CYCLE_STATUS_LABELS, dayLabel } from "@/lib/shop/legendary";
 import type { LegendaryCycleRow } from "@/lib/shop/types";
+import type { AdminCosmetic } from "@/lib/cosmetics/types";
 import { formatKb, weightWarning } from "@/lib/splash/types";
 import { saveCycle, searchCards, type CardOption } from "./actions";
+import { ExtraEditor } from "./extra-editor";
 
 const inputClass =
   "w-full rounded border border-line-strong bg-surface px-3 py-2 text-sm text-fg focus:border-accent focus:outline-none";
@@ -25,7 +27,7 @@ const STATUS_STYLE: Record<LegendaryCycleRow["status"], string> = {
 
 // Un ciclo: las fechas salen solas (no se escriben), y se elige la carta, el precio y una imagen
 // especial opcional. Un ciclo sin carta es válido. Con compras, la carta ya no se puede cambiar.
-function CycleRow({ row, current }: { row: LegendaryCycleRow; current: boolean }) {
+function CycleRow({ row, current, cosmetics }: { row: LegendaryCycleRow; current: boolean; cosmetics: AdminCosmetic[] }) {
   const router = useRouter();
   const [cardId, setCardId] = useState<string>(row.card?.card_id ?? "");
   const [cardName, setCardName] = useState<string>(row.card?.name ?? "");
@@ -202,10 +204,9 @@ function CycleRow({ row, current }: { row: LegendaryCycleRow; current: boolean }
               )}
             </div>
 
-            <div className="flex flex-col gap-1">
-              <span className="text-sm font-semibold text-fg">Extra (opcional)</span>
-              <span className="text-xs text-muted">Todavía no disponible: lo agrega la 2.10.</span>
-            </div>
+            <p className="text-xs text-muted">
+              {row.extra ? "Este ciclo tiene un extra sorpresa (abajo)." : "Este ciclo no tiene extra: puedes elegirle una skin y un dorso sorpresa abajo."}
+            </p>
           </div>
         </div>
 
@@ -228,15 +229,21 @@ function CycleRow({ row, current }: { row: LegendaryCycleRow; current: boolean }
           </span>
         </div>
       </form>
+      {/* El extra es otro formulario (un formulario no puede ir dentro de otro): se guarda aparte del ciclo. */}
+      {row.item_id ? (
+        <ExtraEditor row={row} closed={closed} cosmetics={cosmetics} />
+      ) : (
+        <p className="mt-4 border-t border-line pt-3 text-xs text-muted">Elige primero la carta del ciclo y guárdalo: así podrás agregarle un extra opcional.</p>
+      )}
     </li>
   );
 }
 
-export function CycleTable({ cycles, currentCycle }: { cycles: LegendaryCycleRow[]; currentCycle: number }) {
+export function CycleTable({ cycles, currentCycle, cosmetics }: { cycles: LegendaryCycleRow[]; currentCycle: number; cosmetics: AdminCosmetic[] }) {
   return (
     <ul className="flex flex-col gap-3">
       {cycles.map((row) => (
-        <CycleRow key={`${row.cycle_number}-${row.item_id ?? "x"}-${row.card?.card_id ?? ""}-${row.price}-${row.banner_url ?? ""}`} row={row} current={row.cycle_number === currentCycle} />
+        <CycleRow key={`${row.cycle_number}-${row.item_id ?? "x"}-${row.card?.card_id ?? ""}-${row.price}-${row.banner_url ?? ""}`} row={row} current={row.cycle_number === currentCycle} cosmetics={cosmetics} />
       ))}
     </ul>
   );

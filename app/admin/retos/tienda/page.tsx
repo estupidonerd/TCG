@@ -5,6 +5,9 @@ import { KIND_LABELS } from "@/lib/shop/format";
 import type { AdminShopOverview, EconomyCheck, ShopKind } from "@/lib/shop/types";
 import { CoinAmount } from "@/components/coins/coin-amount";
 import { readShopLink } from "@/lib/shop/link";
+import type { AdminCosmetics } from "@/lib/cosmetics/types";
+import { loadAdminPreviewCard } from "@/lib/cosmetics/preview-card";
+import { CosmeticsSection } from "./cosmetics-section";
 import { ItemList } from "./item-list";
 import { LinkForm } from "./link-form";
 
@@ -31,13 +34,18 @@ export default async function ShopAdminPage() {
   await requireAdminOrRedirect();
 
   const admin = createAdminClient();
-  const [overviewRes, checksRes, packsRes, setsRes, linkRes] = await Promise.all([
+  const [overviewRes, checksRes, packsRes, setsRes, linkRes, cosmeticsRes] = await Promise.all([
     admin.rpc("admin_shop_overview"),
     admin.rpc("admin_economy_check"),
     admin.from("pack_types").select("id, name, rarity_weights, guaranteed_rarity").is("archived_at", null).order("name"),
     admin.from("card_sets").select("id, name").order("name"),
     admin.from("game_settings").select("shop_link_label, shop_link_url").eq("id", true).maybeSingle(),
+    // Los cosméticos van aparte: si la migración 20261104000000 no está, solo esa sección avisa.
+    admin.rpc("admin_list_cosmetics"),
   ]);
+
+  // La carta real de las vistas previas de los cosméticos (la misma carta de ejemplo del juego).
+  const previewCard = await loadAdminPreviewCard(admin);
 
   if (overviewRes.error || !overviewRes.data) {
     return (
@@ -100,6 +108,17 @@ export default async function ShopAdminPage() {
         hint="Toca un artículo para editarlo. Los jugadores solo ven los activos dentro de su ventana de fechas. Un artículo con compras no se borra: se desactiva."
       >
         <ItemList items={overview.items.filter((i) => i.kind !== "legendary")} packs={packs} sets={sets} />
+      </Section>
+
+      <Section
+        title="Skins y dorsos"
+        hint="Cosméticos del jugador: skins (cover y mat) y dorsos de carta. Con precio se venden en la tienda; sin precio son solo premio. Un artículo de tipo skin o dorso se edita aquí, no en «Artículos»."
+      >
+        {cosmeticsRes.error || !cosmeticsRes.data ? (
+          <ErrorBox>No se pudieron leer los cosméticos. ¿Ya corriste la migración 20261104000000 en este proyecto?</ErrorBox>
+        ) : (
+          <CosmeticsSection data={cosmeticsRes.data as AdminCosmetics} previewCard={previewCard} />
+        )}
       </Section>
 
       <Section title="Ventas" hint="Compras y monedas gastadas, por tipo y por día de juego.">

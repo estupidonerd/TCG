@@ -1,8 +1,12 @@
 import { createClient } from "@/lib/supabase/server";
 import { BlockedUsersSection } from "./blocked-users-section";
+import { PersonalizeSection } from "./personalize-section";
 import { AccountCard } from "@/components/account/account-card";
 import { visibleSections } from "@/lib/settings/sections";
 import type { PublicProfile } from "@/lib/supabase/types";
+import { hasAnythingToPersonalize } from "@/lib/cosmetics/equipped";
+import { loadPlayerPreviewCard } from "@/lib/cosmetics/preview-card";
+import { getMyCosmetics } from "@/lib/cosmetics/get-my-cosmetics";
 
 export default async function AjustesPage() {
   const supabase = await createClient();
@@ -31,6 +35,12 @@ export default async function AjustesPage() {
     profile: profilesById.get(b.blocked_id) ?? null,
   }));
 
+  // «Personalizar» solo sale si el jugador tiene algún cosmético (y están encendidos). Si la consulta falla (una
+  // migración que aún no está en ese proyecto), la sección simplemente no sale.
+  const cosmetics = await getMyCosmetics();
+  // La vista previa de «Personalizar» usa una carta REAL (la primera de su colección), solo si la sección se va a ver.
+  const previewCard = hasAnythingToPersonalize(cosmetics) ? await loadPlayerPreviewCard(supabase, user!.id) : null;
+
   return (
     <main className="mx-auto flex min-h-svh max-w-2xl flex-col gap-6 px-4 py-8 sm:px-6">
       <h1 className="text-3xl sm:text-4xl">Ajustes</h1>
@@ -38,7 +48,10 @@ export default async function AjustesPage() {
       {visibleSections().map((id) => {
         if (id === "bloqueados") return <BlockedUsersSection key={id} initialBlockedUsers={blockedUsers} />;
         if (id === "cuenta") return <AccountCard key={id} user={user!} />;
-        // «apariencia» (1.7.B) y «personalizar» (2.10): cuando se enciendan, se dibujan aquí.
+        if (id === "personalizar") {
+          return hasAnythingToPersonalize(cosmetics) ? <PersonalizeSection key={id} initial={cosmetics!} previewCard={previewCard} /> : null;
+        }
+        // «apariencia» (1.7.B): cuando se encienda, se dibuja aquí.
         return null;
       })}
     </main>

@@ -167,6 +167,8 @@ export function CollectionGrid({
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6">
+      {/* Con un mat equipado, la caja del encabezado envuelve el título, los anillos y los filtros (clase mat-header). */}
+      <div className="mat-header flex flex-col gap-6">
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <h1 className="text-3xl sm:text-4xl">Mis cartas</h1>
@@ -297,6 +299,7 @@ export function CollectionGrid({
           </button>
         </div>
       )}
+      </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
         {filteredCards.map((card, index) => (

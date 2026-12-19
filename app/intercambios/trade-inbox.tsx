@@ -128,6 +128,8 @@ export function TradeInbox({
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
+      {/* Con un mat equipado, una sola caja envuelve el título, el + y las pestañas, y en el historial también «Borrar historial» (clase mat-header). */}
+      <div className="mat-header flex flex-col gap-6">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-3xl sm:text-4xl">Intercambios</h1>
         <NewTradeButton />
@@ -155,6 +157,7 @@ export function TradeInbox({
           {clearingHistory ? "Borrando…" : "Borrar historial"}
         </button>
       )}
+      </div>
 
       {shown.length === 0 && (
         <EmptyState

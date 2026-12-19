@@ -10,7 +10,7 @@ function Censored({ className = "" }: { className?: string }) {
 
 export function SecretCardDetail() {
   return (
-    <main className="min-h-svh bg-page text-fg">
+    <main className="mat-clear min-h-svh bg-page text-fg">
       <div className="mx-auto flex max-w-5xl flex-col lg:h-svh lg:flex-row lg:items-stretch">
         <div className="flex flex-col gap-3 p-4 sm:p-6 lg:w-1/2 lg:shrink-0 lg:p-8">
           <Link href="/coleccion" className="text-sm font-medium text-muted hover:text-fg">

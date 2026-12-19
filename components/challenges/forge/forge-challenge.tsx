@@ -228,7 +228,8 @@ export function ForgeChallenge({
 
   return (
     <div className="flex flex-col gap-6 pb-2">
-      <p className="text-sm text-muted">
+      {/* Con un mat equipado, la descripción se une a la caja del título (clases mat-header y mat-join-bottom). */}
+      <p className="mat-header mat-join-bottom text-sm text-muted">
         Pon entre {min} y {max} copias repetidas y la forja las transforma. Siempre conservas al menos una copia de
         cada carta; las legendarias, las de un mazo y las que tienes en un intercambio pendiente no se pueden forjar.
       </p>

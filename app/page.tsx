@@ -41,14 +41,17 @@ export default async function Home({
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-6 p-6 text-center">
-      <h1 className="text-4xl sm:text-5xl">Estúpido Nerd TCG</h1>
+      {/* Con un mat equipado, una sola caja envuelve el título y el botón (clase mat-header). */}
+      <div className="mat-header flex w-full max-w-xl flex-col items-center gap-6">
+        <h1 className="text-4xl sm:text-5xl">Estúpido Nerd TCG</h1>
 
-      <Link
-        href="/coleccion"
-        className="touch-manipulation rounded-xl bg-marca-violeta px-8 py-4 text-lg font-bold text-white transition-opacity hover:opacity-90"
-      >
-        Ir a mi colección
-      </Link>
+        <Link
+          href="/coleccion"
+          className="touch-manipulation rounded-xl bg-marca-violeta px-8 py-4 text-lg font-bold text-white transition-opacity hover:opacity-90"
+        >
+          Ir a mi colección
+        </Link>
+      </div>
     </main>
   );
 }

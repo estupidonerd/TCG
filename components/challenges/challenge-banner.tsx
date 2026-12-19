@@ -58,6 +58,7 @@ export function ChallengeBanner({
   minRatio,
   asDiv = false,
   action = null,
+  join = false,
   children,
 }: {
   title: string | null;
@@ -79,6 +80,8 @@ export function ChallengeBanner({
   // Algo que va en la misma fila que el título, alineado a la derecha (por ejemplo, el botón externo de
   // la Tienda). Sin título visible sobre la imagen, va arriba del contenido, también a la derecha.
   action?: ReactNode;
+  // Con un mat equipado, la caja del título se une a la del contenido (ver globals.css, `mat-join`). Sin imagen.
+  join?: boolean;
   // El contenido de la subpestaña.
   children?: ReactNode;
 }) {
@@ -88,15 +91,18 @@ export function ChallengeBanner({
 
   if (!imageUrl) {
     return (
-      <div className="[container-type:inline-size]">
+      <div className={`[container-type:inline-size] ${join ? "mat-join" : ""}`}>
         <header className="mx-auto flex w-full max-w-5xl flex-col gap-1 px-4 pt-6 sm:px-6">
-          <div className="flex items-end justify-between gap-3 border-b border-line pb-3">
-            <Title className="min-w-0 text-[clamp(1.5rem,6cqw,2.25rem)] font-black uppercase leading-tight text-fg">
-              {shownTitle ?? heading}
-            </Title>
-            {action && <div className="min-w-0 max-w-[60%] shrink-0">{action}</div>}
+          {/* Con un mat equipado, una sola caja envuelve el título y el subtítulo (clase mat-header). */}
+          <div className={`mat-header mat-keep-gap flex flex-col gap-1 ${join ? "mat-join-top" : ""}`}>
+            <div className="flex items-end justify-between gap-3 border-b border-line pb-3">
+              <Title className="min-w-0 text-[clamp(1.5rem,6cqw,2.25rem)] font-black uppercase leading-tight text-fg">
+                {shownTitle ?? heading}
+              </Title>
+              {action && <div className="min-w-0 max-w-[60%] shrink-0">{action}</div>}
+            </div>
+            {shownSubtitle && <p className="text-sm font-light text-muted sm:text-base">{shownSubtitle}</p>}
           </div>
-          {shownSubtitle && <p className="text-sm font-light text-muted sm:text-base">{shownSubtitle}</p>}
         </header>
         {children}
       </div>
@@ -138,7 +144,7 @@ export function ChallengeBanner({
             )}
           </div>
           {shownTitle && (
-            <div className="absolute inset-x-0 bottom-0">
+            <div data-no-mat className="absolute inset-x-0 bottom-0">
               <div className="mx-auto flex w-full max-w-5xl items-end justify-between gap-3 px-4 pb-[max(0.75rem,2.5cqw)] sm:px-6">
                 <div className={`flex min-w-0 flex-col gap-[0.8cqw] ${action ? "flex-1" : "w-full"}`}>
                   <Title

@@ -111,7 +111,7 @@ export function SeasonChallenge({
   const me = data.me;
 
   return (
-    <div className="flex flex-col gap-6 pb-2">
+    <div className="mat-header mat-join-bottom mat-keep-gap flex flex-col gap-6 pb-2">
       {waiting && (
         <p role="status" className="rounded-2xl border-2 border-accent bg-surface px-4 py-4 text-center text-base font-semibold text-fg">
           La temporada <strong>{waiting.name}</strong> terminó. Pronto anunciamos los ganadores.

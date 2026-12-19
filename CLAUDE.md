@@ -100,6 +100,21 @@ toca.
   se copia esa condición en otra parte. Las piezas que vienen (1.3 medallas, 1.4 sobres automáticos, 1.5 Mercado) tienen
   que cumplirla.
 
+## Cajas de pantalla con un mat equipado (regla permanente)
+Cuando el jugador tiene un mat equipado (`html[data-mat]`, cosméticos 2.10), lo que va suelto sobre el fondo se lee mal.
+Por eso, **toda pantalla del jugador, nueva o existente, agrupa lo que va sobre el fondo en cajas `mat-header`** (en
+`app/globals.css`): una caja sólida de puntas redondeadas de 4 px, tan ancha como las demás cajas, que envuelve el bloque
+COMPLETO que explica o agrupa:
+- el título, el subtítulo, el texto explicativo y los controles que van con ellos (botón de la derecha, filtros, pestañas,
+  búsqueda, anillos, código, aviso del máximo, botón de borrar), nunca una caja solo alrededor del título;
+- cuando toda la pantalla (o un paso) es un solo bloque, la caja llega hasta su texto final: Ciclo y Temporada (del título
+  al texto de cuándo termina y a los ganadores pasados), Amigos (del título a la lista y a su texto final) y cada paso de
+  Nuevo intercambio (la pregunta, la lista y la búsqueda; o el jugador, lo que ofreces o pides y las cartas; o el resumen).
+Lo que ya es una tarjeta sólida (`bg-surface`) no necesita caja. En Arcade, la caja del título y la del contenido se unen con
+`mat-join` (ver `ChallengeTab`, prop `join`). Una caja nunca cambia el espaciado de quien no tiene mat (la clase no hace nada
+sin `data-mat`), y nada de esto se aplica en `/admin`, `/imprimir`, paneles oscuros ni diálogos (`data-no-mat`). La lista de
+pantallas y de elementos sueltos está en ESTADO.md (cosméticos, punto 65); al crear una pantalla nueva del jugador, agrégala ahí.
+
 ## Identidad de marca
 Tipografía: Titillium Web (Google Fonts). Títulos y nombres de carta en peso 900
 siempre en MAYÚSCULAS. Subtítulos en 300. Texto corrido en 400.

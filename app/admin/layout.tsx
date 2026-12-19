@@ -12,7 +12,7 @@ export default async function AdminLayout({
   await requireAdminOrRedirect();
 
   return (
-    <div className="min-h-svh bg-marca-claro">
+    <div data-no-mat className="min-h-svh bg-marca-claro">
       <AccessBanner />
       <SeasonWarnings />
       <AdminNav />

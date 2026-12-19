@@ -15,6 +15,10 @@ function statusBadges(item: AdminShopItem): string[] {
   return out;
 }
 
+// Las skins y los dorsos son artículos de la tienda, pero se editan solo desde «Skins y dorsos» (su artículo se crea y
+// se actualiza con el cosmético): aquí se ven, sin formulario.
+const isCosmetic = (item: AdminShopItem) => item.kind === "skin" || item.kind === "back";
+
 // Los artículos con su formulario desplegable, y el de uno nuevo.
 export function ItemList({ items, packs, sets }: { items: AdminShopItem[]; packs: PackOption[]; sets: SetOption[] }) {
   const [openId, setOpenId] = useState<string | null>(null);
@@ -32,15 +36,17 @@ export function ItemList({ items, packs, sets }: { items: AdminShopItem[]; packs
           <li key={item.id} className="flex flex-col gap-2">
             <button
               type="button"
-              onClick={() => setOpenId(openId === item.id ? null : item.id)}
-              aria-expanded={openId === item.id}
-              className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg border border-line bg-surface px-4 py-2 text-left transition-colors hover:border-accent"
+              onClick={() => (isCosmetic(item) ? undefined : setOpenId(openId === item.id ? null : item.id))}
+              aria-expanded={isCosmetic(item) ? undefined : openId === item.id}
+              disabled={isCosmetic(item)}
+              className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg border border-line bg-surface px-4 py-2 text-left transition-colors hover:border-accent disabled:cursor-default disabled:hover:border-line"
             >
               <span className="flex min-w-0 flex-col">
                 <span className="truncate text-sm font-bold text-fg">{item.title}</span>
                 <span className="text-xs text-muted">
                   {KIND_LABELS[item.kind as ShopKind] ?? item.kind}
                   {item.pack_name ? ` · ${item.pack_name}` : ""} · {statusBadges(item).join(" · ")}
+                  {isCosmetic(item) ? " · Se edita en «Skins y dorsos»" : ""}
                 </span>
               </span>
               <span className="flex items-center gap-4 text-sm text-fg">

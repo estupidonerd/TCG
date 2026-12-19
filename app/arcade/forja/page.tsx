@@ -24,7 +24,7 @@ export default async function ForgePage() {
   const s = settings as Pick<GameSettings, "card_template" | "card_back_screen_url"> | null;
 
   return (
-    <ChallengeTab slot="forge">
+    <ChallengeTab slot="forge" join>
       <ForgeChallenge
         cardTemplate={(s?.card_template as CardTemplate | null) ?? null}
         setFrames={indexSetFrames(sets)}

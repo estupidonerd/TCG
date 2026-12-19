@@ -96,7 +96,7 @@ export function CollectionRings({
   return (
     <ul
       aria-label="Tu progreso por expansión"
-      className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+      className="mat-unbleed -mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
     >
       {rings.map((ring) => (
         <Ring

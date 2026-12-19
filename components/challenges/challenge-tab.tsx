@@ -22,6 +22,7 @@ export async function ChallengeTab({
   children,
   bannerImageOverride = null,
   headerAction = null,
+  join = false,
 }: {
   slot: ChallengeSlot;
   children?: ReactNode;
@@ -30,6 +31,8 @@ export async function ChallengeTab({
   bannerImageOverride?: string | null;
   // Algo que va en la misma fila que el título del banner, a la derecha (el botón externo de la Tienda).
   headerAction?: ReactNode;
+  // Con un mat equipado, la caja del título y la del contenido se ven como una sola (Tienda, Forja, Ciclo y Temporada).
+  join?: boolean;
 }) {
   const supabase = await createClient();
   const config = await getChallengesConfig(supabase);
@@ -73,9 +76,10 @@ export async function ChallengeTab({
         heading={tab.label}
         contentBelow={banner ? visibleContentBelow(banner) : false}
         action={headerAction}
+        join={join}
       >
         {/* El contenido de la subpestaña, en la columna de siempre. */}
-        <div className="mx-auto w-full max-w-5xl px-4 pt-6 sm:px-6">
+        <div className="mat-join-gap mx-auto w-full max-w-5xl px-4 pt-6 sm:px-6">
           {children ?? <ComingSoon name={tab.label} />}
         </div>
       </ChallengeBanner>

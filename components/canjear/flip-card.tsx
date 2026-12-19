@@ -9,6 +9,7 @@ import { CardArtOverlay } from "@/components/cards/card-art-overlay";
 import { CardShield } from "@/components/cards/card-shield";
 import type { SetFrame } from "@/lib/cards/frame";
 import { CardFoil, getFoilKind } from "@/components/cards/card-foil";
+import { useEquippedCosmetics } from "@/components/cosmetics/equipped-provider";
 
 // Pulso de brillo una sola vez para rara/épica/legendaria, del color de su
 // propia rareza -- común se revela sin ningún efecto especial, solo el
@@ -39,6 +40,9 @@ export function FlipCard({
   reducedMotion: boolean;
   onFlip: () => void;
 }) {
+  // El dorso que eligió el jugador (Ajustes → Personalizar); sin uno, el oficial de siempre.
+  const equipped = useEquippedCosmetics();
+  const backUrl = equipped.backUrl ?? cardBackUrl;
   const [glowDone, setGlowDone] = useState(false);
   const showGlow = flipped && !reducedMotion && !glowDone && GLOW_RARITIES.has(card.rarity);
   const foilKind = getFoilKind(card);
@@ -78,9 +82,9 @@ export function FlipCard({
                 (marca-claro), así que sin sombra el borde quedaba
                 invisible -- la sombra es lo que lo hace notarse. */}
             <div className="card-relief absolute inset-0 overflow-hidden rounded-xl border-2 border-marca-claro [backface-visibility:hidden]">
-              {cardBackUrl ? (
+              {backUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element -- imagen remota, sin necesidad de next/image
-                <img src={cardBackUrl} alt="" className="h-full w-full object-cover" />
+                <img src={backUrl} alt="" className="h-full w-full object-cover" />
               ) : (
                 <div className="flex h-full w-full items-center justify-center bg-marca-violeta text-3xl text-white">
                   ?

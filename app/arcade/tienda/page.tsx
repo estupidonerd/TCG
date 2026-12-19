@@ -35,7 +35,7 @@ export default async function ShopPage() {
   const links: ShopLink[] = button ? [button] : [];
 
   return (
-    <ChallengeTab slot="shop" headerAction={links.length > 0 ? <ShopLinks links={links} /> : null}>
+    <ChallengeTab slot="shop" join headerAction={links.length > 0 ? <ShopLinks links={links} /> : null}>
       <ShopChallenge
         cardTemplate={(s?.card_template as CardTemplate | null) ?? null}
         setFrames={indexSetFrames(sets)}
