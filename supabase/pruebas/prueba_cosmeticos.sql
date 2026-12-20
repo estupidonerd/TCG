@@ -11,7 +11,7 @@
 --   4. get_my_cosmetics y equip_cosmetics: Base, reemplazo total, tipo equivocado, lo que no se tiene, desactivar.
 --   5. grant_cosmetic y admin_give_cosmetic: una sola vez, sin equipar, sin precio no sale en la tienda.
 --   6. La legendaria con extra (se ELIGE entre los cosméticos creados, 20261105): nada visible antes de comprar, se entrega con
---      la carta, sin duplicar ni listar lo que ya tenía, un cosmético apagado se omite, bloqueo con compras.
+--      la carta, sin duplicar ni listar lo que ya tenía, un cosmético apagado se omite; desde 2.26 el extra se puede cambiar también con compras (solo lo recibe quien compre después).
 --   7. Borrar: de todos los jugadores, del artículo (o apagado si tiene compras) y de los extras; borrar la cuenta.
 --   8. No queda ningún dato.
 -- NO prueba compras simultáneas.
@@ -538,8 +538,14 @@ begin
     r := r || ('Ya se ve en Ajustes del jugador (get_my_cosmetics)|sí|' || pg_temp.si(exists (select 1 from jsonb_array_elements(pg_temp.mis(v_a) -> 'owned') o where o ->> 'id' = v_ex_skin::text)));
     v_antes := pg_temp.saldo(v_a);
     r := r || ('Comprarla de nuevo se rechaza, no cobra y no duplica nada|ya_la_compraste, 0, 1|' || (pg_temp.comprar(v_a, v_it_l1) ->> '__error') || ', ' || (v_antes - pg_temp.saldo(v_a)) || ', ' || (select count(*) from public.user_cosmetics where user_id = v_a and cosmetic_id = v_ex_skin));
-    r := r || ('Con compras, el extra queda bloqueado (cambiar y quitar)|Este ciclo ya tiene compras: no se puede cambiar el extra., Este ciclo ya tiene compras: no se puede cambiar el extra.|' || pg_temp.err_servicio('public.admin_set_legendary_extra(''' || v_it_l1 || ''', null, null)') || ', ' || pg_temp.err_servicio('public.admin_clear_legendary_extra(''' || v_it_l1 || ''')'));
-    r := r || ('El listado marca el extra como bloqueado|true|' || (public.admin_list_legendary_cycles(1, 1) -> 'cycles' -> 0 -> 'extra' ->> 'locked'));
+    -- Desde 2.26 el extra se puede cambiar SIEMPRE, también con compras; quien ya compró no recibe nada nuevo.
+    j := public.admin_set_legendary_extra(v_it_l1, null, null);
+    r := r || ('Con compras, el extra SÍ se puede quitar (ya no se bloquea)|sin error, 0|' || pg_temp.err_servicio('public.admin_set_legendary_extra(''' || v_it_l1 || ''', null, null)') || ', ' || (select count(*) from public.shop_item_bonuses where item_id = v_it_l1));
+    r := r || ('…y quien ya compró (A) conserva lo que recibió y no recibe nada más|1|' || (select count(*) from public.user_cosmetics where user_id = v_a and cosmetic_id = v_ex_skin));
+    j := public.admin_set_legendary_extra(v_it_l1, v_ex_skin, v_bk1);
+    r := r || ('Con compras también se puede volver a elegir el extra|2|' || (select count(*) from public.shop_item_bonuses where item_id = v_it_l1));
+    r := r || ('Elegir el mismo extra con compras no entrega nada a A (la entrega es al comprar)|1, 1|' || (select count(*) from public.user_cosmetics where user_id = v_a and cosmetic_id = v_ex_skin) || ', ' || (select count(*) from public.user_cosmetics where user_id = v_a and cosmetic_id = v_bk1));
+    r := r || ('El listado dice que el ciclo ya tiene compras (locked, solo informativo)|true|' || (public.admin_list_legendary_cycles(1, 1) -> 'cycles' -> 0 -> 'extra' ->> 'locked'));
     -- Un cosmético que es extra ya se puede editar y ponerle precio (cualquiera puede serlo).
     r := r || ('Editar un cosmético que es extra de un ciclo con compras ya no se rechaza|sin error|' || pg_temp.err_servicio('public.admin_upsert_cosmetic(''' || v_ex_skin || ''', ''skin'', ''Skin extra'', null, ''' || v_y1 || ''', ''' || v_y2 || ''', null, null, true, null, null, null, null, 0)'));
     r := r || ('…y ponerle precio tampoco|sin error|' || pg_temp.err_servicio('public.admin_upsert_cosmetic(''' || v_ex_skin || ''', ''skin'', ''Skin extra'', null, ''' || v_y1 || ''', ''' || v_y2 || ''', null, null, true, 700, null, null, null, 0)'));

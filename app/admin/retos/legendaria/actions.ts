@@ -9,6 +9,8 @@ import { removeShopImage, uploadShopImage } from "@/lib/shop/image-storage";
 import type { LegendaryCycleRow } from "@/lib/shop/types";
 import { adminCosmeticError, isUuid } from "@/lib/cosmetics/admin";
 import type { LegendaryExtra } from "@/lib/cosmetics/types";
+import { removeLegendaryPackImage, uploadLegendaryPackImage } from "@/lib/shop/legendary-pack-storage";
+import { PACK_SKINS, type PackSkin } from "@/lib/supabase/types";
 
 export type SaveCycleResult = { ok: true; row: LegendaryCycleRow } | { ok: false; error: string };
 export type CardOption = { card_id: string; name: string; rarity: string; image_front_url: string | null };
@@ -131,4 +133,75 @@ export async function clearLegendaryExtra(itemId: string): Promise<ExtraResult> 
   if (error) return { ok: false, error: adminCosmeticError(error.message) };
   refreshExtra();
   return { ok: true, extra: null };
+}
+
+// ---------------------------------------------------------------------------------------------
+// El sobre de la compra (2.26): la imagen y la piel con que se abre la legendaria al comprarla. Es solo estético: se puede
+// cambiar SIEMPRE (también con el ciclo en curso y con compras). Sin imagen propia se usa la base de /admin/ajustes y, si
+// tampoco hay, el degradado de siempre. Los jugadores no ven nada del sobre antes de comprar.
+// ---------------------------------------------------------------------------------------------
+
+export type PackResult = { ok: true; pack_image_url: string | null; pack_skin: PackSkin } | { ok: false; error: string };
+
+type PackRpc = { pack_image_url: string | null; pack_skin: PackSkin; previous_pack_image_url: string | null };
+
+function refreshPack() {
+  revalidatePath("/admin/retos/legendaria");
+  revalidatePath(arcadePath("ciclo"));
+}
+
+// Guarda el sobre del ciclo: la piel elegida y la imagen (la nueva si se sube una; la actual si no; ninguna si se pide
+// quitarla). El archivo anterior se borra del bucket solo cuando la base ya guardó el cambio.
+export async function saveLegendaryPack(itemId: string, formData: FormData): Promise<PackResult> {
+  await requireAdmin();
+  if (!isUuid(itemId)) return { ok: false, error: "El ciclo no es válido." };
+  const skinRaw = String(formData.get("skin") ?? "normal");
+  if (!(PACK_SKINS as readonly string[]).includes(skinRaw)) return { ok: false, error: "La piel del sobre no es válida." };
+
+  const admin = createAdminClient();
+  const { data: current } = await admin.from("shop_items").select("pack_image_url").eq("id", itemId).maybeSingle();
+  const oldUrl = (current as { pack_image_url: string | null } | null)?.pack_image_url ?? null;
+
+  const file = formData.get("image");
+  const removeRequested = formData.get("remove_image") === "on";
+  let newUrl: string | null = null;
+  try {
+    if (file instanceof File && file.size > 0) newUrl = await uploadLegendaryPackImage(admin, file);
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "No se pudo subir la imagen." };
+  }
+  const imageUrl = newUrl ?? (removeRequested ? null : oldUrl);
+
+  const { data, error } = await admin.rpc("admin_set_legendary_pack", {
+    p_item_id: itemId,
+    p_pack_image_url: imageUrl,
+    p_pack_skin: skinRaw,
+  });
+  if (error || !data) {
+    if (newUrl) await removeLegendaryPackImage(admin, newUrl);
+    return { ok: false, error: adminLegendaryError(error?.message) };
+  }
+  const saved = data as PackRpc;
+  if (saved.previous_pack_image_url && saved.previous_pack_image_url !== saved.pack_image_url) {
+    await removeLegendaryPackImage(admin, saved.previous_pack_image_url);
+  }
+  refreshPack();
+  return { ok: true, pack_image_url: saved.pack_image_url, pack_skin: saved.pack_skin };
+}
+
+// «Volver al sobre base»: sin imagen propia y con la piel normal.
+export async function resetLegendaryPack(itemId: string): Promise<PackResult> {
+  await requireAdmin();
+  if (!isUuid(itemId)) return { ok: false, error: "El ciclo no es válido." };
+  const admin = createAdminClient();
+  const { data, error } = await admin.rpc("admin_set_legendary_pack", {
+    p_item_id: itemId,
+    p_pack_image_url: null,
+    p_pack_skin: "normal",
+  });
+  if (error || !data) return { ok: false, error: adminLegendaryError(error?.message) };
+  const saved = data as PackRpc;
+  if (saved.previous_pack_image_url) await removeLegendaryPackImage(admin, saved.previous_pack_image_url);
+  refreshPack();
+  return { ok: true, pack_image_url: null, pack_skin: "normal" };
 }

@@ -629,7 +629,7 @@ begin
                                'legendary_state', 'admin_list_legendary_cycles', 'admin_set_legendary_cycle',
                                'draw_default_season_prize_card',
                                'admin_upsert_cosmetic', 'admin_set_cosmetic_active', 'admin_delete_cosmetic',
-                               'admin_list_cosmetics', 'admin_set_legendary_extra')
+                               'admin_list_cosmetics', 'admin_set_legendary_extra', 'admin_set_legendary_pack')
          and pg_get_functiondef(p.oid) like '%shop_items%'));
 
     raise exception 'DESHACER_PRUEBA';

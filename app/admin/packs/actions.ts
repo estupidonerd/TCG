@@ -5,16 +5,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/admin/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { packImageExt, packImageFileError } from "@/lib/packs/image-rules";
 import { PACK_SKINS, RARITIES, type PackSkin, type Rarity } from "@/lib/supabase/types";
-
-const IMAGE_MAX_BYTES = 8 * 1024 * 1024;
-const ALLOWED_MIME = new Set(["image/png", "image/jpeg", "image/webp"]);
-
-function extFromMime(mime: string) {
-  if (mime === "image/png") return "png";
-  if (mime === "image/webp") return "webp";
-  return "jpg";
-}
 
 // Devuelve undefined si no vino archivo nuevo (no tocar la columna), o la
 // URL pública si se subió uno.
@@ -25,16 +17,10 @@ async function uploadPackImageIfPresent(
 ): Promise<string | null | undefined> {
   if (!(file instanceof File) || file.size === 0) return undefined;
 
-  if (!ALLOWED_MIME.has(file.type)) {
-    throw new Error(`Formato de imagen no soportado: ${file.type || "desconocido"}.`);
-  }
-  if (file.size > IMAGE_MAX_BYTES) {
-    throw new Error(
-      `La imagen supera el tamaño máximo permitido (${Math.round(IMAGE_MAX_BYTES / 1024 / 1024)}MB).`,
-    );
-  }
+  const problem = packImageFileError(file);
+  if (problem) throw new Error(problem);
 
-  const fullPath = `pack-types/${packId}/image.${extFromMime(file.type)}`;
+  const fullPath = `pack-types/${packId}/image.${packImageExt(file.type)}`;
   const { error } = await admin.storage.from("card-images").upload(fullPath, file, {
     upsert: true,
     contentType: file.type,

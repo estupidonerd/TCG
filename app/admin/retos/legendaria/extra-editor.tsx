@@ -67,7 +67,7 @@ function Picker({
 
 // El extra opcional de un ciclo: una skin y un dorso sorpresa que el jugador recibe, además de la carta, al comprar la
 // legendaria. Se ELIGEN entre los cosméticos ya creados (los subes en «Skins y dorsos»). Antes de comprar los jugadores no
-// ven nada del extra. Con compras ya no se puede cambiar.
+// ven nada del extra. Se puede cambiar siempre (también con compras): quien ya compró no lo recibe, solo quien compre después.
 export function ExtraEditor({ row, closed, cosmetics }: { row: LegendaryCycleRow; closed: boolean; cosmetics: AdminCosmetic[] }) {
   const router = useRouter();
   const extra = row.extra;
@@ -77,8 +77,7 @@ export function ExtraEditor({ row, closed, cosmetics }: { row: LegendaryCycleRow
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const locked = (extra?.locked ?? false) || row.purchases > 0;
-  const disabled = locked || closed || pending;
+  const disabled = closed || pending;
   const skins = cosmetics.filter((c) => c.kind === "skin");
   const backs = cosmetics.filter((c) => c.kind === "back");
   const changed = skinId !== (extra?.skin?.id ?? "") || backId !== (extra?.back?.id ?? "");
@@ -124,10 +123,14 @@ export function ExtraEditor({ row, closed, cosmetics }: { row: LegendaryCycleRow
       <p className="text-xs text-muted">
         Una skin y un dorso que el jugador recibe, además de la carta, al comprar la legendaria. Elige entre los que ya creaste en
         «Skins y dorsos» (puede ser cualquiera, también uno en venta). Antes de comprar no ve nada del extra; si ya tenía uno, no se
-        le vuelve a dar. Con compras, el extra ya no se puede cambiar.
+        le vuelve a dar. Se puede cambiar siempre, también con compras: quien ya compró no recibe el cambio, solo quien compre después.
       </p>
-      {locked && <p className="text-xs font-semibold text-muted">Este ciclo ya tiene compras: el extra ya no se puede cambiar.</p>}
-      {closed && !locked && <p className="text-xs text-muted">Este ciclo ya terminó: no se puede editar.</p>}
+      {row.purchases > 0 && !closed && (
+        <p className="text-xs font-semibold text-muted">
+          Este ciclo ya tiene {row.purchases} {row.purchases === 1 ? "compra" : "compras"}: lo que cambies aquí solo lo recibe quien compre desde ahora.
+        </p>
+      )}
+      {closed && <p className="text-xs text-muted">Este ciclo ya terminó: no se puede editar.</p>}
 
       {cosmetics.length === 0 ? (
         <p className="rounded border border-line bg-page px-3 py-2 text-sm text-muted">

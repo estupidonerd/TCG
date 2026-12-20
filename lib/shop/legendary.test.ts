@@ -46,3 +46,9 @@ test("los errores de la legendaria", () => {
   assert.match(adminLegendaryError("Este ciclo ya tiene compras: no se puede cambiar la carta."), /ya tiene compras/);
   assert.equal(adminLegendaryError("boom"), "No se pudo guardar. Intenta de nuevo.");
 });
+
+test("los errores del sobre de la compra (2.26) se muestran tal cual", () => {
+  assert.equal(adminLegendaryError("La piel del sobre no es válida."), "La piel del sobre no es válida.");
+  assert.match(adminLegendaryError("La imagen del sobre tiene que ser un archivo subido a la carpeta de sobres de la legendaria."), /carpeta de sobres/);
+  assert.equal(adminLegendaryError("Esa no es la legendaria de un ciclo."), "Esa no es la legendaria de un ciclo.");
+});

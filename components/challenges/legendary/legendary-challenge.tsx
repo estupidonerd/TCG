@@ -238,7 +238,8 @@ export function LegendaryChallenge({
             setFrames={setFrames}
             genresById={genresById}
             traitsById={traitsById}
-            packImageUrl={null}
+            packImageUrl={purchase.delivery.pack_image_url ?? null}
+            skin={purchase.delivery.skin ?? "normal"}
             tradeDefault={tradeDefault}
             message="¡Ya es tuya!"
             caption={`Legendaria del ciclo ${data.cycle_number}`}

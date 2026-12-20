@@ -13,6 +13,8 @@
 --   3. Cambiar la carta: bloqueado tras la primera compra (también quitarla); el precio y la imagen sí.
 --   4. Un ciclo sin carta; la carta que deja de estar visible; el ciclo que termina y el siguiente.
 --   5. El equilibrio: la cifra del ciclo perfecto (2000), el cociente y los avisos de ventana.
+--   6b. El sobre de la compra (2.26): imagen y piel del ciclo (cadena ciclo, base de ajustes, degradado), cambiarlos con
+--       compras, que no se anuncia antes de comprar, validaciones y permisos.
 --   6. Permisos, bloqueos y que no queda ningún dato.
 --
 -- NO prueba dos compras simultáneas: eso lo cubre supabase/pruebas/prueba_concurrencia_legendaria.mjs.
@@ -143,6 +145,7 @@ declare
   v_item3 uuid;
   v_antes integer;
   v_txt text;
+  v_url text;
   v_def text;
   r text[] := '{}';
   v_clock_antes text;
@@ -381,10 +384,99 @@ begin
     j := pg_temp.como(v_a, 'public.get_my_legendary()');
     r := r || ('…y quien compró la del ciclo 1 puede comprar la del ciclo 2 (otra carta, otro ciclo)|ok · 2 · Legendaria Dos|' ||
       (j ->> 'status') || ' · ' || (j ->> 'cycle_number') || ' · ' || replace(j #>> '{card,name}', 'LG ' || v_s || ' ', ''));
+    -- ===== 6b. El sobre de la compra (2.26): imagen y piel del ciclo, opcionales =====
+    -- Sin nada elegido ni imagen base en los ajustes: el sobre base de siempre (sin imagen, piel normal).
+    update public.game_settings set pack_image_url = null where id = true;
+    j := pg_temp.comprar(v_c, v_item2);
+    r := r || ('Un ciclo sin imagen ni piel, sin base en los ajustes: la entrega trae imagen nula y piel normal (igual que hoy)|sin error · nada · normal|' ||
+      coalesce(j ->> '__error', 'sin error') || ' · ' || coalesce(j #>> '{delivery,pack_image_url}', 'nada') || ' · ' || coalesce(j #>> '{delivery,skin}', 'nada'));
+    -- Con la imagen base de /admin/ajustes: la usa (la misma cadena de /canjear: ciclo, base, degradado).
+    update public.game_settings set pack_image_url = 'https://ejemplo.test/base-ajustes.webp' where id = true;
+    j := pg_temp.comprar(v_d, v_item2);
+    r := r || ('Sin imagen del ciclo pero con la base de los ajustes: la entrega trae la base y piel normal|sin error · https://ejemplo.test/base-ajustes.webp · normal|' ||
+      coalesce(j ->> '__error', 'sin error') || ' · ' || coalesce(j #>> '{delivery,pack_image_url}', 'nada') || ' · ' || coalesce(j #>> '{delivery,skin}', 'nada'));
+    -- Ciclos que ya existían: nulo y normal.
+    r := r || ('Los ciclos sin sobre propio quedan con imagen nula y piel normal|nada · normal · nada · normal|' ||
+      coalesce(pg_temp.ciclo(1) ->> 'pack_image_url', 'nada') || ' · ' || (pg_temp.ciclo(1) ->> 'pack_skin') || ' · ' ||
+      coalesce(pg_temp.ciclo(2) ->> 'pack_image_url', 'nada') || ' · ' || (pg_temp.ciclo(2) ->> 'pack_skin'));
+    -- Poner el sobre con el ciclo ya con compras: funciona (es solo estético).
+    v_url := 'https://ejemplo.supabase.co/storage/v1/object/public/card-images/legendary-packs/' || gen_random_uuid() || '.webp';
+    j := public.admin_set_legendary_pack(v_item2, v_url, 'dorado');
+    r := r || ('Con compras hechas, cambiar el sobre guarda la imagen y la piel y devuelve la imagen anterior|sí · dorado · nada · 2|' ||
+      case when j ->> 'pack_image_url' = v_url then 'sí' else 'no' end || ' · ' || (j ->> 'pack_skin') || ' · ' ||
+      coalesce(j ->> 'previous_pack_image_url', 'nada') || ' · ' || (pg_temp.ciclo(2) ->> 'purchases'));
+    r := r || ('El listado del admin trae el sobre del ciclo|sí · dorado|' ||
+      case when pg_temp.ciclo(2) ->> 'pack_image_url' = v_url then 'sí' else 'no' end || ' · ' || (pg_temp.ciclo(2) ->> 'pack_skin'));
+    -- Lo demás sigue como estaba: la carta sigue bloqueada con compras, el precio se puede cambiar.
+    r := r || ('Con compras, la carta sigue bloqueada|Este ciclo ya tiene compras: no se puede cambiar la carta.|' ||
+      pg_temp.err_servicio('public.admin_set_legendary_cycle(2, ''' || l3 || '''::uuid, 2000, null)'));
+    j := public.admin_set_legendary_cycle(2, l2, 2200, null);
+    r := r || ('…y el precio sí se puede cambiar (y no toca el sobre)|2200 · sí · dorado|' || (j ->> 'price') || ' · ' ||
+      case when pg_temp.ciclo(2) ->> 'pack_image_url' = v_url then 'sí' else 'no' end || ' · ' || (pg_temp.ciclo(2) ->> 'pack_skin'));
+    perform public.admin_set_legendary_cycle(2, l2, 2000, null);
+    -- NO SE ANUNCIA: quien no ha comprado no ve nada del sobre (ni en get_my_legendary ni en get_shop).
+    j := pg_temp.como(v_b, 'public.get_my_legendary()');
+    j2 := pg_temp.como(v_b, 'public.get_shop()');
+    r := r || ('Quien no ha comprado no ve ninguna pista del sobre (get_my_legendary y get_shop)|no · no · no|' ||
+      case when j::text like '%pack%' or j::text like '%dorado%' or j::text like '%legendary-packs%' then 'sí' else 'no' end || ' · ' ||
+      case when j2::text like '%pack_image%' or j2::text like '%legendary-packs%' or j2::text like '%pack_skin%' or j2::text like '%dorado%' then 'sí' else 'no' end || ' · ' ||
+      case when (j ? 'pack_image_url') or (j ? 'pack_skin') or (j ? 'skin') then 'sí' else 'no' end);
+    -- Validaciones.
+    r := r || ('Una dirección que no es de la carpeta de sobres de la legendaria se rechaza|La imagen del sobre tiene que ser un archivo subido a la carpeta de sobres de la legendaria.|' ||
+      pg_temp.err_servicio('public.admin_set_legendary_pack(''' || v_item2 || '''::uuid, ''https://ejemplo.test/otra.webp'', ''normal'')'));
+    r := r || ('Una piel que no existe se rechaza|La piel del sobre no es válida.|' ||
+      pg_temp.err_servicio('public.admin_set_legendary_pack(''' || v_item2 || '''::uuid, null, ''plateada'')'));
+    r := r || ('Un artículo que no es una legendaria se rechaza|Esa no es la legendaria de un ciclo.|' ||
+      pg_temp.err_servicio('public.admin_set_legendary_pack(gen_random_uuid(), null, ''normal'')'));
+    r := r || ('Un error al guardar no cambia lo que había|sí · dorado|' ||
+      case when pg_temp.ciclo(2) ->> 'pack_image_url' = v_url then 'sí' else 'no' end || ' · ' || (pg_temp.ciclo(2) ->> 'pack_skin'));
+    begin
+      insert into public.shop_items (kind, title, price, pack_skin) values ('shield', 'Escudo con piel', 10, 'dorado');
+      v_txt := 'sin error';
+    exception when others then
+      v_txt := case when sqlerrm like '%shop_items_pack_only_legendary%' then 'solo la legendaria' else sqlerrm end;
+    end;
+    r := r || ('Solo la legendaria puede llevar piel de sobre (otro tipo de artículo se rechaza por la restricción)|solo la legendaria|' || v_txt);
+    begin
+      insert into public.shop_items (kind, title, price, pack_image_url) values ('shield', 'Escudo con imagen', 10, 'https://ejemplo.test/x.webp');
+      v_txt := 'sin error';
+    exception when others then
+      v_txt := case when sqlerrm like '%shop_items_pack_only_legendary%' then 'solo la legendaria' else sqlerrm end;
+    end;
+    r := r || ('…ni imagen de sobre|solo la legendaria|' || v_txt);
+    begin
+      update public.shop_items set pack_skin = 'plateada' where id = v_item2;
+      v_txt := 'sin error';
+    exception when others then
+      v_txt := case when sqlerrm like '%shop_items_pack_skin_valid%' then 'piel inválida' else sqlerrm end;
+    end;
+    r := r || ('La base solo acepta las tres pieles (normal, dorado, tornasolado)|piel inválida|' || v_txt);
+    -- Permisos.
+    r := r || ('admin_set_legendary_pack solo la ejecuta service_role (ni anon ni authenticated)|no · no · sí|' ||
+      case when has_function_privilege('anon', 'public.admin_set_legendary_pack(uuid, text, text)', 'execute') then 'sí' else 'no' end || ' · ' ||
+      case when has_function_privilege('authenticated', 'public.admin_set_legendary_pack(uuid, text, text)', 'execute') then 'sí' else 'no' end || ' · ' ||
+      case when has_function_privilege('service_role', 'public.admin_set_legendary_pack(uuid, text, text)', 'execute') then 'sí' else 'no' end);
+    r := r || ('Un jugador no puede llamarla|permission denied for function admin_set_legendary_pack|' ||
+      pg_temp.err(v_b, 'public.admin_set_legendary_pack(''' || v_item2 || '''::uuid, null, ''normal'')'));
+
     v_antes := pg_temp.saldo(v_a);
     j := pg_temp.comprar(v_a, v_item2);
     r := r || ('Comprar la del ciclo 2: cobra 2000|sin error · ' || (v_antes - 2000) || '|' || coalesce(j ->> '__error', 'sin error') || ' · ' || pg_temp.saldo(v_a));
     r := r || ('…y no la puede comprar otra vez en ese ciclo|ya_la_compraste|' || coalesce(pg_temp.comprar(v_a, v_item2) ->> '__error', 'sin error'));
+    -- Lo que entrega la compra con imagen y piel propias del ciclo (la compra de A, justo arriba).
+    r := r || ('Con imagen y piel del ciclo: la entrega trae la imagen del ciclo (no la base) y su piel, junto a la carta|sin error · sí · dorado · Legendaria Dos|' ||
+      coalesce(j ->> '__error', 'sin error') || ' · ' || case when j #>> '{delivery,pack_image_url}' = v_url then 'sí' else 'no' end || ' · ' ||
+      coalesce(j #>> '{delivery,skin}', 'nada') || ' · ' || replace(coalesce(j #>> '{delivery,card,name}', 'nada'), 'LG ' || v_s || ' ', ''));
+    r := r || ('…y la entrega sigue trayendo la lista de extras (vacía si el ciclo no tiene)|0|' || coalesce(jsonb_array_length(j -> 'delivery' -> 'extras')::text, 'nada'));
+    -- Quitar la imagen deja la piel como esté; volver al sobre base deja las dos en nulo y normal.
+    j := public.admin_set_legendary_pack(v_item2, null, 'tornasolado');
+    r := r || ('Quitar solo la imagen deja la piel elegida|nada · tornasolado|' || coalesce(j ->> 'pack_image_url', 'nada') || ' · ' || (j ->> 'pack_skin'));
+    j := public.admin_set_legendary_pack(v_item2, null, null);
+    r := r || ('Volver al sobre base: imagen nula y piel normal (una piel nula cuenta como normal)|nada · normal · nada · normal|' ||
+      coalesce(j ->> 'pack_image_url', 'nada') || ' · ' || (j ->> 'pack_skin') || ' · ' ||
+      coalesce(pg_temp.ciclo(2) ->> 'pack_image_url', 'nada') || ' · ' || (pg_temp.ciclo(2) ->> 'pack_skin'));
+    r := r || ('Un ciclo cerrado (el 1) también acepta cambiar el sobre: es solo estético|sin error|' ||
+      pg_temp.err_servicio('public.admin_set_legendary_pack(''' || v_item1 || '''::uuid, null, ''dorado'')'));
     -- Una carta que deja de verse: el ciclo se comporta como sin legendaria y no se compra.
     update public.cards set is_active = false where id = l2;
     j := pg_temp.como(v_b, 'public.get_my_legendary()');
