@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { parseGenreFrame, type GenreFrameUpdate } from "@/lib/cards/frame-admin";
 import { parseCoord } from "@/lib/cards/template";
 import { indexSetFrames } from "@/lib/cards/frame";
+import { parseDrawWeights } from "@/lib/packs/draw-weights";
 import type { Genre, Trait } from "@/lib/supabase/types";
 import { SAMPLE_CARD_COLUMNS, toSampleCard, type TemplateSampleCard } from "@/lib/admin/sample-cards";
 
@@ -333,6 +334,27 @@ export async function updateMaxDecks(value: number): Promise<{ error: string } |
   if (error) return { error: "No se pudo guardar el máximo de mazos. Intenta de nuevo." };
   revalidatePath("/admin/ajustes");
   revalidatePath("/mazos");
+  return { ok: true };
+}
+
+// Pesos del sorteo de sobres dentro de cada rareza (game_settings.variant_draw_weight y weekly_featured_multiplier).
+// Los lee open_pack_for_user al abrir cada sobre: el cambio vale para los sobres que se abran desde ahora.
+// No cambia las probabilidades entre rarezas. Devuelve el error en vez de lanzarlo para que el mensaje llegue tal
+// cual a la pantalla también en producción.
+export async function updatePackDrawWeights(
+  variantRaw: string,
+  weeklyRaw: string,
+): Promise<{ error: string } | { ok: true }> {
+  await requireAdmin();
+  const parsed = parseDrawWeights(variantRaw, weeklyRaw);
+  if (!parsed.ok) return { error: parsed.error };
+  const admin = createAdminClient();
+  const { error } = await admin
+    .from("game_settings")
+    .update({ variant_draw_weight: parsed.weights.variant, weekly_featured_multiplier: parsed.weights.weekly })
+    .eq("id", true);
+  if (error) return { error: "No se pudieron guardar los pesos del sorteo. Intenta de nuevo." };
+  revalidatePath("/admin/ajustes");
   return { ok: true };
 }
 
