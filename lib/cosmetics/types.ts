@@ -73,6 +73,6 @@ export type AdminCosmetics = { enabled: boolean; cosmetics: AdminCosmetic[] };
 export type LegendaryExtra = {
   skin: { id: string; name: string; active: boolean; cover_url: string | null; mat_url: string | null } | null;
   back: { id: string; name: string; active: boolean; back_url: string | null } | null;
-  // Con compras, el extra ya no se puede cambiar.
+  // Solo informativo: el ciclo ya tiene compras (el extra se puede cambiar igual; solo lo recibe quien compre después).
   locked: boolean;
 };

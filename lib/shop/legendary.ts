@@ -82,6 +82,9 @@ export function adminLegendaryError(message: string | null | undefined): string 
     "Ese ciclo ya terminó.",
     "El precio tiene que ser de 1 moneda o más.",
     "El número de ciclo no es válido.",
+    "Esa no es la legendaria de un ciclo.",
+    "La piel del sobre no es válida.",
+    "La imagen del sobre tiene que ser un archivo subido a la carpeta de sobres de la legendaria.",
   ];
   return known.find((k) => t.includes(k)) ?? "No se pudo guardar. Intenta de nuevo.";
 }

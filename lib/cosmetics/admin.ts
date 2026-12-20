@@ -119,7 +119,6 @@ const KNOWN = [
   "Ese jugador no existe.",
   "Ese cosmético no es una skin.",
   "Ese cosmético no es un dorso.",
-  "Este ciclo ya tiene compras: no se puede cambiar el extra.",
   "Esa no es la legendaria de un ciclo.",
 ];
 
