@@ -117,6 +117,9 @@ export type GameSettings = {
   card_template: CardTemplate | null;
   card_name_font_url: string | null;
   max_decks_per_user?: number;
+  // Pesos dentro de la rareza en el sorteo de sobres (open_pack_for_user).
+  variant_draw_weight?: number;
+  weekly_featured_multiplier?: number;
   // Botón externo de la Tienda: van juntos (los dos nulos = sin botón).
   shop_link_label?: string | null;
   shop_link_url?: string | null;

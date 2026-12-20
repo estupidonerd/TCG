@@ -8,6 +8,7 @@ import { CardTemplateForm } from "./card-template-form";
 import { SAMPLE_CARD_COLUMNS, toSampleCard } from "@/lib/admin/sample-cards";
 import { TestClockSection } from "./test-clock-section";
 import { DeckLimitForm } from "./deck-limit-form";
+import { PackDrawWeightsForm } from "./pack-draw-weights-form";
 import { isTestEnv } from "@/lib/config/app-env";
 import { indexSetFrames } from "@/lib/cards/frame";
 import { normalizeCardTemplate } from "@/lib/cards/template";
@@ -29,7 +30,7 @@ export default async function AdminAjustesPage() {
       supabase
         .from("game_settings")
         .select(
-          "id, card_back_screen_url, card_back_print_url, postal_back_print_url, pack_image_url, card_template, card_name_font_url, max_decks_per_user",
+          "id, card_back_screen_url, card_back_print_url, postal_back_print_url, pack_image_url, card_template, card_name_font_url, max_decks_per_user, variant_draw_weight, weekly_featured_multiplier",
         )
         .eq("id", true)
         .single(),
@@ -101,6 +102,11 @@ export default async function AdminAjustesPage() {
       </div>
 
       <DeckLimitForm initialMax={typedSettings?.max_decks_per_user ?? 1} />
+
+      <PackDrawWeightsForm
+        initialVariantWeight={typedSettings?.variant_draw_weight ?? 0.2}
+        initialWeeklyMultiplier={typedSettings?.weekly_featured_multiplier ?? 3}
+      />
 
       <GenresForm genres={typedGenres} marcoUrl={typedSettings?.card_template?.marco_url ?? null} />
       <TraitsForm traits={typedTraits} />
