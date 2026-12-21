@@ -1,7 +1,7 @@
 "use client";
 
 import { createClient } from "@/lib/supabase/client";
-import type { ForgeCard, ForgePreview, ForgeResult } from "@/lib/forge/types";
+import type { ForgeCard, ForgeItem, ForgePreview, ForgeResult } from "@/lib/forge/types";
 
 // Llamadas a las funciones de la forja. Todo se decide en la base (qué cartas sobran, los
 // medidores, el sorteo); aquí solo se separa el dato del error.
@@ -15,5 +15,8 @@ async function call<T>(name: string, args?: Record<string, unknown>): Promise<Re
 }
 
 export const getMyForgeCards = () => call<ForgeCard[]>("get_my_forge_cards");
-export const getForgePreview = (inputs: ForgeInput[]) => call<ForgePreview>("get_forge_preview", { p_inputs: inputs });
-export const forgeCards = (inputs: ForgeInput[]) => call<ForgeResult>("forge_cards", { p_inputs: inputs });
+export const getMyForgeItems = () => call<ForgeItem[]>("get_my_forge_items");
+export const getForgePreview = (inputs: ForgeInput[], itemId: string | null) =>
+  call<ForgePreview>("get_forge_preview", { p_inputs: inputs, p_item_id: itemId });
+export const forgeCards = (inputs: ForgeInput[], itemId: string | null) =>
+  call<ForgeResult>("forge_cards", { p_inputs: inputs, p_item_id: itemId });

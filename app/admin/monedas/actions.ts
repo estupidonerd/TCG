@@ -26,6 +26,7 @@ function friendly(message: string): string {
   if (message.includes("usuario_inexistente")) return "Ese jugador ya no existe.";
   if (message.includes("limite_alcanzado")) return "Ese jugador ya tiene el máximo de ese objeto.";
   if (message.includes("objeto_inexistente")) return "Ese objeto no existe.";
+  if (message.includes("objeto_inactivo")) return "Ese objeto está retirado: no se puede dar.";
   if (message.includes("cantidad_invalida")) return "La cantidad tiene que ser un entero entre 1 y 1000.";
   return "No se pudo completar. Intenta de nuevo.";
 }

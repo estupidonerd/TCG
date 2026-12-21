@@ -10,8 +10,9 @@ import { deleteShopItem, saveShopItem } from "./actions";
 
 export type PackOption = { id: string; name: string; givesLegendary: boolean };
 export type SetOption = { id: string; name: string };
+export type ForgeItemOption = { id: string; name: string; active: boolean };
 
-const KINDS: ShopKind[] = ["pack", "random_card", "shield", "forge_token"];
+const KINDS: ShopKind[] = ["pack", "random_card", "shield", "forge_item"];
 const inputClass =
   "w-full rounded border border-line-strong bg-surface px-3 py-2 text-sm text-fg focus:border-accent focus:outline-none";
 const primaryButton =
@@ -34,11 +35,13 @@ export function ItemForm({
   item,
   packs,
   sets,
+  forgeItems,
   onDone,
 }: {
   item: AdminShopItem | null;
   packs: PackOption[];
   sets: SetOption[];
+  forgeItems: ForgeItemOption[];
   onDone?: () => void;
 }) {
   const router = useRouter();
@@ -184,6 +187,25 @@ export function ItemForm({
         </Field>
       )}
 
+      {kind === "forge_item" && (
+        <Field
+          label="Objeto de forja que se vende"
+          hint="Se crean en Retos · Forja. Uno inactivo no se muestra en la tienda."
+        >
+          <select name="forge_item_id" defaultValue={item?.ref_id ?? ""} required className={inputClass}>
+            <option value="" disabled>
+              Elige un objeto
+            </option>
+            {forgeItems.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.name}
+                {f.active ? "" : " (inactivo)"}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
+
       {kind === "random_card" && (
         <fieldset className="flex flex-col gap-3 rounded border border-line p-3">
           <legend className="px-1 text-sm font-semibold text-fg">Qué carta puede salir</legend>
@@ -224,7 +246,7 @@ export function ItemForm({
         <Field label="Precio (monedas)">
           <input name="price" inputMode="numeric" defaultValue={String(item?.price ?? "")} required className={inputClass} />
         </Field>
-        {(kind === "shield" || kind === "forge_token") && (
+        {(kind === "shield" || kind === "forge_item") && (
           <Field label="Cantidad por compra" hint="Si no cabe completa en el inventario, no se cobra.">
             <input name="quantity" inputMode="numeric" defaultValue={String(item?.quantity ?? 1)} className={inputClass} />
           </Field>

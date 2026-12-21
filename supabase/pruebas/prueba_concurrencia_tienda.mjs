@@ -89,7 +89,7 @@ const comprar = (jugador, articulo) => comoJugador(jugador, "buy_shop_item", { p
 async function nuevoArticulo(kind, titulo, precio, opciones = {}) {
   const r = await rpc("admin_upsert_shop_item", {
     p_id: null, p_kind: kind, p_title: `${titulo} ${corrida}`, p_description: null, p_image_url: null,
-    p_ref_id: null, p_quantity: opciones.cantidad ?? 1, p_config: opciones.config ?? null, p_price: precio, p_active: true,
+    p_ref_id: opciones.ref ?? null, p_quantity: opciones.cantidad ?? 1, p_config: opciones.config ?? null, p_price: precio, p_active: true,
     p_starts_at: null, p_ends_at: null, p_global_stock: opciones.stock ?? null,
     p_per_user_limit: opciones.limite ?? null, p_per_user_period: opciones.periodo ?? null, p_sort_order: 0,
   });
@@ -104,7 +104,17 @@ const comprasDe = async (jugador) => (await rest(`shop_purchases?select=id&user_
 const exitos = (rs) => rs.filter((r) => r.ok).length;
 const mensajes = (rs) => rs.filter((r) => !r.ok).map((r) => r.json?.message ?? r.texto);
 
+let objetoId = null;
+
 try {
+  // El objeto de forja que se vende en las pruebas 2 a 4.
+  const creado = await rpc("admin_save_forge_item", {
+    p_id: null, p_name: `Concurrencia tienda ${corrida}`, p_image_url: null, p_mode: "safe", p_target: null,
+    p_multiplier: null, p_points: null, p_max_quantity: null, p_active: true,
+  });
+  if (!creado.ok || !creado.json?.id) throw new Error(`No se pudo crear el objeto de prueba: ${creado.texto}`);
+  objetoId = creado.json.id;
+
   // 1. Stock general 1 y cinco jugadores a la vez.
   const escudo = await nuevoArticulo("shield", "Concurrencia stock", 100, { stock: 1 });
   const cinco = [];
@@ -118,25 +128,25 @@ try {
     `${(await rest(`shop_items?select=global_sold&id=eq.${escudo}`)).json?.[0]?.global_sold} · ${(await rest(`shop_purchases?select=id&item_id=eq.${escudo}`)).json?.length}`);
 
   // 2. Límite de 1 por día, un mismo jugador, cuatro compras a la vez.
-  const diario = await nuevoArticulo("forge_token", "Concurrencia límite", 100, { limite: 1, periodo: "day" });
+  const diario = await nuevoArticulo("forge_item", "Concurrencia límite", 100, { ref: objetoId, limite: 1, periodo: "day" });
   let j = await nuevoJugador("limite", 1000);
   rs = await Promise.all([1, 2, 3, 4].map(() => comprar(j, diario)));
   comprobar("2. Límite de 1 por día y cuatro compras a la vez: pasa", 1, exitos(rs));
   comprobar("…las otras tres fallan con limite_alcanzado", 3, mensajes(rs).filter((m) => m === "limite_alcanzado").length);
   comprobar("…se cobró una sola vez (saldo 900) y hay una sola compra", "900 · 1", `${await saldoDe(j)} · ${await comprasDe(j)}`);
 
-  // 3. Escudo y forja extra a la vez, mismo jugador.
+  // 3. Escudo y objeto de forja a la vez, mismo jugador.
   const escudo2 = await nuevoArticulo("shield", "Concurrencia escudo", 50);
-  const ficha2 = await nuevoArticulo("forge_token", "Concurrencia ficha", 70);
+  const ficha2 = await nuevoArticulo("forge_item", "Concurrencia objeto", 70, { ref: objetoId });
   j = await nuevoJugador("mezcla", 1000);
   rs = await Promise.all([comprar(j, escudo2), comprar(j, ficha2)]);
-  comprobar("3. Escudo y forja extra a la vez: pasan las dos", 2, exitos(rs));
+  comprobar("3. Escudo y objeto de forja a la vez: pasan las dos", 2, exitos(rs));
   comprobar("…saldo 880 (1000 − 50 − 70) y dos compras", "880 · 2", `${await saldoDe(j)} · ${await comprasDe(j)}`);
 
   // 4. Comprar y forjar a la vez, seis rondas con jugadores nuevos.
-  const carta = (await rest("cards?select=id&is_active=eq.true&rarity=eq.comun&variant_of=is.null&limit=1")).json?.[0];
+  const carta = (await rest("cards?select=id&is_active=eq.true&rarity=eq.comun&variant_of=is.null&is_secret=eq.false&is_medal_reward=eq.false&limit=1")).json?.[0];
   if (!carta) throw new Error("No hay ninguna carta común activa en Pruebas para usar de prueba.");
-  const ficha4 = await nuevoArticulo("forge_token", "Concurrencia compra y forja", 80);
+  const ficha4 = await nuevoArticulo("forge_item", "Concurrencia compra y forja", 80, { ref: objetoId });
   let interbloqueos = 0;
   let descuadres = 0;
   let forjasHechas = 0;
@@ -156,7 +166,7 @@ try {
   }
   comprobar("4. Comprar y forjar a la vez (6 rondas): llamadas muertas por interbloqueo", 0, interbloqueos);
   comprobar("…rondas donde las monedas no cuadran (saldo = 1000 − compras + consuelo)", 0, descuadres);
-  comprobar("…y en cada ronda la forja gratis del día se hizo (6 forjas)", 6, forjasHechas);
+  comprobar("…y en cada ronda la forja se hizo (6 forjas)", 6, forjasHechas);
 } catch (error) {
   console.error("La prueba se detuvo:", error.message);
   resultados.push({ prueba: "La prueba terminó sin errores", esperado: "sí", obtenido: `no: ${error.message}`, resultado: "FALLA" });
@@ -164,6 +174,10 @@ try {
   // Limpieza: primero los jugadores (se van sus compras, monedas, cartas e inventario) y luego los artículos.
   for (const id of jugadoresCreados) await llamar(`/auth/v1/admin/users/${id}`, { method: "DELETE" });
   for (const id of articulosCreados) await rpc("admin_delete_shop_item", { p_id: id });
+  if (objetoId) {
+    await rest(`forge_items?id=eq.${objetoId}`, { method: "DELETE" });
+    await rest(`item_catalog?item_key=eq.forge_item:${objetoId}`, { method: "DELETE" });
+  }
 }
 
 // Que no haya quedado nada.
@@ -174,6 +188,7 @@ const articulos = articulosCreados.length ? (await rest(`shop_items?select=id&id
 comprobar("Sin datos: jugadores de prueba que quedaron", 0, cuentas);
 comprobar("Sin datos: compras de prueba que quedaron", 0, compras);
 comprobar("Sin datos: artículos de prueba que quedaron", 0, articulos);
+comprobar("Sin datos: objeto de prueba que quedó", 0, objetoId ? (await rest(`forge_items?select=id&id=eq.${objetoId}`)).json?.length ?? 0 : 0);
 
 console.table(resultados);
 const fallas = resultados.filter((r) => r.resultado !== "OK").length;

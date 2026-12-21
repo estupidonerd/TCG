@@ -1,6 +1,6 @@
 // Forja: lo que comparten la pantalla del admin y sus acciones (límites, lectura de lo que llega
 // del navegador, las reglas escritas con los números vigentes y los textos de los errores).
-import type { ForgeOdds, ForgeSettings } from "./types";
+import type { ForgeItemMode, ForgeItemTarget, ForgeOdds, ForgeSettings } from "./types";
 
 export const FORGE_LIMITS = {
   cards: { min: 1, max: 20 },
@@ -43,6 +43,11 @@ export function parseForgeSettings(values: unknown): Result<ForgeSettings> {
   if (minCards > maxCards) return { ok: false, error: "El mínimo de cartas no puede ser mayor que el máximo." };
   if (!isNum(keep) || !Number.isInteger(keep) || !inRange(keep, keepCopies.min, keepCopies.max)) {
     return { ok: false, error: `Las copias que se conservan van de ${keepCopies.min} a ${keepCopies.max}.` };
+  }
+
+  const failFloor = v.failFloor;
+  if (!isNum(failFloor) || !inRange(failFloor, 0, 100)) {
+    return { ok: false, error: "El piso del fallo va de 0 a 100 puntos." };
   }
 
   const odds = v.odds as Record<string, unknown> | undefined;
@@ -95,6 +100,7 @@ export function parseForgeSettings(values: unknown): Result<ForgeSettings> {
       minCards,
       maxCards,
       keepCopies: keep,
+      failFloor,
       odds: {
         weights: { fail: w.fail, variant: w.variant, rare: w.rare, epic: w.epic },
         per_copy: {
@@ -175,6 +181,8 @@ export function forgeRulesLines(settings: Pick<ForgeSettings, "minCards" | "odds
     `El peso de rara no pasa de ${numText(o.caps.rare)} ni el de épica de ${numText(o.caps.epic)}.`,
     "El peso de variante solo existe si hay una variante activa cuya carta base esté entre las cartas puestas; si no, vale 0. La variante que sale se elige entre esas, ponderando por las copias puestas de su base.",
     "Una rareza sin ninguna carta visible (activa, de una expansión activa, sin variantes) pesa 0. Si no queda ningún resultado posible, sale falla.",
+    "Un objeto se aplica encima de estos pesos sin cambiar el total: lo que gana un resultado sale del peso de fallar. La forja segura convierte todo el fallo en «común»; un boost multiplica su resultado (el de legendaria suma puntos de probabilidad) sin bajar el fallo del piso.",
+    "La común y la legendaria salen de la expansión de la que más cartas se pusieron (si hay empate, al azar). Si esa no tiene una común que dar, se pasa a la siguiente. La legendaria del ciclo de la tienda que está en curso nunca sale de la forja; las de ciclos futuros, terminados o apagados sí pueden salir.",
     `Los medidores del jugador: rara «medias» desde ${numText(o.levels.rare.medias)} y «altas» desde ${numText(o.levels.rare.altas)}; épica «medias» desde ${numText(o.levels.epic.medias)} y «altas» desde ${numText(o.levels.epic.altas)}.`,
   ];
 }
@@ -185,6 +193,90 @@ export function adminForgeError(message: string | undefined | null): string {
     "Elige al menos una carta.",
     "Una de las cartas no existe.",
     "Las cartas legendarias no se pueden forjar.",
+    "Ese objeto no existe.",
   ].find((k) => text.includes(k));
   return known ?? "No se pudo completar. Intenta de nuevo.";
+}
+
+// --- Objetos de forja -------------------------------------------------------
+
+export const FORGE_ITEM_MODES: { value: ForgeItemMode; label: string }[] = [
+  { value: "safe", label: "Forja segura (quita el fallo)" },
+  { value: "boost", label: "Boost (sube un resultado)" },
+];
+export const FORGE_ITEM_TARGETS: { value: ForgeItemTarget; label: string }[] = [
+  { value: "rare", label: "Rara" },
+  { value: "epic", label: "Épica" },
+  { value: "variant", label: "Variante" },
+  { value: "legendary", label: "Legendaria" },
+];
+
+export type ForgeItemInput = {
+  id: string | null;
+  name: string;
+  mode: ForgeItemMode;
+  target: ForgeItemTarget | null;
+  multiplier: number | null;
+  points: number | null;
+  maxQuantity: number | null;
+  active: boolean;
+};
+
+// Lee el formulario de un objeto. La base vuelve a revisar todo.
+export function parseForgeItemForm(formData: FormData): Result<ForgeItemInput> {
+  const text = (name: string) => String(formData.get(name) ?? "").trim();
+  const number = (name: string) => (text(name) === "" ? Number.NaN : Number(text(name).replace(",", ".")));
+
+  const id = text("id");
+  if (id !== "" && !UUID.test(id)) return { ok: false, error: "El objeto no es válido." };
+  const name = text("name");
+  if (name === "" || name.length > 60) return { ok: false, error: "El nombre es obligatorio (hasta 60 letras)." };
+
+  const mode = text("mode") as ForgeItemMode;
+  if (!FORGE_ITEM_MODES.some((m) => m.value === mode)) return { ok: false, error: "Elige el tipo de objeto." };
+
+  let target: ForgeItemTarget | null = null;
+  let multiplier: number | null = null;
+  let points: number | null = null;
+  if (mode === "boost") {
+    target = text("target") as ForgeItemTarget;
+    if (!FORGE_ITEM_TARGETS.some((t) => t.value === target)) {
+      return { ok: false, error: "Elige a qué resultado apunta el boost." };
+    }
+    if (target === "legendary") {
+      points = number("points");
+      if (!(points > 0 && points <= 100)) return { ok: false, error: "Los puntos van de más de 0 a 100." };
+    } else {
+      multiplier = number("multiplier");
+      if (!(multiplier > 1 && multiplier <= 100)) return { ok: false, error: "El multiplicador tiene que ser mayor que 1 (hasta 100)." };
+    }
+  }
+
+  let maxQuantity: number | null = null;
+  if (text("max_quantity") !== "") {
+    maxQuantity = number("max_quantity");
+    if (!Number.isInteger(maxQuantity) || maxQuantity < 1 || maxQuantity > 1000) {
+      return { ok: false, error: "El máximo por jugador va de 1 a 1000 (o vacío = sin máximo)." };
+    }
+  }
+
+  return {
+    ok: true,
+    value: { id: id === "" ? null : id, name, mode, target, multiplier, points, maxQuantity, active: formData.get("active") === "on" },
+  };
+}
+
+export function adminForgeItemError(message: string | undefined | null): string {
+  const text = message ?? "";
+  const known = [
+    "El nombre es obligatorio y puede tener hasta 60 letras.",
+    "El máximo por jugador va de 1 a 1000 (o vacío = sin máximo).",
+    "Elige el tipo de objeto.",
+    "Elige a qué resultado apunta el boost.",
+    "Los puntos de probabilidad de la legendaria van de más de 0 a 100.",
+    "El multiplicador tiene que ser mayor que 1 (hasta 100).",
+    "Ese objeto no existe.",
+    "El tipo de un objeto no se puede cambiar: crea uno nuevo.",
+  ].find((k) => text.includes(k));
+  return known ?? "No se pudo guardar. Intenta de nuevo.";
 }

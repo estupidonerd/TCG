@@ -1,11 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { numText, parseForgeSettings, parseSimulation, percentText, variantRuleText, forgeRulesLines } from "./admin.ts";
+import { numText, parseForgeItemForm, parseForgeSettings, parseSimulation, percentText, variantRuleText, forgeRulesLines } from "./admin.ts";
 
 const BUENOS = {
   minCards: 3,
   maxCards: 6,
   keepCopies: 1,
+  failFloor: 10,
   odds: {
     weights: { fail: 50, variant: 30, rare: 15, epic: 5 },
     per_copy: {
@@ -85,4 +86,55 @@ test("la regla de la variante sale escrita con los números vigentes", () => {
   const lineas = forgeRulesLines(BUENOS);
   assert.ok(lineas.some((l) => l.includes("solo si no hay otra variante posible en la mezcla")));
   assert.ok(lineas.some((l) => l.includes("por encima de 3")));
+});
+
+test("el piso del fallo va de 0 a 100", () => {
+  for (const [value, ok] of [[0, true], [10, true], [100, true], [-1, false], [101, false], [Number.NaN, false]] as const) {
+    const v = clon();
+    v.failFloor = value;
+    assert.equal(parseForgeSettings(v).ok, ok, String(value));
+  }
+});
+
+const formulario = (campos: Record<string, string>) => {
+  const f = new FormData();
+  for (const [k, v] of Object.entries(campos)) f.set(k, v);
+  return f;
+};
+
+test("objetos de forja: segura, boost y legendaria leen solo lo suyo", () => {
+  const segura = parseForgeItemForm(formulario({ name: "Seguro", mode: "safe", multiplier: "3", max_quantity: "", active: "on" }));
+  assert.deepEqual(segura, {
+    ok: true,
+    value: { id: null, name: "Seguro", mode: "safe", target: null, multiplier: null, points: null, maxQuantity: null, active: true },
+  });
+  const boost = parseForgeItemForm(formulario({ name: "Rara x2", mode: "boost", target: "rare", multiplier: "2,5", points: "4" }));
+  assert.equal(boost.ok, true);
+  if (boost.ok) assert.deepEqual([boost.value.multiplier, boost.value.points, boost.value.active], [2.5, null, false]);
+  const leg = parseForgeItemForm(formulario({ name: "Leg", mode: "boost", target: "legendary", points: "2", multiplier: "9" }));
+  assert.equal(leg.ok, true);
+  if (leg.ok) assert.deepEqual([leg.value.multiplier, leg.value.points], [null, 2]);
+});
+
+test("objetos de forja: el multiplicador acepta decimales, con coma o con punto", () => {
+  for (const [texto, valor] of [["1,25", 1.25], ["1.25", 1.25], ["1,5", 1.5], ["2", 2]] as const) {
+    const r = parseForgeItemForm(formulario({ name: "a", mode: "boost", target: "rare", multiplier: texto }));
+    assert.equal(r.ok, true, texto);
+    if (r.ok) assert.equal(r.value.multiplier, valor);
+  }
+});
+
+test("objetos de forja: los valores inválidos se rechazan", () => {
+  const malos: Record<string, string>[] = [
+    { name: "", mode: "safe" },
+    { name: "x".repeat(61), mode: "safe" },
+    { name: "a", mode: "otro" },
+    { name: "a", mode: "boost", target: "comun", multiplier: "2" },
+    { name: "a", mode: "boost", target: "rare", multiplier: "1" },
+    { name: "a", mode: "boost", target: "rare", multiplier: "" },
+    { name: "a", mode: "boost", target: "legendary", points: "0" },
+    { name: "a", mode: "boost", target: "legendary", points: "101" },
+    { name: "a", mode: "safe", max_quantity: "0" },
+  ];
+  for (const campos of malos) assert.equal(parseForgeItemForm(formulario(campos)).ok, false, JSON.stringify(campos));
 });

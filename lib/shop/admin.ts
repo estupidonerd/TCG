@@ -2,7 +2,7 @@
 // formulario, conversión de fechas y textos). Todo puro para poder probarlo.
 import type { ShopKind, ShopPeriod } from "./types";
 
-export const SHOP_KINDS: ShopKind[] = ["pack", "shield", "random_card", "forge_token"];
+export const SHOP_KINDS: ShopKind[] = ["pack", "shield", "random_card", "forge_item"];
 export const SHOP_PERIODS: ShopPeriod[] = ["day", "week", "cycle", "forever"];
 
 export const SHOP_LIMITS = {
@@ -88,7 +88,7 @@ export function parseShopItemForm(formData: FormData): Result<ShopItemInput> {
     return { ok: false, error: `El precio es un número entero de ${SHOP_LIMITS.price.min} en adelante.` };
   }
 
-  const quantity = kind === "shield" || kind === "forge_token" ? Number(text(formData.get("quantity")) || "1") : 1;
+  const quantity = kind === "shield" || kind === "forge_item" ? Number(text(formData.get("quantity")) || "1") : 1;
   if (!Number.isInteger(quantity) || quantity < SHOP_LIMITS.quantity.min || quantity > SHOP_LIMITS.quantity.max) {
     return { ok: false, error: "La cantidad por compra tiene que ser un número entero de 1 en adelante." };
   }
@@ -97,6 +97,10 @@ export function parseShopItemForm(formData: FormData): Result<ShopItemInput> {
   if (kind === "pack") {
     refId = text(formData.get("ref_id"));
     if (!UUID.test(refId)) return { ok: false, error: "Elige el tipo de sobre que se vende." };
+  }
+  if (kind === "forge_item") {
+    refId = text(formData.get("forge_item_id"));
+    if (!UUID.test(refId)) return { ok: false, error: "Elige el objeto de forja que se vende." };
   }
 
   let config: ShopItemInput["config"] = null;
@@ -167,6 +171,8 @@ export function adminShopError(message: string | null | undefined): string {
     "Los pesos de la carta misteriosa tienen que ser números de 0 o más.",
     "Una de las expansiones elegidas no existe.",
     "Elige un tipo de sobre que exista.",
+    "Elige un objeto de forja que exista.",
+    "Ese objeto de forja está inactivo: actívalo antes de vender el artículo.",
     "Ese tipo de sobre está archivado.",
     "La cantidad por compra va de 1 a",
     "El stock no puede ser menor que lo ya vendido",

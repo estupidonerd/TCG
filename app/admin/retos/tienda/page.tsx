@@ -34,7 +34,7 @@ export default async function ShopAdminPage() {
   await requireAdminOrRedirect();
 
   const admin = createAdminClient();
-  const [overviewRes, checksRes, packsRes, setsRes, linkRes, cosmeticsRes] = await Promise.all([
+  const [overviewRes, checksRes, packsRes, setsRes, linkRes, cosmeticsRes, forgeItemsRes] = await Promise.all([
     admin.rpc("admin_shop_overview"),
     admin.rpc("admin_economy_check"),
     admin.from("pack_types").select("id, name, rarity_weights, guaranteed_rarity").is("archived_at", null).order("name"),
@@ -42,6 +42,7 @@ export default async function ShopAdminPage() {
     admin.from("game_settings").select("shop_link_label, shop_link_url").eq("id", true).maybeSingle(),
     // Los cosméticos van aparte: si la migración 20261104000000 no está, solo esa sección avisa.
     admin.rpc("admin_list_cosmetics"),
+    admin.rpc("admin_list_forge_items"),
   ]);
 
   // La carta real de las vistas previas de los cosméticos (la misma carta de ejemplo del juego).
@@ -67,6 +68,11 @@ export default async function ShopAdminPage() {
     givesLegendary: Number(p.rarity_weights?.legendaria ?? 0) > 0 || p.guaranteed_rarity === "legendaria",
   }));
   const sets = ((setsRes.data ?? []) as { id: string; name: string }[]).map((s) => ({ id: s.id, name: s.name }));
+  const forgeItems = ((forgeItemsRes.data ?? []) as { id: string; name: string; active: boolean }[]).map((f) => ({
+    id: f.id,
+    name: f.name,
+    active: f.active,
+  }));
 
   return (
     <div className="flex flex-col gap-10">
@@ -107,7 +113,13 @@ export default async function ShopAdminPage() {
         title="Artículos"
         hint="Toca un artículo para editarlo. Los jugadores solo ven los activos dentro de su ventana de fechas. Un artículo con compras no se borra: se desactiva."
       >
-        <ItemList items={overview.items.filter((i) => i.kind !== "legendary")} packs={packs} sets={sets} />
+        {/* La «forja extra» se retiró (2.8.B): sus artículos quedan solo en el historial de ventas. */}
+        <ItemList
+          items={overview.items.filter((i) => i.kind !== "legendary" && i.kind !== "forge_token")}
+          packs={packs}
+          sets={sets}
+          forgeItems={forgeItems}
+        />
       </Section>
 
       <Section
@@ -142,7 +154,7 @@ export default async function ShopAdminPage() {
                 ) : (
                   overview.by_kind.map((k) => (
                     <tr key={k.kind} className="border-b border-line last:border-0">
-                      <th scope="row" className="px-3 py-2 font-semibold text-fg">{k.kind === "legendary" ? "Legendaria" : (KIND_LABELS[k.kind as ShopKind] ?? k.kind)}</th>
+                      <th scope="row" className="px-3 py-2 font-semibold text-fg">{k.kind === "legendary" ? "Legendaria" : k.kind === "forge_token" ? "Forja extra (retirada)" : (KIND_LABELS[k.kind as ShopKind] ?? k.kind)}</th>
                       <td className="px-3 py-2 text-right tabular-nums">{k.purchases}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{k.purchases_7d}</td>
                       <td className="px-3 py-2 text-right tabular-nums"><CoinAmount amount={k.coins} /></td>

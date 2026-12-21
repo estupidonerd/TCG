@@ -18,7 +18,7 @@ import { ShopItemCard } from "./shop-item-card";
 
 type State = { name: "loading" } | { name: "error" } | { name: "ready"; data: ShopData };
 
-const ITEM_NAMES: Record<string, string> = { shield: "escudos de racha", forge_token: "forjas extra" };
+const ITEM_NAMES: Record<string, string> = { shield: "escudos de racha" };
 
 // La subpestaña Tienda: lo que se vende, agrupado por tipo. La compra la decide y cobra la base en
 // una sola transacción; aquí solo se confirma, se pide y se muestra la entrega.
@@ -199,7 +199,8 @@ export function ShopChallenge({
       {itemDelivery && purchase && (
         <InfoDialog title="¡Listo!" closeLabel="Volver a la tienda" onClose={closePurchase}>
           <p style={{ margin: "12px 0 0", fontSize: "14px", color: "var(--fg)" }}>
-            Recibiste {itemDelivery.quantity} {ITEM_NAMES[itemDelivery.item_key] ?? "objetos"}.
+            Recibiste {itemDelivery.quantity}{" "}
+            {itemDelivery.name ? `× ${itemDelivery.name}` : (ITEM_NAMES[itemDelivery.item_key] ?? "objetos")}.
             {itemDelivery.max !== null
               ? ` Ahora tienes ${itemDelivery.inventory} de ${itemDelivery.max}.`
               : ` Ahora tienes ${itemDelivery.inventory}.`}

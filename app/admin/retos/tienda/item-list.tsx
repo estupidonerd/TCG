@@ -4,7 +4,7 @@ import { useState } from "react";
 import { CoinAmount } from "@/components/coins/coin-amount";
 import { KIND_LABELS, PERIOD_LABELS } from "@/lib/shop/format";
 import type { AdminShopItem, ShopKind, ShopPeriod } from "@/lib/shop/types";
-import { ItemForm, type PackOption, type SetOption } from "./item-form";
+import { ItemForm, type ForgeItemOption, type PackOption, type SetOption } from "./item-form";
 
 function statusBadges(item: AdminShopItem): string[] {
   const out: string[] = [item.active ? "Activo" : "Apagado"];
@@ -20,7 +20,17 @@ function statusBadges(item: AdminShopItem): string[] {
 const isCosmetic = (item: AdminShopItem) => item.kind === "skin" || item.kind === "back";
 
 // Los artículos con su formulario desplegable, y el de uno nuevo.
-export function ItemList({ items, packs, sets }: { items: AdminShopItem[]; packs: PackOption[]; sets: SetOption[] }) {
+export function ItemList({
+  items,
+  packs,
+  sets,
+  forgeItems,
+}: {
+  items: AdminShopItem[];
+  packs: PackOption[];
+  sets: SetOption[];
+  forgeItems: ForgeItemOption[];
+}) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
 
@@ -45,7 +55,8 @@ export function ItemList({ items, packs, sets }: { items: AdminShopItem[]; packs
                 <span className="truncate text-sm font-bold text-fg">{item.title}</span>
                 <span className="text-xs text-muted">
                   {KIND_LABELS[item.kind as ShopKind] ?? item.kind}
-                  {item.pack_name ? ` · ${item.pack_name}` : ""} · {statusBadges(item).join(" · ")}
+                  {item.pack_name ? ` · ${item.pack_name}` : ""}
+                  {item.forge_item_name ? ` · ${item.forge_item_name}` : ""} · {statusBadges(item).join(" · ")}
                   {isCosmetic(item) ? " · Se edita en «Skins y dorsos»" : ""}
                 </span>
               </span>
@@ -58,13 +69,13 @@ export function ItemList({ items, packs, sets }: { items: AdminShopItem[]; packs
                 </span>
               </span>
             </button>
-            {openId === item.id && <ItemForm item={item} packs={packs} sets={sets} onDone={() => setOpenId(null)} />}
+            {openId === item.id && <ItemForm item={item} packs={packs} sets={sets} forgeItems={forgeItems} onDone={() => setOpenId(null)} />}
           </li>
         ))}
       </ul>
 
       {creating ? (
-        <ItemForm item={null} packs={packs} sets={sets} onDone={() => setCreating(false)} />
+        <ItemForm item={null} packs={packs} sets={sets} forgeItems={forgeItems} onDone={() => setCreating(false)} />
       ) : (
         <button
           type="button"

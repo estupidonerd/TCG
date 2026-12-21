@@ -213,7 +213,8 @@ export function PlayerWalletPanel({ items }: { items: CatalogItem[] }) {
                   <span className="text-xs text-muted">Saldo</span>
                   <CoinAmount amount={wallet.balance} className="text-2xl font-bold text-fg" />
                 </div>
-                {wallet.items.map((item) => (
+                {/* Los retirados solo se ven si el jugador todavía tiene alguno. */}
+                {wallet.items.filter((item) => item.quantity > 0 || items.some((i) => i.item_key === item.item_key)).map((item) => (
                   <div key={item.item_key} className="flex flex-col">
                     <span className="text-xs text-muted">{item.label}</span>
                     <span className="text-lg font-bold text-fg">

@@ -4,7 +4,8 @@ import { useMemo, useState, useTransition } from "react";
 import { FORGE_LIMITS, numText, percentText } from "@/lib/forge/admin";
 import { RARITY_LABELS } from "@/lib/supabase/types";
 import type { Rarity } from "@/lib/supabase/types";
-import type { ForgeOutcome, ForgeSimulation } from "@/lib/forge/types";
+import { REASON_TEXT, MAXED_TEXT, itemEffectText } from "@/lib/forge/format";
+import type { AdminForgeItem, ForgeOutcome, ForgeSimulation } from "@/lib/forge/types";
 import { runForgeSimulation } from "./actions";
 
 export type SimCard = { id: string; name: string; rarity: Rarity; isVariant: boolean };
@@ -18,10 +19,13 @@ const OUTCOMES: { key: ForgeOutcome; label: string }[] = [
   { key: "variant", label: "Variante" },
   { key: "rare", label: "Rara" },
   { key: "epic", label: "Épica" },
+  { key: "common", label: "Común (forja segura)" },
+  { key: "legendary", label: "Legendaria" },
 ];
 
 // El simulador: elige cartas con cantidad y simula miles de forjas SIN tocar ningún dato.
-export function Simulator({ cards }: { cards: SimCard[] }) {
+export function Simulator({ cards, items }: { cards: SimCard[]; items: AdminForgeItem[] }) {
+  const [itemId, setItemId] = useState("");
   const [query, setQuery] = useState("");
   const [chosen, setChosen] = useState<{ id: string; quantity: number }[]>([]);
   const [runs, setRuns] = useState("1000");
@@ -52,6 +56,7 @@ export function Simulator({ cards }: { cards: SimCard[] }) {
         const result = await runForgeSimulation(
           chosen.map((c) => ({ card_id: c.id, quantity: c.quantity })),
           runs.trim() === "" ? Number.NaN : Number(runs),
+          itemId,
         );
         if (!result.ok) {
           setError(result.error);
@@ -133,6 +138,22 @@ export function Simulator({ cards }: { cards: SimCard[] }) {
 
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1">
+          <span className="text-sm font-semibold text-fg">Objeto</span>
+          <select
+            value={itemId}
+            onChange={(e) => setItemId(e.target.value)}
+            className="rounded border border-line-strong bg-surface px-3 py-2 text-sm text-fg focus:border-accent focus:outline-none"
+          >
+            <option value="">Ninguno</option>
+            {items.map((i) => (
+              <option key={i.id} value={i.id}>
+                {i.name} · {itemEffectText(i)}
+                {i.active ? "" : " (inactivo)"}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1">
           <span className="text-sm font-semibold text-fg">Simulaciones</span>
           <input
             type="number"
@@ -165,6 +186,17 @@ export function Simulator({ cards }: { cards: SimCard[] }) {
                   .map((c) => `${byId.get(c.card_id)?.name ?? "variante"} (base x${c.weight})`)
                   .join(", ")}.`
               : "No hay variante posible con estas cartas."}
+          </p>
+          {data.item && (
+            <p className="text-sm text-fg">
+              {data.item.usable
+                ? `Con el objeto aplicado.${data.item.maxed ? ` ${MAXED_TEXT} (llegó al piso del fallo).` : ""}`
+                : `El objeto no se puede usar (${data.item.reason ? REASON_TEXT[data.item.reason] : ""}): se simuló sin él.`}
+            </p>
+          )}
+          <p className="text-sm text-muted">
+            La común saldría de: {data.common_sets.length > 0 ? data.common_sets.join(" o ") : "ninguna expansión"}. La
+            legendaria saldría de: {data.legendary_sets.length > 0 ? data.legendary_sets.join(" o ") : "ninguna expansión"}.
           </p>
           <div className="overflow-x-auto rounded border border-line">
             <table className="w-full text-left text-sm">

@@ -3,9 +3,9 @@
 import type { PackSkin, RedeemedCard, TradeDefault } from "@/lib/supabase/types";
 import type { CosmeticBrief, LegendaryExtra } from "@/lib/cosmetics/types";
 
-// Los tipos que se ven en la tienda: sobres, cartas misteriosas, escudos, forjas extra y, desde 2.10, skins y dorsos
+// Los tipos que se ven en la tienda: sobres, cartas misteriosas, escudos, objetos de forja (2.8.B) y, desde 2.10, skins y dorsos
 // (cosméticos). La base acepta además «legendary», que tiene su propia subpestaña.
-export type ShopKind = "pack" | "shield" | "random_card" | "forge_token" | "skin" | "back";
+export type ShopKind = "pack" | "shield" | "random_card" | "forge_item" | "skin" | "back";
 
 export type ShopPeriod = "day" | "week" | "cycle" | "forever";
 
@@ -84,7 +84,8 @@ export type ShopDelivery =
   // /admin/ajustes, si no nula = el degradado) y la piel del ciclo.
   | { card: RedeemedCard; extras?: CosmeticBrief[]; pack_image_url?: string | null; skin?: PackSkin }
   | { cosmetic: CosmeticBrief }
-  | { item_key: string; quantity: number; inventory: number; max: number | null };
+  // Escudo u objeto de forja (este último trae su nombre e imagen).
+  | { item_key: string; quantity: number; inventory: number; max: number | null; name?: string; image_url?: string | null };
 
 export type ShopPurchase = {
   purchase_id: string;
@@ -115,6 +116,7 @@ export type AdminShopItem = {
   per_user_period: string | null;
   sort_order: number;
   pack_name: string | null;
+  forge_item_name: string | null;
   purchases: number;
   purchases_7d: number;
   coins: number;
