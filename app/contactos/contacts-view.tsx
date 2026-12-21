@@ -7,6 +7,7 @@ import { useUser } from "@/components/providers/user-provider";
 import { BlockUserButton } from "@/components/trades/block-user-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { profileLabel } from "@/lib/utils/profile-label";
+import { FeaturedMedalMark } from "@/components/medals/featured-medal";
 import type { ContactWithProfile } from "./page";
 
 export function ContactsView({ contacts: initialContacts }: { contacts: ContactWithProfile[] }) {
@@ -175,6 +176,7 @@ export function ContactsView({ contacts: initialContacts }: { contacts: ContactW
                   ) : (
                     <div className="flex items-center gap-2">
                       <p className="truncate text-sm font-semibold text-fg">{label}</p>
+                      <FeaturedMedalMark medal={contact.profile?.featured_medal} />
                       <button
                         type="button"
                         onClick={() => setEditingId(contact.id)}

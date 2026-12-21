@@ -316,7 +316,7 @@ export function CardDetail({
                 <VariantMark /> Variante
               </span>
             )}
-            {!card.variant_of && card.is_secret && (
+            {!card.variant_of && (card.is_secret || card.is_medal_reward) && (
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide ${badgeNeutralClass}`}
               >

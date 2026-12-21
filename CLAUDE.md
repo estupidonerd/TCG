@@ -96,9 +96,9 @@ toca.
   escribe en ellas (solo `service_role` o funciones SECURITY DEFINER). Lo ajeno que sí se muestra (por ejemplo lo que
   otro jugador marcó como disponible para intercambio, `get_player_tradeable_cards`) sale de una función nueva con
   `search_path` fijo que recibe el id mínimo, valida que quien llama tiene derecho y devuelve solo lo que esa pantalla
-  necesita. Lo que decide qué carta es secreta vive en `is_card_secret` (1.3 la extiende con `is_medal_reward`): nunca
-  se copia esa condición en otra parte. Las piezas que vienen (1.3 medallas, 1.4 sobres automáticos, 1.5 Mercado) tienen
-  que cumplirla.
+  necesita. Lo que decide qué carta es secreta vive en `is_card_secret` (`variant_of`, `is_secret` e `is_medal_reward`, ya
+  extendida por 1.3 medallas): nunca se copia esa condición en otra parte. Las piezas que vienen (1.4 sobres automáticos,
+  1.5 Mercado) tienen que cumplirla.
 
 ## Cajas de pantalla con un mat equipado (regla permanente)
 Cuando el jugador tiene un mat equipado (`html[data-mat]`, cosméticos 2.10), lo que va suelto sobre el fondo se lee mal.

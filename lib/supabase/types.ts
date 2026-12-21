@@ -158,6 +158,8 @@ export type Card = {
   variant_of: string | null;
   // Carta secreta marcada a mano (2.19): se comporta como una variante (ver lib/cards/secret.ts).
   is_secret?: boolean;
+  // Recompensa de una medalla (1.3): cuenta como secreta (ver lib/cards/secret.ts).
+  is_medal_reward?: boolean;
 };
 
 // Datos de la carta base que se usan para prellenar el formulario al crear
@@ -345,6 +347,8 @@ export type PublicProfile = {
   display_name: string | null;
   player_code: string;
   avatar_url: string | null;
+  // La medalla destacada del jugador (get_featured_medals), si eligió una. La suman las pantallas que la muestran.
+  featured_medal?: { name: string; icon_url: string | null } | null;
 };
 
 export type Contact = {

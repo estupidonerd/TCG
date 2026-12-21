@@ -9,11 +9,13 @@ import { PackOpeningProvider } from "@/components/providers/pack-opening-provide
 import { VoteStatusProvider } from "@/components/providers/vote-status-provider";
 import { GiftStatusProvider } from "@/components/providers/gift-status-provider";
 import { WalletProvider } from "@/components/providers/wallet-provider";
+import { MedalProvider } from "@/components/providers/medal-provider";
 import { ChallengesProvider } from "@/components/providers/challenges-provider";
 import { EquippedCosmeticsProvider } from "@/components/cosmetics/equipped-provider";
 import { PlayerMat } from "@/components/cosmetics/player-mat";
 import { getChallengesConfig } from "@/lib/challenges/get-config";
 import { GiftNotice } from "@/components/gifts/gift-notice";
+import { MedalDelivery } from "@/components/medals/medal-delivery";
 import { VotePrompt } from "@/components/votes/vote-prompt";
 import { isVoteOpen } from "@/lib/config/vote";
 import { SiteHeader } from "@/components/nav/site-header";
@@ -156,6 +158,7 @@ export default async function RootLayout({
             <VoteStatusProvider value={voteStatus}>
               <GiftStatusProvider>
                 <WalletProvider>
+                <MedalProvider>
                 <ChallengesProvider value={challenges}>
                 <EquippedCosmeticsProvider initial={myCosmetics}>
                 <PlayerMat />
@@ -168,11 +171,13 @@ export default async function RootLayout({
                 )}
                 {showChrome && <SiteHeader />}
                 {showChrome && <GiftNotice />}
+                {showChrome && <MedalDelivery />}
                 {children}
                 {showChrome && <FeedbackButton />}
                 {showChrome && <VotePrompt />}
                 </EquippedCosmeticsProvider>
                 </ChallengesProvider>
+                </MedalProvider>
                 </WalletProvider>
               </GiftStatusProvider>
             </VoteStatusProvider>

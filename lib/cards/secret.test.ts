@@ -41,3 +41,15 @@ test("marcar o desmarcar no cambia lo que el jugador ya tiene", () => {
   const conseguidas = (list: typeof cards) => list.filter((c) => c.quantity > 0).map((c) => c.id);
   assert.deepEqual(conseguidas(despues), conseguidas(antes));
 });
+
+test("una carta de medalla (is_medal_reward) es secreta y la Colección solo la trae si el jugador la tiene", () => {
+  assert.equal(isSecretCard({ variant_of: null, is_secret: false, is_medal_reward: true }), true);
+  assert.equal(isSecretCard({ is_medal_reward: true }), true);
+  assert.equal(isSecretCard({ variant_of: null, is_secret: false, is_medal_reward: false }), false);
+  const ids = visibleInCollection([
+    { id: "m-sin", is_medal_reward: true, quantity: 0 },
+    { id: "m-con", is_medal_reward: true, quantity: 1 },
+    { id: "normal", is_medal_reward: false, quantity: 0 },
+  ]).map((c) => c.id);
+  assert.deepEqual(ids, ["m-con", "normal"]);
+});
