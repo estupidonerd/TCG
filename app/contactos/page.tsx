@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { ContactsView } from "./contacts-view";
 import type { Contact, PublicProfile } from "@/lib/supabase/types";
+import { withFeaturedMedals } from "@/lib/medals/featured";
 
 export type ContactWithProfile = Contact & { profile: PublicProfile | null };
 
@@ -24,9 +25,8 @@ export default async function ContactosPage() {
     const { data: profiles } = await supabase.rpc("get_public_profiles", {
       p_user_ids: contactUserIds,
     });
-    profilesById = new Map(
-      ((profiles as PublicProfile[] | null) ?? []).map((p) => [p.id, p]),
-    );
+    const withMedals = await withFeaturedMedals(supabase, (profiles as PublicProfile[] | null) ?? []);
+    profilesById = new Map(withMedals.map((p) => [p.id, p]));
   }
 
   const contactsWithProfile: ContactWithProfile[] = typedContacts.map((contact) => ({

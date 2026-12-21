@@ -19,6 +19,7 @@ const PROTECTED_PATHS = [
   "/ajustes",
   "/proximas",
   "/regalos",
+  "/medallas",
   ARCADE_BASE,
 ];
 

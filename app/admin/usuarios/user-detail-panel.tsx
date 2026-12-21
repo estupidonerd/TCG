@@ -5,6 +5,7 @@ import type { AdminUser } from "@/lib/admin/list-users";
 import { providerLabel } from "@/lib/auth/providers";
 import { formatColombiaDateTime } from "@/lib/utils/colombia-time";
 import { DeleteAccountSection } from "./delete-account-section";
+import { UserMedalsSection } from "./user-medals-section";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -17,7 +18,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-// Panel de detalle, solo lectura. En celular ocupa casi toda la pantalla desde
+// Panel de detalle (datos de solo lectura, medallas y borrado de la cuenta). En celular ocupa casi toda la pantalla desde
 // abajo; en escritorio, una ventana centrada. Se cierra con el botón, con Esc o
 // tocando fuera.
 export function UserDetailPanel({
@@ -133,6 +134,7 @@ export function UserDetailPanel({
             <span className="select-all font-mono text-xs">{user.id}</span>
           </Row>
         </dl>
+        <UserMedalsSection userId={user.id} />
         <DeleteAccountSection user={user} onDeleted={onDeleted} />
         </div>
       </div>

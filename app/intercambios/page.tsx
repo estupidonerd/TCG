@@ -3,6 +3,7 @@ import { getCardArtContext } from "@/lib/supabase/card-art";
 import { setFrameFor, type SetFrame } from "@/lib/cards/frame";
 import { TradeInbox } from "./trade-inbox";
 import type { Genre, Trade, TradeItem, PublicProfile, Rarity, Trait } from "@/lib/supabase/types";
+import { withFeaturedMedals } from "@/lib/medals/featured";
 
 export type TradeCardLite = {
   id: string;
@@ -105,10 +106,10 @@ export default async function IntercambiosPage() {
       ? supabase
           .from("cards")
           .select(
-            "id, set_id, slug, name, rarity, image_front_url, power, score, use_card_name_as_display, display_line_1, display_line_2, display_line_3, apply_art_template, name_shadow_intensity, name_font_size, name_line_height, genre_id, trait_id, variant_of, is_secret",
+            "id, set_id, slug, name, rarity, image_front_url, power, score, use_card_name_as_display, display_line_1, display_line_2, display_line_3, apply_art_template, name_shadow_intensity, name_font_size, name_line_height, genre_id, trait_id, variant_of, is_secret, is_medal_reward",
           )
           .in("id", cardIds)
-      : Promise.resolve({ data: [] as (Omit<TradeCardLite, "isVariant"> & { set_id: string; genre_id: string | null; trait_id: string | null; variant_of: string | null; is_secret?: boolean | null })[] }),
+      : Promise.resolve({ data: [] as (Omit<TradeCardLite, "isVariant"> & { set_id: string; genre_id: string | null; trait_id: string | null; variant_of: string | null; is_secret?: boolean | null; is_medal_reward?: boolean | null })[] }),
     otherPartyIds.length > 0
       ? supabase.rpc("get_public_profiles", { p_user_ids: otherPartyIds })
       : Promise.resolve({ data: [] as PublicProfile[] }),
@@ -117,22 +118,22 @@ export default async function IntercambiosPage() {
 
   const cardsById = new Map(
     (
-      (cards as (Omit<TradeCardLite, "isVariant"> & { set_id: string; genre_id: string | null; trait_id: string | null; variant_of: string | null; is_secret?: boolean | null })[] | null) ?? []
+      (cards as (Omit<TradeCardLite, "isVariant"> & { set_id: string; genre_id: string | null; trait_id: string | null; variant_of: string | null; is_secret?: boolean | null; is_medal_reward?: boolean | null })[] | null) ?? []
     ).map((c) => [
       c.id,
       {
         ...c,
         isVariant: c.variant_of !== null,
-        isSecret: c.variant_of === null && c.is_secret === true,
+        isSecret: c.variant_of === null && (c.is_secret === true || c.is_medal_reward === true),
         cardSet: setFrameFor(cardArt.setFrames, c.set_id),
         genre: c.genre_id ? (cardArt.genresById.get(c.genre_id) ?? null) : null,
         trait: c.trait_id ? (cardArt.traitsById.get(c.trait_id) ?? null) : null,
       } as TradeCardLite,
     ]),
   );
-  const profilesById = new Map(
-    ((profiles as PublicProfile[] | null) ?? []).map((p) => [p.id, p]),
-  );
+  // Con la medalla destacada de cada jugador (junto a su nombre), si eligió una.
+  const profilesWithMedals = await withFeaturedMedals(supabase, (profiles as PublicProfile[] | null) ?? []);
+  const profilesById = new Map(profilesWithMedals.map((p) => [p.id, p]));
   const contactIds = new Set(
     ((contacts as { contact_user_id: string }[] | null) ?? []).map((c) => c.contact_user_id),
   );

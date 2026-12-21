@@ -15,6 +15,7 @@ import { CardArtOverlay } from "@/components/cards/card-art-overlay";
 import { CardShield } from "@/components/cards/card-shield";
 import { VariantMark } from "@/components/cards/variant-mark";
 import { SecretMark } from "@/components/cards/secret-mark";
+import { FeaturedMedalMark } from "@/components/medals/featured-medal";
 import type { CardTemplate, TradeStatus } from "@/lib/supabase/types";
 import type { TradeItemWithCard, TradeWithDetails } from "./page";
 
@@ -177,7 +178,10 @@ export function TradeInbox({
           <li key={trade.id} className="rounded-xl border border-line bg-surface p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <p className="font-semibold text-fg">{tradePartyLabel(trade.otherParty, trade.otherPartyDeleted)}</p>
+                <div className="flex items-center gap-1.5">
+                  <p className="font-semibold text-fg">{tradePartyLabel(trade.otherParty, trade.otherPartyDeleted)}</p>
+                  <FeaturedMedalMark medal={trade.otherParty?.featured_medal} />
+                </div>
                 <span
                   className={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${STATUS_STYLE[trade.status]}`}
                 >

@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/admin/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { deleteAccountEverywhere } from "@/lib/account/delete-account";
+import { adminMedalError, UUID_RE } from "@/lib/medals/admin";
+import type { AdminUserMedal, GivableMedal } from "@/lib/medals/types";
 
 // current_date + N días, calculado en UTC (mismo criterio que usa Postgres
 // por defecto para current_date) para que coincida exactamente con
@@ -101,4 +103,80 @@ export async function deletePlayerAccount(
   revalidatePath("/admin/usuarios");
   revalidatePath("/admin");
   return {};
+}
+
+// ---------------------------------------------------------------------------
+// Medallas de un jugador (1.3): ver las que tiene, otorgar una manual (con una nota opcional; si la medalla tiene carta
+// de recompensa se entrega en el mismo momento) y quitar una manual. Desactivadas y automáticas no se otorgan ni se
+// quitan a mano (la base lo rechaza); quitar una manual no quita la carta que dio.
+// ---------------------------------------------------------------------------
+export type UserMedalsInfo = { medals: AdminUserMedal[]; givable: GivableMedal[] };
+
+export async function getUserMedals(userId: string): Promise<{ ok: true; info: UserMedalsInfo } | { ok: false; error: string }> {
+  await requireAdmin();
+  if (!UUID_RE.test(String(userId))) return { ok: false, error: "Ese jugador no existe." };
+  const admin = createAdminClient();
+  const [mine, catalog] = await Promise.all([
+    admin
+      .from("user_medals")
+      .select("medal_id, awarded_at, note, medals(name, icon_url, is_automatic, is_active)")
+      .eq("user_id", userId)
+      .order("awarded_at"),
+    admin
+      .from("medals")
+      .select("id, name, reward_card_id")
+      .eq("is_automatic", false)
+      .eq("is_active", true)
+      .order("sort_order")
+      .order("created_at"),
+  ]);
+  if (mine.error || catalog.error) return { ok: false, error: "No se pudieron leer las medallas de este jugador." };
+
+  type Row = {
+    medal_id: string;
+    awarded_at: string;
+    note: string | null;
+    medals: { name: string; icon_url: string | null; is_automatic: boolean; is_active: boolean } | { name: string; icon_url: string | null; is_automatic: boolean; is_active: boolean }[] | null;
+  };
+  const medals: AdminUserMedal[] = ((mine.data ?? []) as unknown as Row[]).map((r) => {
+    const m = Array.isArray(r.medals) ? r.medals[0] : r.medals;
+    return {
+      medal_id: r.medal_id,
+      name: m?.name ?? "Medalla que ya no existe",
+      icon_url: m?.icon_url ?? null,
+      is_automatic: m?.is_automatic ?? false,
+      is_active: m?.is_active ?? false,
+      awarded_at: r.awarded_at,
+      note: r.note,
+    };
+  });
+  const owned = new Set(medals.map((m) => m.medal_id));
+  const givable: GivableMedal[] = ((catalog.data ?? []) as { id: string; name: string; reward_card_id: string | null }[])
+    .filter((m) => !owned.has(m.id))
+    .map((m) => ({ id: m.id, name: m.name, has_reward_card: m.reward_card_id !== null }));
+  return { ok: true, info: { medals, givable } };
+}
+
+export async function giveMedalToUser(
+  userId: string,
+  medalId: string,
+  note: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  await requireAdmin();
+  if (!UUID_RE.test(String(userId)) || !UUID_RE.test(String(medalId))) return { ok: false, error: "Elige una medalla." };
+  const admin = createAdminClient();
+  const { error } = await admin.rpc("admin_give_medal", { p_user_id: userId, p_medal_id: medalId, p_note: note.trim() === "" ? null : note });
+  if (error) return { ok: false, error: adminMedalError(error.message, "No se pudo otorgar la medalla. Intenta de nuevo.") };
+  revalidatePath("/admin/medallas");
+  return { ok: true };
+}
+
+export async function revokeMedalFromUser(userId: string, medalId: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  await requireAdmin();
+  if (!UUID_RE.test(String(userId)) || !UUID_RE.test(String(medalId))) return { ok: false, error: "Elige una medalla." };
+  const admin = createAdminClient();
+  const { error } = await admin.rpc("admin_revoke_medal", { p_user_id: userId, p_medal_id: medalId });
+  if (error) return { ok: false, error: adminMedalError(error.message, "No se pudo quitar la medalla. Intenta de nuevo.") };
+  revalidatePath("/admin/medallas");
+  return { ok: true };
 }

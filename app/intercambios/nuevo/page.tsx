@@ -39,7 +39,7 @@ export default async function NuevoIntercambioPage({
     supabase
       .from("cards")
       .select(
-        "id, set_id, slug, name, description, rarity, image_front_url, artist, is_active, released_at, sort_order, genre_id, trait_id, power, score, is_fandom, use_card_name_as_display, display_line_1, display_line_2, display_line_3, apply_art_template, name_shadow_intensity, name_font_size, name_line_height, variant_of, is_secret",
+        "id, set_id, slug, name, description, rarity, image_front_url, artist, is_active, released_at, sort_order, genre_id, trait_id, power, score, is_fandom, use_card_name_as_display, display_line_1, display_line_2, display_line_3, apply_art_template, name_shadow_intensity, name_font_size, name_line_height, variant_of, is_secret, is_medal_reward",
       )
       .eq("is_active", true),
     supabase.from("card_sets").select("id, released_at").order("released_at"),
@@ -96,7 +96,7 @@ export default async function NuevoIntercambioPage({
       rarity: c.rarity,
       image_front_url: c.image_front_url,
       isVariant: c.variant_of !== null,
-      isSecret: c.variant_of === null && c.is_secret === true,
+      isSecret: c.variant_of === null && (c.is_secret === true || c.is_medal_reward === true),
       ...cardArtFields(c),
       owned: ownedQuantityByCard.get(c.id)?.quantity ?? 0,
       committed: committedByCard.get(c.id) ?? 0,

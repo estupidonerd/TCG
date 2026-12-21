@@ -140,7 +140,7 @@ export function CollectionCardTile({
             />
           )}
           {/* Una secreta marcada a mano (no variante) lleva su ✦ rojo en el mismo lugar que el ❖ de las variantes. */}
-          {owned && !card.variant_of && card.is_secret && (
+          {owned && !card.variant_of && (card.is_secret || card.is_medal_reward) && (
             <SecretMark
               size="sm"
               className="pointer-events-none absolute left-1/2 top-px z-10 -translate-x-1/2 -translate-y-1/2"
