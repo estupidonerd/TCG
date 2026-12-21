@@ -1,5 +1,6 @@
 -- ============================================================================
--- PRUEBA: la forja de cartas (migración 20261021000000_forge).
+-- PRUEBA: la forja de cartas (migración 20261021000000_forge, ajustada a 20261110000000_forge_items: sin
+-- límite diario y sin ficha de forja. Los objetos de forja se prueban en prueba_forja_objetos.sql).
 -- Para el SQL Editor de PRUEBAS. NO DEJA DATOS: todo corre dentro de un bloque que siempre se
 -- deshace (rollback interno provocado a propósito). Crea tres cuentas de mentira y unas 20 cartas
 -- de mentira dentro de ese bloque, apaga las demás cartas y expansiones, mueve el reloj de pruebas
@@ -20,7 +21,7 @@
 --      según las copias puestas de su base; y que sin ningún resultado posible siempre falla.
 --   6. Lo que no se puede: legendarias, ocultas, cartas de un mazo, la última copia, cartas de un
 --      intercambio pendiente, cantidades fuera de rango y formatos inválidos.
---   7. La forja diaria: una gratis por día de juego; la segunda falla sin ficha y funciona con una.
+--   7. Sin límite diario: varias forjas el mismo día, sin ficha.
 --   8. Permisos, restricciones, llaves ON DELETE y que no queda ningún dato.
 --
 -- NO prueba dos forjas simultáneas: el SQL Editor usa una sola conexión. Eso lo cubre
@@ -216,9 +217,9 @@ begin
   begin
     -- ===== Datos conocidos (todo se deshace al final) =====
     insert into auth.users (id, email, raw_user_meta_data) values
-      (v_a, 'forja-a-' || v_a || '@prueba.local', '{"full_name":"Prueba A"}'),
-      (v_b, 'forja-b-' || v_b || '@prueba.local', '{"full_name":"Prueba B"}'),
-      (v_c, 'forja-c-' || v_c || '@prueba.local', '{"full_name":"Prueba C"}');
+      (v_a, 'juandapo+forja-a-' || v_a || '@gmail.com', '{"full_name":"Prueba A"}'),
+      (v_b, 'juandapo+forja-b-' || v_b || '@gmail.com', '{"full_name":"Prueba B"}'),
+      (v_c, 'juandapo+forja-c-' || v_c || '@gmail.com', '{"full_name":"Prueba C"}');
     update public.card_sets set is_active = false where id <> v_set;
     update public.card_sets set is_active = true where id = v_set;
     insert into public.card_sets (id, name, slug, is_active) values (v_set_off, 'Oculta ' || v_s, 'forja-oculta-' || v_s, false);
@@ -343,7 +344,7 @@ begin
     j := pg_temp.como(v_a, 'public.get_forge_preview(' || pg_temp.cartas(c1::text, '3') || ')');
     r := r || ('Medidor con 3 comunes (c1): rara y épica bajas, y hay una variante posible|bajas · bajas · true|' ||
       (j ->> 'rare_level') || ' · ' || (j ->> 'epic_level') || ' · ' || (j ->> 'has_variant'));
-    r := r || ('…y el medidor NUNCA trae porcentajes ni pesos (solo estas llaves)|can_forge,epic_level,free_available,has_variant,max,min,rare_level,tokens,total|' ||
+    r := r || ('…y el medidor NUNCA trae porcentajes ni pesos (solo estas llaves)|can_forge,epic_level,guaranteed,has_variant,item,items,legendary_chance,max,min,rare_level,total|' ||
       (select string_agg(k, ',' order by k) from jsonb_object_keys(j) k));
     perform public.increase_user_card(v_a, r1, 2);
     j := pg_temp.como(v_a, 'public.get_forge_preview(' || pg_temp.cartas(r1::text, '3') || ')');
@@ -358,7 +359,7 @@ begin
       pg_temp.err(v_a, 'public.get_forge_preview(' || pg_temp.cartas(c3::text, '3') || ')'));
     j := pg_temp.como(v_a, 'public.get_forge_preview(''[]''::jsonb)');
     r := r || ('Medidor sin cartas: no se puede forjar y todo bajo|false · bajas · bajas|' || (j ->> 'can_forge') || ' · ' || (j ->> 'rare_level') || ' · ' || (j ->> 'epic_level'));
-    r := r || ('…y hoy tiene la forja gratis y 0 fichas|true · 0|' || (j ->> 'free_available') || ' · ' || (j ->> 'tokens'));
+    r := r || ('…y sin objeto no hay nada garantizado ni posibilidad de legendaria|false · false|' || (j ->> 'guaranteed') || ' · ' || (j ->> 'legendary_chance'));
 
     -- ===== 4. La simulación del admin =====
     select count(*) into v_antes_runs from public.forge_runs;
@@ -392,8 +393,8 @@ begin
     r := r || ('Forja con la rara forzada: sale «rare»|rare|' || coalesce(j ->> 'outcome', j ->> '__error'));
     r := r || ('…una carta rara visible (r1 o r2)|sí|' || case when (j #>> '{card,card_id}')::uuid in (r1, r2) then 'sí' else 'no' end);
     r := r || ('…y se pierden las 3 cartas puestas (c1: 4 → 1) y llega la nueva|1|' || (select quantity from public.user_cards where user_id = v_a and card_id = c1));
-    r := r || ('…el historial guarda el día, las cartas, el resultado y que fue la gratis|1 · rare · false|' ||
-      (select count(*) || ' · ' || min(outcome) || ' · ' || min(used_extra::text) from public.forge_runs where user_id = v_a and game_day = public.game_day()));
+    r := r || ('…el historial guarda el día, las cartas, el resultado y que no llevó objeto|1 · rare · 0|' ||
+      (select count(*) || ' · ' || min(outcome) || ' · ' || count(item_id) from public.forge_runs where user_id = v_a and game_day = public.game_day()));
     r := r || ('…y las cartas puestas van en el historial como JSON con su nombre y rareza|FJ ' || v_s || ' C1 · comun · 3|' ||
       (select (input_cards -> 0 ->> 'name') || ' · ' || (input_cards -> 0 ->> 'rarity') || ' · ' || (input_cards -> 0 ->> 'quantity') from public.forge_runs where user_id = v_a limit 1));
     -- Un resultado nunca es una variante, una carta oculta ni una de una expansión oculta: 60 forjas.
@@ -478,35 +479,27 @@ begin
     r := r || ('Una carta que no existe falla|Una de las cartas no existe.|' || pg_temp.err(v_a, 'public.forge_cards(' || pg_temp.cartas(gen_random_uuid()::text, '3') || ')'));
     r := r || ('Un formato inválido falla|El formato de las cartas no es válido.|' || pg_temp.err(v_a, 'public.forge_cards(''"hola"''::jsonb)'));
     r := r || ('Una cantidad de 0 falla|Cada carta necesita una cantidad válida.|' || pg_temp.err(v_a, 'public.forge_cards(' || pg_temp.cartas(c1::text, '0', r1::text, '3') || ')'));
-    r := r || ('Nada de eso consumió cartas ni gastó la forja de hoy|0|' || (select count(*) from public.forge_runs where user_id = v_a and game_day = public.game_day()));
+    r := r || ('Nada de eso consumió cartas ni registró una forja|0|' || (select count(*) from public.forge_runs where user_id = v_a and game_day = public.game_day()));
     -- La misma carta repetida en la lista se suma (1 + 2 = 3 cartas).
     perform pg_temp.forzar('fail');
     j := pg_temp.como(v_a, 'public.forge_cards(''[{"card_id": "' || c1 || '", "quantity": 1}, {"card_id": "' || c1 || '", "quantity": 2}]''::jsonb)');
     r := r || ('La misma carta dos veces en la lista se suma (1 + 2 = 3) y se forja|fail|' || coalesce(j ->> 'outcome', j ->> '__error'));
 
-    -- ===== 7. La forja diaria =====
+    -- ===== 7. Sin límite diario =====
     perform pg_temp.dia(600);
     perform pg_temp.forzar('fail');
-    perform public.increase_user_card(v_a, c3, 6);
-    j := pg_temp.como(v_a, 'public.forge_cards(' || pg_temp.cartas(c3::text, '3') || ')');
-    r := r || ('La primera forja del día es gratis|fail · false|' || coalesce(j ->> 'outcome', j ->> '__error') || ' · ' || (j ->> 'used_extra'));
-    select quantity into v_n1 from public.user_cards where user_id = v_a and card_id = c3;
-    r := r || ('La segunda forja del mismo día sin ficha falla|sin_forja_disponible|' || pg_temp.err(v_a, 'public.forge_cards(' || pg_temp.cartas(c3::text, '3') || ')'));
-    r := r || ('…y no consumió las cartas|' || v_n1 || '|' || (select quantity from public.user_cards where user_id = v_a and card_id = c3));
+    perform public.increase_user_card(v_a, c3, 15);
+    select count(*) into v_cnt from public.forge_runs where user_id = v_a and game_day = public.game_day();
+    for v_i in 1..4 loop
+      j := pg_temp.como(v_a, 'public.forge_cards(' || pg_temp.cartas(c3::text, '3') || ')');
+      r := r || ('Forja número ' || v_i || ' del mismo día: se puede, sin ficha|fail|' || coalesce(j ->> 'outcome', j ->> '__error'));
+    end loop;
+    r := r || ('…y las 4 quedan registradas en el mismo día, ninguna marcada como extra|4 · 0|' ||
+      (select (count(*) - v_cnt) || ' · ' || count(*) filter (where used_extra) from public.forge_runs where user_id = v_a and game_day = public.game_day()));
+    r := r || ('…la respuesta ya no habla de fichas y sin objeto no trae ninguno|sin fichas · nulo|' ||
+      case when j ? 'extra_forges_left' or j ? 'used_extra' then 'con fichas' else 'sin fichas' end || ' · ' || coalesce(j ->> 'item', 'nulo'));
     j2 := pg_temp.como(v_a, 'public.get_forge_preview(' || pg_temp.cartas(c3::text, '3') || ')');
-    r := r || ('El medidor dice que la gratis ya se usó y que no hay fichas|false · 0|' || (j2 ->> 'free_available') || ' · ' || (j2 ->> 'tokens'));
-    perform public.grant_item(v_a, 'forge_token', 1, 'admin_adjust');
-    j := pg_temp.como(v_a, 'public.forge_cards(' || pg_temp.cartas(c3::text, '3') || ')');
-    r := r || ('Con una ficha la segunda forja del día funciona y queda marcada como extra|fail · true|' || coalesce(j ->> 'outcome', j ->> '__error') || ' · ' || (j ->> 'used_extra'));
-    r := r || ('…la ficha se gastó y lo dice (quedan 0)|0 · 0|' || (j ->> 'extra_forges_left') || ' · ' ||
-      coalesce((select quantity from public.user_items where user_id = v_a and item_key = 'forge_token'), 0));
-    perform public.increase_user_card(v_a, c3, 3);
-    r := r || ('La tercera forja del día sin ficha falla|sin_forja_disponible|' || pg_temp.err(v_a, 'public.forge_cards(' || pg_temp.cartas(c3::text, '3') || ')'));
-    perform pg_temp.dia(601);
-    j := pg_temp.como(v_a, 'public.forge_cards(' || pg_temp.cartas(c3::text, '3') || ')');
-    r := r || ('Al día siguiente vuelve a haber una forja gratis|fail · false|' || coalesce(j ->> 'outcome', j ->> '__error') || ' · ' || (j ->> 'used_extra'));
-    r := r || ('Hoy A tiene 2 forjas registradas del día 600 (1 gratis y 1 extra)|2 · 1|' ||
-      (select count(*) || ' · ' || count(*) filter (where used_extra) from public.forge_runs where user_id = v_a and game_day = (public.game_day() - 1)));
+    r := r || ('El medidor después de forjar 4 veces deja forjar|true|' || (j2 ->> 'can_forge'));
 
     -- ===== 8. Estadísticas del admin =====
     j := public.admin_forge_stats(365);
@@ -522,16 +515,16 @@ begin
     r := r || ('…ni a las del admin|permission denied for function admin_forge_stats|' || pg_temp.err(v_a, 'public.admin_forge_stats(7)'));
     r := r || ('anon no ejecuta ninguna de las 9 funciones nuevas|0|' || (select count(*) from unnest(array[
       'public.forge_odds_is_valid(jsonb)', 'public.forge_spare_copies(uuid, uuid)', 'public.forge_validate_inputs(uuid, jsonb, boolean, boolean)',
-      'public.forge_compute_weights(jsonb)', 'public.forge_cards(jsonb)', 'public.get_forge_preview(jsonb)', 'public.get_my_forge_cards()',
-      'public.admin_forge_simulate(jsonb, integer)', 'public.admin_forge_stats(integer)']) f where has_function_privilege('anon', f, 'execute')));
+      'public.forge_compute_weights(jsonb)', 'public.forge_cards(jsonb, uuid)', 'public.get_forge_preview(jsonb, uuid)', 'public.get_my_forge_cards()',
+      'public.admin_forge_simulate(jsonb, integer, uuid)', 'public.admin_forge_stats(integer)']) f where has_function_privilege('anon', f, 'execute')));
     r := r || ('authenticated ejecuta solo las 3 del jugador|3|' || (select count(*) from unnest(array[
       'public.forge_odds_is_valid(jsonb)', 'public.forge_spare_copies(uuid, uuid)', 'public.forge_validate_inputs(uuid, jsonb, boolean, boolean)',
-      'public.forge_compute_weights(jsonb)', 'public.forge_cards(jsonb)', 'public.get_forge_preview(jsonb)', 'public.get_my_forge_cards()',
-      'public.admin_forge_simulate(jsonb, integer)', 'public.admin_forge_stats(integer)']) f where has_function_privilege('authenticated', f, 'execute')));
+      'public.forge_compute_weights(jsonb)', 'public.forge_cards(jsonb, uuid)', 'public.get_forge_preview(jsonb, uuid)', 'public.get_my_forge_cards()',
+      'public.admin_forge_simulate(jsonb, integer, uuid)', 'public.admin_forge_stats(integer)']) f where has_function_privilege('authenticated', f, 'execute')));
     r := r || ('service_role ejecuta las 9|9|' || (select count(*) from unnest(array[
       'public.forge_odds_is_valid(jsonb)', 'public.forge_spare_copies(uuid, uuid)', 'public.forge_validate_inputs(uuid, jsonb, boolean, boolean)',
-      'public.forge_compute_weights(jsonb)', 'public.forge_cards(jsonb)', 'public.get_forge_preview(jsonb)', 'public.get_my_forge_cards()',
-      'public.admin_forge_simulate(jsonb, integer)', 'public.admin_forge_stats(integer)']) f where has_function_privilege('service_role', f, 'execute')));
+      'public.forge_compute_weights(jsonb)', 'public.forge_cards(jsonb, uuid)', 'public.get_forge_preview(jsonb, uuid)', 'public.get_my_forge_cards()',
+      'public.admin_forge_simulate(jsonb, integer, uuid)', 'public.admin_forge_stats(integer)']) f where has_function_privilege('service_role', f, 'execute')));
     r := r || ('PUBLIC no tiene EXECUTE en ninguna|0|' || (select count(*) from pg_proc p cross join lateral aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
       where p.pronamespace = 'public'::regnamespace
         and p.proname in ('forge_odds_is_valid', 'forge_spare_copies', 'forge_validate_inputs', 'forge_compute_weights', 'forge_cards',
@@ -544,7 +537,7 @@ begin
       (select count(*) from pg_class where relrowsecurity and oid in ('public.forge_runs'::regclass, 'public.forge_consolation_values'::regclass)) || ' · ' ||
       (select count(*) from unnest(array['forge_runs', 'forge_consolation_values']) t
        where has_table_privilege('anon', 'public.' || t, 'select') or has_table_privilege('authenticated', 'public.' || t, 'select')));
-    r := r || ('forge_runs.user_id es ON DELETE CASCADE y result_card_id es SET NULL|c · n|' ||
+    r := r || ('forge_runs.user_id es ON DELETE CASCADE; result_card_id e item_id son SET NULL|c · n · n|' ||
       (select string_agg(confdeltype::text, ' · ' order by a.attname desc)
        from pg_constraint c join pg_attribute a on a.attrelid = c.conrelid and a.attnum = any (c.conkey)
        where c.conrelid = 'public.forge_runs'::regclass and c.contype = 'f'));
@@ -587,7 +580,7 @@ begin
   end;
 
   -- No quedó nada.
-  r := r || ('Sin datos: cuentas de prueba que quedaron|0|' || (select count(*) from auth.users where email like 'forja-%@prueba.local'));
+  r := r || ('Sin datos: cuentas de prueba que quedaron|0|' || (select count(*) from auth.users where email like 'juandapo+forja-%@gmail.com'));
   r := r || ('Sin datos: cartas de prueba que quedaron|0|' || (select count(*) from public.cards where slug like 'fj-' || v_s || '%'));
   r := r || ('Sin datos: expansión oculta de prueba que quedó|0|' || (select count(*) from public.card_sets where slug = 'forja-oculta-' || v_s));
   r := r || ('Sin datos: forjas, cartas y monedas de las cuentas de prueba|0|' ||

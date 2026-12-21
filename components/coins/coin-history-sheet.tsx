@@ -100,17 +100,22 @@ export function CoinHistorySheet({ onClose }: { onClose: () => void }) {
 
         <div className="flex flex-col gap-4 overflow-y-auto px-5 py-4 [padding-bottom:max(1rem,env(safe-area-inset-bottom))]">
           {owned.length > 0 && (
-            <ul className="flex flex-wrap gap-2" aria-label="Tus objetos">
-              {owned.map((item) => (
-                <li
-                  key={item.item_key}
-                  className="rounded-full border border-line bg-surface px-3 py-1 text-xs font-semibold text-fg"
-                >
-                  {item.label}: {item.quantity}
-                  {item.max_quantity !== null && ` de ${item.max_quantity}`}
-                </li>
-              ))}
-            </ul>
+            <div className="flex flex-col gap-2">
+              <p id="historial-objetos" className="text-sm font-semibold text-fg">
+                Objetos
+              </p>
+              <ul className="flex flex-wrap gap-2" aria-labelledby="historial-objetos">
+                {owned.map((item) => (
+                  <li
+                    key={item.item_key}
+                    className="rounded-full border border-line bg-surface px-3 py-1 text-xs text-fg"
+                  >
+                    {item.label}: {item.quantity}
+                    {item.max_quantity !== null && ` de ${item.max_quantity}`}
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
 
           {error && (

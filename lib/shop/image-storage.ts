@@ -8,7 +8,7 @@ type AdminClient = ReturnType<typeof createAdminClient>;
 
 const FOLDER = "shop-items";
 // Otras carpetas del mismo bucket con las mismas reglas (por ejemplo, las portadas y premios de las temporadas).
-export type ImageFolder = "shop-items" | "seasons";
+export type ImageFolder = "shop-items" | "seasons" | "forge-items";
 const EXTENSIONS: Record<string, string> = { "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png" };
 
 // Las imágenes de la tienda (de los artículos y la imagen especial de cada ciclo de la legendaria).

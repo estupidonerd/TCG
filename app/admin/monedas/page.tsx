@@ -14,7 +14,8 @@ export default async function AdminMonedasPage() {
   const admin = createAdminClient();
   const [{ data: settings }, { data: items, error }] = await Promise.all([
     supabase.from("game_settings").select("currency_icon_url").eq("id", true).single(),
-    admin.from("item_catalog").select("item_key, label, max_quantity").order("item_key"),
+    // Los objetos retirados (como la antigua «forja extra») no se pueden dar.
+    admin.from("item_catalog").select("item_key, label, max_quantity").eq("is_active", true).order("item_key"),
   ]);
 
   if (error) {

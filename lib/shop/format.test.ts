@@ -42,15 +42,16 @@ test("el texto del límite y de lo que queda", () => {
   assert.equal(leftText(item({})), null);
 });
 
-test("la cantidad por compra solo se muestra en escudos y forjas extra", () => {
+test("la cantidad por compra solo se muestra en escudos y objetos de forja", () => {
   assert.equal(quantityText({ kind: "shield", quantity: 2 }), "x2");
-  assert.equal(quantityText({ kind: "forge_token", quantity: 1 }), null);
+  assert.equal(quantityText({ kind: "forge_item", quantity: 1 }), null);
+  assert.equal(quantityText({ kind: "forge_item", quantity: 3 }), "x3");
   assert.equal(quantityText({ kind: "pack", quantity: 1 }), null);
 });
 
 test("los filtros salen en orden y solo con los tipos que hay", () => {
   const items = [
-    item({ id: "a", kind: "forge_token" }),
+    item({ id: "a", kind: "forge_item" }),
     item({ id: "b", kind: "pack" }),
     item({ id: "c", kind: "shield" }),
     item({ id: "d", kind: "random_card" }),

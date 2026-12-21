@@ -1,12 +1,12 @@
 // Lógica y textos de la pantalla de la forja. Todo puro (sin React ni red) para poder probarlo.
-import type { ForgeCard, ForgeLevel, ForgePreview } from "./types";
+import type { ForgeCard, ForgeItemInfo, ForgeItemReason, ForgeLevel, ForgeOutcome } from "./types";
 
 // La selección es «carta -> cuántas copias se ponen».
 export type Selection = Map<string, number>;
 
-export const BLOCKED_TEXT =
-  "Ya forjaste hoy. Vuelve mañana o consigue una forja extra en la tienda.";
 export const FAIL_NOTE = "Si la forja falla, pierdes las cartas y recibes un consuelo.";
+export const SAFE_NOTE = "Con este objeto la forja no falla: si no sale algo mejor, recibes una carta común.";
+export const MAXED_TEXT = "Ya está al máximo";
 
 export function selectionTotal(selection: Selection): number {
   let total = 0;
@@ -69,34 +69,58 @@ export function levelSteps(level: ForgeLevel): 1 | 2 | 3 {
 }
 
 export type ForgeButton = {
-  // 'forge' = gratis, 'extra' = con una ficha, 'blocked' = ya no puede hoy.
-  kind: "forge" | "extra" | "blocked";
   label: string;
   disabled: boolean;
   // Una ayuda corta cuando está apagado por el número de cartas.
   hint: string | null;
 };
 
-// El botón de la forja según la forja gratis de hoy, las fichas y cuántas cartas se pusieron.
-export function forgeButton(preview: ForgePreview | null, total: number, min: number, max: number): ForgeButton {
+// El botón de la forja: no hay límite de forjas, solo cuenta cuántas cartas se pusieron (y que el medidor haya llegado).
+export function forgeButton(ready: boolean, total: number, min: number, max: number): ForgeButton {
   const inRange = total >= min && total <= max;
-  const rangeHint = inRange ? null : `Elige entre ${min} y ${max} cartas.`;
-  if (!preview) return { kind: "forge", label: "Forjar", disabled: true, hint: rangeHint };
-  if (preview.free_available) {
-    return { kind: "forge", label: "Forjar", disabled: !inRange, hint: rangeHint };
-  }
-  if (preview.tokens > 0) {
-    return { kind: "extra", label: `Usar forja extra (tienes ${preview.tokens})`, disabled: !inRange, hint: rangeHint };
-  }
-  return { kind: "blocked", label: BLOCKED_TEXT, disabled: true, hint: null };
+  return { label: "Forjar", disabled: !ready || !inRange, hint: inRange ? null : `Elige entre ${min} y ${max} cartas.` };
 }
 
-// Los errores de la base ya vienen en español; el código sin_forja_disponible y el resto se resumen.
+// Lo que hace un objeto, en una línea.
+export function itemEffectText(item: Pick<ForgeItemInfo, "mode" | "target" | "multiplier" | "points">): string {
+  if (item.mode === "safe") return "La forja no puede fallar";
+  if (item.target === "legendary") return `Posibilidad de legendaria (+${String(item.points ?? 0).replace(".", ",")} puntos)`;
+  const what = item.target === "rare" ? "rara" : item.target === "epic" ? "épica" : "variante";
+  return `x${String(item.multiplier ?? 1).replace(".", ",")} la posibilidad de ${what}`;
+}
+
+// Por qué un objeto no se puede usar con las cartas puestas.
+export const REASON_TEXT: Record<ForgeItemReason, string> = {
+  sin_fallo: "Ahora no hay fallo que quitar.",
+  sin_comun: "No hay una carta común que dar para las expansiones puestas.",
+  sin_variante: "Ninguna de las cartas puestas tiene una variante disponible.",
+  sin_resultado: "Ese resultado no puede salir con estas cartas.",
+  fallo_en_piso: "La posibilidad de fallar ya está en el mínimo.",
+  sin_legendaria: "No hay una legendaria disponible para la expansión de la que más cartas pusiste.",
+};
+
+// El mensaje de la apertura según lo que salió (con falla no hay apertura).
+export function outcomeMessage(outcome: ForgeOutcome): string {
+  switch (outcome) {
+    case "variant":
+      return "¡La forja dio una variante!";
+    case "legendary":
+      return "¡La forja dio una legendaria!";
+    case "common":
+      return "La forja te dio una carta común";
+    default:
+      return "¡La forja funcionó!";
+  }
+}
+
+// Los errores de la base ya vienen en español; los códigos y el resto se traducen.
 export function forgeErrorText(message: string | null | undefined): string {
   const text = (message ?? "").trim();
-  if (text.includes("sin_forja_disponible")) return BLOCKED_TEXT;
+  const reason = /objeto_no_usable:([a-z_]+)/.exec(text)?.[1];
+  if (reason) return `${REASON_TEXT[reason as ForgeItemReason] ?? "Ese objeto no se puede usar."} No se gastó nada.`;
+  if (text.includes("item_insuficiente")) return "Ya no tienes ese objeto.";
   if (
-    /^(Elige entre|Las cartas legendarias|La carta ".+" no se puede forjar|No puedes usar|Una de las cartas no existe|Cada carta necesita|El formato de las cartas|Necesitas iniciar sesión)/.test(
+    /^(Elige entre|Las cartas legendarias|La carta ".+" no se puede forjar|No puedes usar|Una de las cartas no existe|Cada carta necesita|El formato de las cartas|Necesitas iniciar sesión|Ese objeto no existe)/.test(
       text,
     )
   ) {

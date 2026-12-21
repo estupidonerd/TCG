@@ -5,20 +5,20 @@ export const KIND_LABELS: Record<ShopKind, string> = {
   pack: "Sobres",
   random_card: "Cartas misteriosas",
   shield: "Escudos de racha",
-  forge_token: "Forjas extra",
+  forge_item: "Objetos de forja",
   skin: "Skins",
   back: "Dorsos",
 };
 
 // Orden en que salen las secciones de la tienda.
-export const KIND_ORDER: ShopKind[] = ["pack", "random_card", "shield", "forge_token", "skin", "back"];
+export const KIND_ORDER: ShopKind[] = ["pack", "random_card", "shield", "forge_item", "skin", "back"];
 
 // El tipo en singular, para la etiqueta de cada artículo.
 export const KIND_SINGULAR: Record<ShopKind, string> = {
   pack: "Sobre",
   random_card: "Carta misteriosa",
   shield: "Escudo",
-  forge_token: "Forja extra",
+  forge_item: "Objeto de forja",
   skin: "Skin",
   back: "Dorso",
 };
@@ -67,10 +67,10 @@ export function leftText(item: Pick<ShopItem, "stock_left" | "user_left" | "stat
 
 // «x3» cuando una compra entrega más de una unidad.
 export function quantityText(item: Pick<ShopItem, "kind" | "quantity">): string | null {
-  return (item.kind === "shield" || item.kind === "forge_token") && item.quantity > 1 ? `x${item.quantity}` : null;
+  return (item.kind === "shield" || item.kind === "forge_item") && item.quantity > 1 ? `x${item.quantity}` : null;
 }
 
-// Los filtros de arriba de la tienda: Todo, Sobres, Cartas y Extras (escudos, forjas extra, skins y dorsos juntos: los
+// Los filtros de arriba de la tienda: Todo, Sobres, Cartas y Extras (escudos, objetos de forja, skins y dorsos juntos: los
 // cosméticos son artículos normales, sin sección aparte).
 export type ShopFilter = "all" | "pack" | "random_card" | "extras";
 

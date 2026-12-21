@@ -198,7 +198,9 @@ try {
     comprar(p4, art2),
     rpc("admin_set_legendary_cycle", { p_cycle_number: CICLO2, p_card_id: cartaB, p_price: PRECIO, p_banner_url: null }),
   ]);
-  const entregadas = (await rest(`user_cards?select=card_id&user_id=eq.${p4.id}`)).json?.map((c) => c.card_id) ?? [];
+  // Sin las cartas de medalla: un jugador nuevo puede ganar una medalla (con su carta) al recibir la primera.
+  const entregadas = (await rest(`user_cards?select=card_id,cards!inner(is_medal_reward)&user_id=eq.${p4.id}&cards.is_medal_reward=eq.false`))
+    .json?.map((c) => c.card_id) ?? [];
   const cartaFinal = (await rest(`shop_items?select=ref_id&id=eq.${art2}`)).json?.[0]?.ref_id;
   // Si el cambio llegó primero, el artículo quedó con la carta B y se entregó la B; si la compra llegó
   // primero, el cambio se rechazó y se entregó la A. En los dos casos, la carta entregada es la que el

@@ -20,6 +20,7 @@ function toDraft(s: ForgeSettings): Draft {
     minCards: String(s.minCards),
     maxCards: String(s.maxCards),
     keepCopies: String(s.keepCopies),
+    failFloor: String(s.failFloor),
     wFail: String(o.weights.fail),
     wVariant: String(o.weights.variant),
     wRare: String(o.weights.rare),
@@ -52,6 +53,7 @@ function fromDraft(d: Draft) {
     minCards: num(d.minCards),
     maxCards: num(d.maxCards),
     keepCopies: num(d.keepCopies),
+    failFloor: num(d.failFloor),
     odds: {
       weights: { fail: num(d.wFail), variant: num(d.wVariant), rare: num(d.wRare), epic: num(d.wEpic) },
       per_copy: {
@@ -137,6 +139,7 @@ export function SettingsForm({ initial }: { initial: ForgeSettings }) {
           {field("wVariant", "Variante", "Solo cuenta si hay una variante posible.")}
           {field("wRare", "Rara")}
           {field("wEpic", "Épica")}
+          {field("failFloor", "Piso del fallo (puntos)", "Un boost nunca baja la posibilidad de fallar de este número (de 0 a 100).")}
         </>,
       )}
       {group(

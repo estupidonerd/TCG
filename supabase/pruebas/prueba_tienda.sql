@@ -8,8 +8,9 @@
 -- cargado en Pruebas: todo vuelve a como estaba.
 --
 --   1. Comprar sin saldo falla sin cambiar nada; con saldo cobra una vez.
---   2. Escudo y forja extra: cantidad por compra, inventario lleno (no cobra) y la ficha de forja
---      extra una por día (la segunda falla; al día siguiente funciona).
+--   2. Escudo y objeto de forja: cantidad por compra, inventario lleno (no cobra) y un límite de una
+--      por día (la segunda falla; al día siguiente funciona). (20261110000000_forge_items cambió la
+--      «forja extra» por los objetos de forja.)
 --   3. Dos artículos del mismo tipo conviven y se compran por separado.
 --   4. La carta misteriosa: solo da cartas de su expansión, y nunca variantes, ocultas, de una
 --      expansión oculta ni legendarias (sin peso de legendaria), en 500 compras simuladas; sin cartas posibles, el error se
@@ -167,6 +168,7 @@ declare
   v_antes integer;
   v_desc text;
   v_carta uuid;
+  v_obj uuid;      -- objeto de forja de la prueba
   r text[] := '{}';
   v_clock_antes text;
   v_activas_antes integer;
@@ -184,10 +186,10 @@ begin
   begin
     -- ===== Datos conocidos (todo se deshace al final) =====
     insert into auth.users (id, email, raw_user_meta_data) values
-      (v_a, 'tienda-a-' || v_a || '@prueba.local', '{"full_name":"Prueba A"}'),
-      (v_b, 'tienda-b-' || v_b || '@prueba.local', '{"full_name":"Prueba B"}'),
-      (v_c, 'tienda-c-' || v_c || '@prueba.local', '{"full_name":"Prueba C"}'),
-      (v_p, 'tienda-p-' || v_p || '@prueba.local', '{"full_name":"Prueba P"}');
+      (v_a, 'juandapo+tienda-a-' || v_a || '@gmail.com', '{"full_name":"Prueba A"}'),
+      (v_b, 'juandapo+tienda-b-' || v_b || '@gmail.com', '{"full_name":"Prueba B"}'),
+      (v_c, 'juandapo+tienda-c-' || v_c || '@gmail.com', '{"full_name":"Prueba C"}'),
+      (v_p, 'juandapo+tienda-p-' || v_p || '@gmail.com', '{"full_name":"Prueba P"}');
     update public.card_sets set is_active = false where id <> v_s1;
     update public.card_sets set is_active = true where id = v_s1;
     insert into public.card_sets (id, name, slug, is_active) values
@@ -243,30 +245,32 @@ begin
     j := pg_temp.comprar(v_b, i_escudo);
     r := r || ('Con el inventario lleno, otro escudo no se cobra: inventario_lleno|inventario_lleno · 40|' || coalesce(j ->> '__error', 'sin error') || ' · ' || pg_temp.saldo(v_b));
 
-    -- ===== 2. Cantidad por compra y la forja extra =====
+    -- ===== 2. Cantidad por compra y los objetos de forja =====
     -- Un escudo de cantidad 3 (se inserta directo: el admin no lo deja, el máximo es 2): sin caber, no cobra.
     insert into public.shop_items (kind, title, price, quantity, active) values ('shield', 'Escudos x3', 10, 3, true) returning id into i_escudo3;
     j := pg_temp.comprar(v_a, i_escudo3);
     r := r || ('Un escudo de cantidad 3 con el máximo en 2: no caben completos, no cobra|inventario_lleno · 100000 · 0|' ||
       coalesce(j ->> '__error', 'sin error') || ' · ' || pg_temp.saldo(v_a) || ' · ' || coalesce((select quantity from public.user_items where user_id = v_a and item_key = 'shield'), 0));
-    insert into public.shop_items (kind, title, price, quantity, active) values ('forge_token', 'Fichas x3', 50, 3, true) returning id into i_ficha3;
+    v_obj := (public.admin_save_forge_item(null, 'Objeto de tienda', null, 'safe', null, null, null, 3, true) ->> 'id')::uuid;
+    insert into public.shop_items (kind, title, ref_id, price, quantity, active) values ('forge_item', 'Objetos x3', v_obj, 50, 3, true) returning id into i_ficha3;
     j := pg_temp.comprar(v_a, i_ficha3);
-    r := r || ('Una forja extra de cantidad 3 con 0 fichas (máximo 3): entrega las 3 y cobra|sin error · 99950 · 3|' ||
-      coalesce(j ->> '__error', 'sin error') || ' · ' || pg_temp.saldo(v_a) || ' · ' || (select quantity from public.user_items where user_id = v_a and item_key = 'forge_token'));
+    r := r || ('Un objeto de forja de cantidad 3 con 0 en el inventario (máximo 3): entrega los 3 y cobra|sin error · 99950 · 3|' ||
+      coalesce(j ->> '__error', 'sin error') || ' · ' || pg_temp.saldo(v_a) || ' · ' || (select quantity from public.user_items where user_id = v_a and item_key = 'forge_item:' || v_obj));
+    r := r || ('…y la entrega trae el nombre del objeto, para la pantalla|Objeto de tienda|' || coalesce(j #>> '{delivery,name}', 'sin nombre'));
     j := pg_temp.comprar(v_a, i_ficha3);
     r := r || ('…otra vez con 3 en el inventario: no cabe, inventario_lleno y no cobra|inventario_lleno · 99950|' || coalesce(j ->> '__error', 'sin error') || ' · ' || pg_temp.saldo(v_a));
     r := r || ('Crear un escudo con cantidad 3 desde el admin se rechaza (el máximo es 2)|La cantidad por compra va de 1 a 2 (el máximo que cabe en el inventario).|' ||
       pg_temp.err_servicio('pg_temp.articulo(''shield'', ''x'', 10, null, 3)'));
-    -- La ficha de forja extra: una por día.
-    delete from public.user_items where user_id = v_a and item_key = 'forge_token';
-    i_ficha := pg_temp.articulo('forge_token', 'Forja extra', 100, null, 1, null, true, null, null, null, 1, 'day');
+    -- Un objeto de forja con límite de uno por día.
+    delete from public.user_items where user_id = v_a and item_key = 'forge_item:' || v_obj;
+    i_ficha := pg_temp.articulo('forge_item', 'Objeto de forja', 100, v_obj, 1, null, true, null, null, null, 1, 'day');
     j := pg_temp.comprar(v_a, i_ficha);
-    r := r || ('Forja extra con límite de 1 por día: la primera funciona|sin error|' || coalesce(j ->> '__error', 'sin error'));
+    r := r || ('Objeto de forja con límite de 1 por día: la primera funciona|sin error|' || coalesce(j ->> '__error', 'sin error'));
     j := pg_temp.comprar(v_a, i_ficha);
     r := r || ('…la segunda el mismo día falla con limite_alcanzado y no cobra|limite_alcanzado · 99850|' || coalesce(j ->> '__error', 'sin error') || ' · ' || pg_temp.saldo(v_a));
     perform pg_temp.fecha(date '2026-12-17');
     j := pg_temp.comprar(v_a, i_ficha);
-    r := r || ('…al día siguiente (reloj) funciona|sin error · 2|' || coalesce(j ->> '__error', 'sin error') || ' · ' || (select quantity from public.user_items where user_id = v_a and item_key = 'forge_token'));
+    r := r || ('…al día siguiente (reloj) funciona|sin error · 2|' || coalesce(j ->> '__error', 'sin error') || ' · ' || (select quantity from public.user_items where user_id = v_a and item_key = 'forge_item:' || v_obj));
     perform pg_temp.fecha(date '2026-12-16');
 
     -- ===== 3. Dos artículos del mismo tipo conviven =====
@@ -422,7 +426,7 @@ begin
     r := r || ('…get_shop marca limite_alcanzado y le quedan 0|limite_alcanzado · 0|' ||
       (select (x ->> 'status') || ' · ' || (x ->> 'user_left') from jsonb_array_elements(j -> 'items') x where (x ->> 'id')::uuid = i_dia));
     -- Límite por semana (jueves a miércoles): 2026-12-16 es miércoles.
-    i_semana := pg_temp.articulo('forge_token', 'Una por semana', 10, null, 1, null, true, null, null, null, 1, 'week');
+    i_semana := pg_temp.articulo('forge_item', 'Una por semana', 10, v_obj, 1, null, true, null, null, null, 1, 'week');
     delete from public.user_items where user_id = v_a;
     perform pg_temp.fecha(date '2026-12-16');
     perform pg_temp.comprar(v_a, i_semana);
@@ -448,7 +452,7 @@ begin
     delete from public.user_items where user_id = v_a;
     r := r || ('…y el 9 de diciembre (ciclo -2, más atrás) también funciona, sin errores de fechas|sin error|' || pg_temp.err(v_a, 'public.buy_shop_item(''' || i_ciclo || '''::uuid)'));
     -- Para siempre.
-    i_siempre := pg_temp.articulo('forge_token', 'Una sola vez', 10, null, 1, null, true, null, null, null, 1, 'forever');
+    i_siempre := pg_temp.articulo('forge_item', 'Una sola vez', 10, v_obj, 1, null, true, null, null, null, 1, 'forever');
     delete from public.user_items where user_id = v_a;
     perform pg_temp.fecha(date '2026-12-16');
     perform pg_temp.comprar(v_a, i_siempre);
@@ -522,7 +526,8 @@ begin
     r := r || ('Bajar el stock por debajo de lo vendido se rechaza|El stock no puede ser menor que lo ya vendido (1).|' ||
       pg_temp.err_servicio('public.admin_upsert_shop_item(''' || i_stock || '''::uuid, ''random_card'', ''Último'', null, null, null, 1, ''{"weights": {"comun": 1}}''::jsonb, 7, true, null, null, 0, null, null, 0)'));
     r := r || ('Cambiar el tipo de un artículo se rechaza|El tipo de un artículo no se puede cambiar: crea uno nuevo.|' ||
-      pg_temp.err_servicio('public.admin_upsert_shop_item(''' || i_escudo || '''::uuid, ''forge_token'', ''x'', null, null, null, 1, null, 7, true, null, null, null, null, null, 0)'));
+      pg_temp.err_servicio('public.admin_upsert_shop_item(''' || i_escudo || '''::uuid, ''forge_item'', ''x'', null, null, ''' || v_obj || '''::uuid, 1, null, 7, true, null, null, null, null, null, 0)'));
+    r := r || ('La «forja extra» ya no se puede crear|El tipo de artículo no es válido.|' || pg_temp.err_servicio('pg_temp.articulo(''forge_token'', ''x'', 10)'));
     j := public.admin_upsert_shop_item(i_escudo, 'shield', 'Escudo editado', 'Cubre un día', null, null, 1, null, 35, true, null, null, null, null, null, 5);
     r := r || ('Editar un artículo cambia sus datos (título, precio, orden)|Escudo editado · 35 · 5|' || (j ->> 'title') || ' · ' || (j ->> 'price') || ' · ' || (j ->> 'sort_order'));
     -- Borrar o desactivar.
@@ -537,7 +542,7 @@ begin
     r := r || ('…la llave es ON DELETE RESTRICT y borrar directo falla|rechazado|' || v_txt);
     update public.shop_items set active = true where id = i_escudo;
     -- El panel de equilibrio.
-    update public.shop_items set active = false where kind in ('random_card', 'forge_token');
+    update public.shop_items set active = false where kind in ('random_card', 'forge_item');
     j := public.admin_economy_check();
     r := r || ('Equilibrio sin nada que avisar: todo bien (y la línea informativa del ciclo perfecto)|ok · 1 · 1|' || (j -> 0 ->> 'level') || ' · ' ||
       (select count(*) from jsonb_array_elements(j) x where x ->> 'level' <> 'info') || ' · ' ||
@@ -549,23 +554,16 @@ begin
     update public.shop_items set price = 2 where id = i_misterio_s1;
     j := public.admin_economy_check();
     r := r || ('…a 2 monedas ya no avisa|ok|' || (j -> 0 ->> 'level'));
-    i_ficha := pg_temp.articulo('forge_token', 'Ficha barata', 48, null, 1, null, true, null, null, null, 1, 'day');
+    -- Un artículo que vende un objeto retirado: los jugadores no lo ven y el panel lo avisa.
+    i_ficha := pg_temp.articulo('forge_item', 'Objeto en venta', 48, v_obj);
+    update public.item_catalog set is_active = false where item_key = 'forge_item:' || v_obj;
     j := public.admin_economy_check();
-    r := r || ('Una forja extra a 48 (6 cartas × 8 de consuelo = 48): advertencia|1|' || (select count(*) from jsonb_array_elements(j) x where x ->> 'code' = 'forja_extra_barata'));
-    update public.shop_items set price = 49 where id = i_ficha;
+    r := r || ('Un artículo activo de un objeto retirado: advertencia|1|' || (select count(*) from jsonb_array_elements(j) x where x ->> 'code' = 'objeto_forja_inactivo' and x ->> 'item_id' = i_ficha::text));
+    r := r || ('…y la tienda no lo muestra|0|' || (select count(*) from jsonb_array_elements(pg_temp.como(v_a, 'public.get_shop()') -> 'items') x where (x ->> 'id')::uuid = i_ficha));
+    r := r || ('…y comprarlo se rechaza sin cobrar|Ese artículo no está disponible. · ' || pg_temp.saldo(v_a) || '|' || pg_temp.err(v_a, 'public.buy_shop_item(''' || i_ficha || '''::uuid)') || ' · ' || pg_temp.saldo(v_a));
+    update public.item_catalog set is_active = true where item_key = 'forge_item:' || v_obj;
     j := public.admin_economy_check();
-    r := r || ('…a 49 ya no avisa|ok|' || (j -> 0 ->> 'level'));
-    update public.shop_items set quantity = 3, price = 140 where id = i_ficha;
-    j := public.admin_economy_check();
-    r := r || ('Con 3 unidades por 140 (46,67 cada una): advertencia por unidad|1|' || (select count(*) from jsonb_array_elements(j) x where x ->> 'code' = 'forja_extra_barata'));
-    update public.shop_items set quantity = 1, price = 100 where id = i_ficha;
-    perform pg_temp.articulo('forge_token', 'Otra ficha sin límite', 100);
-    perform pg_temp.articulo('forge_token', 'Otra ficha sin límite 2', 100);
-    j := public.admin_economy_check();
-    r := r || ('Más de una forja extra activa sin límite por día: advertencia|1|' || (select count(*) from jsonb_array_elements(j) x where x ->> 'code' = 'fichas_sin_limite_diario'));
-    update public.shop_items set per_user_limit = 1, per_user_period = 'day' where kind = 'forge_token';
-    j := public.admin_economy_check();
-    r := r || ('…con las dos limitadas por día ya no avisa|ok|' || (j -> 0 ->> 'level'));
+    r := r || ('…con el objeto activo ya no avisa|ok|' || (j -> 0 ->> 'level'));
     r := r || ('El resumen del admin trae artículos, compras por tipo y los últimos 7 días|sí|' ||
       case when jsonb_array_length(public.admin_shop_overview() -> 'items') > 5 and jsonb_array_length(public.admin_shop_overview() -> 'days') = 7
                 and jsonb_array_length(public.admin_shop_overview() -> 'by_kind') > 0 then 'sí' else 'no' end);
@@ -620,7 +618,7 @@ begin
                 and position('from public.shop_items where id = p_item_id for update' in v_desc) < position('public.spend_coins' in v_desc)
            then 'sí' else 'no' end);
     r := r || ('Los mismos candados que usan la forja y el escudo automático (la misma clave)|sí|' ||
-      case when pg_get_functiondef('public.forge_cards(jsonb)'::regprocedure) like '%hashtextextended(''forge:''%'
+      case when pg_get_functiondef('public.forge_cards(jsonb, uuid)'::regprocedure) like '%hashtextextended(''forge:''%'
                 and pg_get_functiondef('public.apply_auto_shields(uuid)'::regprocedure) like '%hashtextextended(''shield:''%' then 'sí' else 'no' end);
     r := r || ('Ninguna otra función toca shop_items (solo las de la tienda, las de la legendaria, las de los cosméticos y el premio por defecto de las temporadas)|0|' ||
       (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace
@@ -628,6 +626,7 @@ begin
                                'admin_shop_overview', 'admin_economy_check', 'shop_period_range', 'draw_shop_random_card',
                                'legendary_state', 'admin_list_legendary_cycles', 'admin_set_legendary_cycle',
                                'draw_default_season_prize_card',
+                               'forge_pool_cards',  -- la forja no puede dar la legendaria de un ciclo de la tienda
                                'admin_upsert_cosmetic', 'admin_set_cosmetic_active', 'admin_delete_cosmetic',
                                'admin_list_cosmetics', 'admin_set_legendary_extra', 'admin_set_legendary_pack')
          and pg_get_functiondef(p.oid) like '%shop_items%'));
@@ -641,7 +640,7 @@ begin
   end;
 
   -- No quedó nada.
-  r := r || ('Sin datos: cuentas de prueba que quedaron|0|' || (select count(*) from auth.users where email like 'tienda-%@prueba.local'));
+  r := r || ('Sin datos: cuentas de prueba que quedaron|0|' || (select count(*) from auth.users where email like 'juandapo+tienda-%@gmail.com'));
   r := r || ('Sin datos: cartas, expansiones y sobres de prueba que quedaron|0|' ||
     ((select count(*) from public.cards where slug like 'ti-' || v_s || '%') + (select count(*) from public.card_sets where slug like 'tienda-%-' || v_s) +
      (select count(*) from public.pack_types where name like '%' || v_s)));

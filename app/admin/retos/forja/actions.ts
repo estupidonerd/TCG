@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { arcadePath } from "@/lib/challenges/routes";
 import { requireAdmin } from "@/lib/admin/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { adminForgeError, parseForgeSettings, parseSimulation } from "@/lib/forge/admin";
+import { adminForgeError, adminForgeItemError, parseForgeItemForm, parseForgeSettings, parseSimulation } from "@/lib/forge/admin";
+import { removeShopImage, uploadShopImage } from "@/lib/shop/image-storage";
 import type { ForgeSimulation } from "@/lib/forge/types";
 
 export type ForgeActionResult = { ok: true } | { ok: false; error: string };
@@ -25,6 +26,7 @@ export async function saveForgeSettings(values: unknown): Promise<ForgeActionRes
       forge_min_cards: s.minCards,
       forge_max_cards: s.maxCards,
       forge_keep_copies: s.keepCopies,
+      forge_fail_floor: s.failFloor,
       forge_odds: s.odds,
     })
     .eq("id", true);
@@ -44,7 +46,7 @@ export async function saveForgeSettings(values: unknown): Promise<ForgeActionRes
 }
 
 // Simula forjas con esas cartas SIN tocar ningún dato (sirve para calibrar los pesos).
-export async function runForgeSimulation(cards: unknown, runs: unknown): Promise<SimulationResult> {
+export async function runForgeSimulation(cards: unknown, runs: unknown, itemId: unknown): Promise<SimulationResult> {
   await requireAdmin();
   const parsed = parseSimulation(cards, runs);
   if (!parsed.ok) return { ok: false, error: parsed.error };
@@ -53,7 +55,55 @@ export async function runForgeSimulation(cards: unknown, runs: unknown): Promise
   const { data, error } = await admin.rpc("admin_forge_simulate", {
     p_inputs: parsed.value.inputs,
     p_runs: parsed.value.runs,
+    p_item_id: typeof itemId === "string" && itemId !== "" ? itemId : null,
   });
   if (error || !data) return { ok: false, error: adminForgeError(error?.message) };
   return { ok: true, data: data as ForgeSimulation };
+}
+
+// Crea o edita un objeto de forja (con su imagen, si se eligió una). La base vuelve a revisar todo.
+export async function saveForgeItem(formData: FormData): Promise<ForgeActionResult> {
+  await requireAdmin();
+  const parsed = parseForgeItemForm(formData);
+  if (!parsed.ok) return { ok: false, error: parsed.error };
+  const v = parsed.value;
+
+  const admin = createAdminClient();
+  let oldUrl: string | null = null;
+  if (v.id) {
+    const { data } = await admin.from("forge_items").select("image_url").eq("id", v.id).maybeSingle();
+    oldUrl = (data as { image_url: string | null } | null)?.image_url ?? null;
+  }
+
+  const file = formData.get("image");
+  let newUrl: string | null = null;
+  try {
+    if (file instanceof File && file.size > 0) newUrl = await uploadShopImage(admin, file, "forge-items");
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "No se pudo subir la imagen." };
+  }
+  const imageUrl = newUrl ?? (formData.get("remove_image") === "on" ? null : oldUrl);
+
+  const { error } = await admin.rpc("admin_save_forge_item", {
+    p_id: v.id,
+    p_name: v.name,
+    p_image_url: imageUrl,
+    p_mode: v.mode,
+    p_target: v.target,
+    p_multiplier: v.multiplier,
+    p_points: v.points,
+    p_max_quantity: v.maxQuantity,
+    p_active: v.active,
+  });
+  if (error) {
+    if (newUrl) await removeShopImage(admin, newUrl, "forge-items");
+    return { ok: false, error: adminForgeItemError(error.message) };
+  }
+  if (oldUrl && imageUrl !== oldUrl) await removeShopImage(admin, oldUrl, "forge-items");
+
+  revalidatePath("/admin/retos/forja");
+  revalidatePath("/admin/retos/tienda");
+  revalidatePath(arcadePath("forja"));
+  revalidatePath(arcadePath("tienda"));
+  return { ok: true };
 }

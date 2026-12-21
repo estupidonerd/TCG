@@ -319,12 +319,12 @@ filas (ord, seccion, revision, esperado, obtenido) as (
 
   union all
   select 240, '2 Integridad', 'Motivos iniciales (9) y objetos iniciales (2)', '9 y 2',
-         (select count(*) from public.coin_reasons)::text || ' y ' || (select count(*) from public.item_catalog)::text
+         (select count(*) from public.coin_reasons)::text || ' y ' || (select count(*) from public.item_catalog where item_key in ('shield', 'forge_token'))::text
 
   union all
   select 241, '2 Integridad', 'Máximos del catálogo: forja extra 3, escudo 2', 'forge_token=3, shield=2',
          coalesce((select string_agg(item_key || '=' || coalesce(max_quantity::text, 'sin máximo'), ', ' order by item_key)
-                   from public.item_catalog), 'vacío')
+                   from public.item_catalog where item_key in ('shield', 'forge_token')), 'vacío')
 
   -- ================= 3. CONSISTENCIA =================
   union all
