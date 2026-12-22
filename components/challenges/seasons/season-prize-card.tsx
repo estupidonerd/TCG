@@ -4,10 +4,10 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { usePrefersReducedMotion } from "@/lib/hooks/use-prefers-reduced-motion";
-import { NO_PRIZE_TEXT, prizeWinnersText } from "@/lib/seasons/format";
+import { prizeWinnersText } from "@/lib/seasons/format";
 import type { SeasonPrize } from "@/lib/seasons/types";
 
-// El cofre (la imagen del ajuste, o un emoji si no hay) cuando el premio todavía no está definido.
+// El cofre (la imagen del ajuste, o un emoji si no hay), de adorno cuando no hay un premio personalizado visible.
 function Chest({ url }: { url: string | null }) {
   return url ? (
     <div className="relative h-32 w-32">
@@ -20,15 +20,17 @@ function Chest({ url }: { url: string | null }) {
   );
 }
 
-// La tarjeta del premio. Sin premio: el cofre y «Temporada en curso. El premio llega pronto.». Con premio: la imagen
+// La tarjeta del premio personalizado. Sin premio visible: solo el cofre, de adorno. Con premio: la imagen
 // y el texto salen en negro hasta que el jugador toca; entonces se revelan con una animación y se avisa a la base
 // (mark_season_prize_seen). Si el premio cambia (texto o imagen), vuelve a salir en negro. Respeta prefers-reduced-motion.
 export function SeasonPrizeCard({
   prize,
   onSeen,
+  hiddenLabel = "Toca para revelar tu premio",
 }: {
   prize: SeasonPrize;
   onSeen: () => Promise<void> | void;
+  hiddenLabel?: string;
 }) {
   const reduced = usePrefersReducedMotion();
   const seenFromBase = prize.configured ? prize.seen : false;
@@ -42,10 +44,9 @@ export function SeasonPrizeCard({
 
   if (!prize.configured) {
     return (
-      <section aria-label="Premio" className="flex flex-col items-center gap-3 text-center">
+      <div aria-hidden="true" className="flex justify-center">
         <Chest url={prize.chest_image_url} />
-        <p className="text-sm font-semibold text-fg">{NO_PRIZE_TEXT}</p>
-      </section>
+      </div>
     );
   }
 
@@ -92,7 +93,7 @@ export function SeasonPrizeCard({
             </span>
             <span aria-hidden="true" className="h-3 w-40 rounded bg-marca-claro/20" />
             <span aria-hidden="true" className="h-3 w-28 rounded bg-marca-claro/20" />
-            <span className="mt-1 text-sm font-bold uppercase tracking-wide">Toca para revelar tu premio</span>
+            <span className="mt-1 text-sm font-bold uppercase tracking-wide">{hiddenLabel}</span>
           </motion.button>
         )}
       </AnimatePresence>

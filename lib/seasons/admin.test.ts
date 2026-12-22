@@ -1,6 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { adminSeasonError, parseAnnouncement, parseCreateSeason, parsePrize, parseSetEnd, warningBarText } from "./admin.ts";
+import {
+  adminSeasonError,
+  parseAnnouncement,
+  parseCreateSeason,
+  parsePrize,
+  parseSetEnd,
+  previewNotes,
+  warningBarText,
+} from "./admin.ts";
 
 function form(entries: Record<string, string>): FormData {
   const fd = new FormData();
@@ -56,12 +64,27 @@ test("los errores de la base se muestran en español claro", () => {
   assert.equal(adminSeasonError(null), "No se pudo completar. Intenta de nuevo.");
 });
 
-test("las barras de advertencia dicen lo pedido", () => {
-  assert.equal(
-    warningBarText("red", { date: "08/03/2027" }),
-    "Esta temporada termina el 08/03/2027 y no tiene premio. Si no lo defines, se entregará el premio por defecto.",
-  );
-  assert.equal(warningBarText("yellow", { name: "Uno" }), "La temporada Uno ya terminó y falta cerrarla y anunciarla.");
+test("solo queda la barra de «falta anunciarla»", () => {
+  assert.equal(warningBarText("Uno"), "La temporada Uno ya terminó y falta cerrarla y anunciarla.");
+});
+
+test("la vista previa dice qué se entrega en cada combinación", () => {
+  const notas = (grant_cards: boolean, prize_winners: number, prize_visible = true) =>
+    previewNotes({ grant_cards, prize_winners, prize_visible }).join(" ");
+  assert.equal(notas(true, 0), "Se entregan cartas a los 10 primeros (se sortean al anunciar).");
+  assert.equal(notas(false, 0), "No se entrega ninguna carta. Salen los 10 primeros como reconocimiento.");
+  assert.equal(notas(true, 3), "Se entregan cartas a los 10 primeros (se sortean al anunciar). Premio personalizado: lo entregas tú a los 3 primeros.");
+  assert.match(notas(false, 1), /quien quede primero/);
+  assert.match(notas(true, 3, false), /Al anunciar, el premio se mostrará a los jugadores\. Si no quieres que se vea, quítalo antes\./);
+  assert.doesNotMatch(notas(true, 3, true), /se mostrará/);
+});
+
+test("los errores de los interruptores se muestran tal cual", () => {
+  for (const m of [
+    "Los ganadores ya se anunciaron: el interruptor de cartas no se puede cambiar.",
+    "El premio ya se mostró a los jugadores: no se puede ocultar.",
+    "Primero configura el premio (texto y ganadores) para mostrarlo.",
+  ]) assert.equal(adminSeasonError(m), m);
 });
 
 import { PHASE_LABELS, formatDate, seasonPhase } from "./admin.ts";

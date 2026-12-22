@@ -1,5 +1,5 @@
 -- ============================================================================
--- PRUEBA: las temporadas, parte 1 (migración 20261027000000_seasons).
+-- PRUEBA: las temporadas (migraciones 20261027000000_seasons y 20261112000000_season_options).
 -- Para el SQL Editor de PRUEBAS. NO DEJA DATOS: todo corre dentro de un bloque que siempre se deshace
 -- (rollback interno provocado a propósito), así que si ya había temporadas, cartas o jugadores,
 -- vuelven a como estaban. Crea 41 jugadores de mentira, cartas de mentira (el resto se apaga dentro del
@@ -11,10 +11,13 @@
 --      adelantar, fechas en el pasado, solapes y temporadas abiertas.
 --   4. La franja: sin franja con menos de 30 jugadores, con 30 o más la correcta y cuánto falta; el empate; los
 --      excluidos y baneados.
---   5. Las advertencias (roja y amarilla) del admin.
---   6. El premio: configurarlo, revelarlo, «visto», versiones, solo puede subir y no se quita.
+--   5. La advertencia amarilla del admin (las rojas ya no existen).
+--   6. El premio personalizado: oculto es borrador y no viaja; visible se revela, no se oculta, solo sube y no se quita.
 --   7. Cerrar (no antes de la fecha), vista previa, anuncio con el premio por defecto (una sola vez y por grupos, sin
---      repetir), falla sin cartas y no guarda nada; premio personalizado sin cartas; anuncio por 7 días; ventana de fin.
+--      repetir), falla sin cartas y no guarda nada; la legendaria solo excluye el ciclo en curso; anuncio por 7 días;
+--      ventana de fin.
+--   10. Las combinaciones de cartas al top 10 y premio personalizado, y lo que ve cada puesto. Anunciar con el premio
+--       oculto lo vuelve visible (quitado antes, no), y se revela en el bloque del anuncio.
 --   7b. Cartas secretas (2.19): una carta marcada is_secret entra en el grupo «alta» del premio por defecto y deja de salir en «rara».
 --   8. Permisos y privacidad: nada de posiciones, nombres ni totales de otros; season_winners no se lee directo (ni su total ni ninguna otra columna).
 --   9. Recalcular los totales y que no queda ningún dato.
@@ -126,6 +129,54 @@ as $fn$
   select coalesce((select total from public.season_user_totals where season_id = p_season and user_id = p_uid), 0);
 $fn$;
 
+-- Cartas entregadas sin contar las que regalan las medallas (si el proyecto tiene medallas de «primera carta»).
+create or replace function pg_temp.cartas()
+returns bigint
+language sql
+as $fn$
+  select count(*) from public.user_cards uc join public.cards c on c.id = uc.card_id where not c.is_medal_reward;
+$fn$;
+
+-- Con 'p_n' jugadores (u[i] gana i×100, así el puesto 1 es u[p_n]) termina la temporada abierta, la cierra y deja la siguiente.
+create or replace function pg_temp.temporada_cerrada(p_season uuid, p_u uuid[], p_n integer, p_dia date, p_siguiente text)
+returns uuid
+language plpgsql
+as $fn$
+declare
+  v_i integer;
+  v_next uuid;
+begin
+  perform pg_temp.fecha(p_dia);
+  delete from public.season_user_totals where season_id = p_season;
+  for v_i in 1..p_n loop
+    perform public.grant_coins(p_u[v_i], v_i * 100, 'daily_correct', null, null, 'tp-c-' || p_season || '-' || v_i);
+  end loop;
+  v_next := (public.admin_set_season_end(p_season, public.game_now() + interval '1 hour', p_siguiente, null) -> 'next' ->> 'id')::uuid;
+  perform pg_temp.fecha(p_dia, 120);
+  perform public.admin_close_season(p_season);
+  return v_next;
+end;
+$fn$;
+
+-- «en la lista · con carta · con premio» de una temporada anunciada.
+create or replace function pg_temp.resumen(p_season uuid)
+returns text
+language sql
+as $fn$
+  select count(*)::text || ' · ' || count(prize_card_id)::text || ' · ' || (count(*) filter (where won_custom_prize))::text
+  from public.season_winners where season_id = p_season;
+$fn$;
+
+-- Lo que le tocó a un jugador en la temporada anterior: «lista · premio · carta».
+create or replace function pg_temp.premios(p_uid uuid)
+returns text
+language sql
+as $fn$
+  select coalesce(j #>> '{previous,my_awards,listed}', 'nulo') || ' · ' || coalesce(j #>> '{previous,my_awards,prize}', 'nulo') || ' · ' ||
+         coalesce(j #>> '{previous,my_awards,card}', 'nulo')
+  from (select pg_temp.progreso(p_uid) as j) t;
+$fn$;
+
 create or replace function pg_temp.prueba_temporadas()
 returns table (n integer, prueba text, esperado text, obtenido text, resultado text)
 language plpgsql
@@ -136,6 +187,11 @@ declare
   v_s1 uuid;
   v_s2 uuid;
   v_s3 uuid;
+  v_s4 uuid;
+  v_s5 uuid;
+  v_s6 uuid;
+  v_s7 uuid;
+  i_shop uuid;
   j jsonb;
   j2 jsonb;
   v_text text;
@@ -173,7 +229,7 @@ begin
     for v_i in 1..41 loop
       u := u || gen_random_uuid();
       insert into auth.users (id, email, raw_user_meta_data)
-      values (u[v_i], 'temp-' || v_i || '-' || v_tag || '@prueba.local', jsonb_build_object('full_name', 'JugadorTest_' || v_i));
+      values (u[v_i], 'juandapo+temp-' || v_i || '-' || v_tag || '@gmail.com', jsonb_build_object('full_name', 'JugadorTest_' || v_i));
       update public.profiles set display_name = 'JugadorTest_' || v_i where id = u[v_i];
     end loop;
     update public.card_sets set is_active = false where id <> v_set;
@@ -207,7 +263,7 @@ begin
         season_min_players_for_bands = 30, season_band_thresholds = '[1, 5, 10, 25, 50]'::jsonb,
         season_warning_days = 30, season_announcement_days = 7,
         season_chest_image_url = 'https://ejemplo.test/cofre.webp';
-    select count(*) into v_cards_antes from public.user_cards;
+    v_cards_antes := pg_temp.cartas();
 
     -- ===== 1. Una temporada abierta y lo que suma =====
     perform pg_temp.fecha(date '2027-03-01');        -- lunes
@@ -285,17 +341,11 @@ begin
     r := r || ('Con fecha de fin: modo temporada, 7 días que quedan y el máximo de toda la temporada (8 días × 50 + 1 miércoles × 150 = 550)|temporada · 7 · 550|' ||
       (pg_temp.progreso(u[1]) #>> '{season,mode}') || ' · ' || (pg_temp.progreso(u[1]) #>> '{season,days_left}') || ' · ' || (pg_temp.progreso(u[1]) #>> '{me,max_total}'));
 
-    -- ===== 5 (adelantado). Advertencias roja y amarilla =====
-    r := r || ('Fin a 7 días y sin premio: sale la advertencia roja de inmediato|1 · red|' ||
-      (select count(*) from jsonb_array_elements(public.admin_season_warnings()) x where x ->> 'level' = 'red') || ' · ' ||
-      coalesce((select x ->> 'level' from jsonb_array_elements(public.admin_season_warnings()) x limit 1), 'nada'));
-    perform public.admin_set_season_end(v_s1, v_t0 + interval '31 days', null, null);
-    r := r || ('Con fin a 31 días no sale la roja|0|' || (select count(*) from jsonb_array_elements(public.admin_season_warnings()) x where x ->> 'level' = 'red'));
-    perform public.admin_set_season_end(v_s1, v_t0 + interval '29 days', null, null);
-    r := r || ('Con fin a 29 días sí sale|1|' || (select count(*) from jsonb_array_elements(public.admin_season_warnings()) x where x ->> 'level' = 'red'));
-    perform public.admin_set_season_end(v_s1, v_t0 + interval '7 days', null, null);
-    r := r || ('El aviso lleva el nombre de la temporada y la fecha|sí|' ||
-      case when (select x ->> 'message' from jsonb_array_elements(public.admin_season_warnings()) x limit 1) like '%Temporada Uno%' then 'sí' else 'no' end);
+    -- ===== 5 (adelantado). Las barras rojas ya no existen =====
+    r := r || ('Fin a 7 días y sin premio: ya no sale ninguna advertencia|0|' || jsonb_array_length(public.admin_season_warnings()));
+    update public.seasons set grant_cards = false where id = v_s1;
+    r := r || ('…ni apagando las cartas (queda sin cartas y sin premio)|0|' || jsonb_array_length(public.admin_season_warnings()));
+    update public.seasons set grant_cards = true where id = v_s1;
 
     -- ===== 4. Franjas, empate, excluidos y baneados =====
     -- 29 jugadores con monedas (k = 2, 1 y 3 a 29): totales 100 + 10k, salvo k = 1 y k = 2, que empatan en 110.
@@ -344,7 +394,7 @@ begin
       (select (x ->> 'position') from jsonb_array_elements(j) x where x ->> 'user_id' = u[1]::text));
     r := r || ('La lista privada del admin trae los 40 con correo, nombre y total|40 · sí · sí|' ||
       jsonb_array_length(j) || ' · ' ||
-      case when (j -> 0 ->> 'email') like 'temp-40-%' then 'sí' else 'no' end || ' · ' ||
+      case when (j -> 0 ->> 'email') like 'juandapo+temp-40-%' then 'sí' else 'no' end || ' · ' ||
       case when (j -> 0 ->> 'display_name') = 'JugadorTest_40' and (j -> 0 ->> 'total') = '500' then 'sí' else 'no' end);
     r := r || ('Pedir 0 filas de la lista se rechaza|Se pueden pedir de 1 a 1000 filas.|' || pg_temp.err_servicio('public.admin_season_leaderboard(''' || v_s1 || '''::uuid, 0)'));
 
@@ -361,7 +411,7 @@ begin
       coalesce((select (x ->> 'position') from jsonb_array_elements(j) x where x ->> 'user_id' = u[40]::text), 'nulo') || ' · ' ||
       coalesce((select (x ->> 'position') from jsonb_array_elements(j) x where x ->> 'user_id' = u[39]::text), 'nulo'));
     j := public.admin_preview_winners(v_s1);
-    r := r || ('La vista previa (sin premio configurado: los 10 primeros) salta al excluido y al baneado y se llena con los siguientes|10 · 38 · 29 · 0|' ||
+    r := r || ('La vista previa (sin premio personalizado: los 10 primeros) salta al excluido y al baneado y se llena con los siguientes|10 · 38 · 29 · 0|' ||
       jsonb_array_length(j -> 'winners') || ' · ' ||
       replace((j -> 'winners' -> 0 ->> 'display_name'), 'JugadorTest_', '') || ' · ' ||
       replace((j -> 'winners' -> 9 ->> 'display_name'), 'JugadorTest_', '') || ' · ' ||
@@ -369,27 +419,51 @@ begin
     r := r || ('…con el correo para contactarlos y el grupo de cada puesto (1 legendaria; 2 a 5 alta; 6 a 10 rara)|legendaria · alta · alta · rara · rara|' ||
       (j -> 'winners' -> 0 ->> 'group') || ' · ' || (j -> 'winners' -> 1 ->> 'group') || ' · ' || (j -> 'winners' -> 4 ->> 'group') || ' · ' ||
       (j -> 'winners' -> 5 ->> 'group') || ' · ' || (j -> 'winners' -> 9 ->> 'group'));
+    r := r || ('…avisa que entrega cartas, que no hay premio personalizado y que nadie lo gana|true · 0 · 0|' ||
+      (j ->> 'grant_cards') || ' · ' || (j ->> 'prize_winners') || ' · ' ||
+      (select count(*) from jsonb_array_elements(j -> 'winners') x where (x ->> 'custom_prize')::boolean));
     r := r || ('La vista previa no entregó ninguna carta ni guardó ganadores|0 · 0|' ||
-      (select count(*) from public.season_winners) || ' · ' || ((select count(*) from public.user_cards) - v_cards_antes));
+      (select count(*) from public.season_winners) || ' · ' || (pg_temp.cartas() - v_cards_antes));
     r := r || ('Con 40 jugadores con monedas, el excluido y el baneado dejan 38 en el ranking|38|' || (select count(*) from public.season_ranking(v_s1)));
     perform public.admin_set_season_exclusion(v_s1, u[40], false, null);
     r := r || ('Quitarle la marca de excluido lo vuelve a contar (39)|39|' || (select count(*) from public.season_ranking(v_s1)));
     perform public.admin_set_season_exclusion(v_s1, u[40], true, 'Prueba de exclusión');
 
-    -- ===== El premio (en la temporada 2, que está abierta) =====
+    -- ===== El premio personalizado (en la temporada 2, que está abierta) =====
     j := pg_temp.progreso(u[1]);
-    r := r || ('La temporada actual es la 1 y todavía no tiene premio: devuelve «no hay premio» y la imagen del cofre|false · https://ejemplo.test/cofre.webp|' ||
-      (j #>> '{prize,configured}') || ' · ' || (j #>> '{prize,chest_image_url}'));
+    r := r || ('Sin premio: el jugador recibe el cofre de adorno y que hay premio de cartas|false · https://ejemplo.test/cofre.webp · true|' ||
+      (j #>> '{prize,configured}') || ' · ' || (j #>> '{prize,chest_image_url}') || ' · ' || (j #>> '{season,cards_prize}'));
     r := r || ('Configurar un premio con 0 ganadores falla|La cantidad de ganadores tiene que ser 1 o más.|' ||
       pg_temp.err_servicio('public.admin_update_season(''' || v_s2 || '''::uuid, null, null, ''Premio'', null, 0)'));
+    r := r || ('Mostrar un premio que no está configurado se rechaza|Primero configura el premio (texto y ganadores) para mostrarlo.|' ||
+      pg_temp.err_servicio('public.admin_set_season_options(''' || v_s2 || '''::uuid, null, true)'));
     j := public.admin_update_season(v_s2, null, null, 'Una carta firmada', 'https://ejemplo.test/premio1.webp', 3);
-    r := r || ('Al configurar el premio por primera vez: prize_set_at queda puesto y prize_version = 1|sí · 1 · 3|' ||
-      case when (j ->> 'prize_set_at') is not null then 'sí' else 'no' end || ' · ' || (j ->> 'prize_version') || ' · ' || (j ->> 'winners_count'));
+    r := r || ('Al configurar el premio queda oculto, con prize_version = 1|sí · false · 1 · 3|' ||
+      case when (j ->> 'prize_set_at') is not null then 'sí' else 'no' end || ' · ' || (j ->> 'prize_visible') || ' · ' ||
+      (j ->> 'prize_version') || ' · ' || (j ->> 'winners_count'));
     -- Para ver el premio de la 2 como «actual», se adelanta el reloj más allá del inicio de la 2.
     perform pg_temp.fecha(date '2027-03-09');
     j := pg_temp.progreso(u[1]);
-    r := r || ('Con la temporada 2 en curso y su premio configurado, el jugador lo ve y todavía no lo ha visto|true · Una carta firmada · 3 · false|' ||
+    r := r || ('Oculto: el jugador no recibe el premio, solo el cofre de adorno|false · https://ejemplo.test/cofre.webp|' ||
+      (j #>> '{prize,configured}') || ' · ' || (j #>> '{prize,chest_image_url}'));
+    r := r || ('…y en toda la respuesta no viajan ni el texto ni la imagen del premio|0 · 0|' ||
+      position('Una carta firmada' in j::text) || ' · ' || position('premio1.webp' in j::text));
+    r := r || ('…no puede marcarlo como visto|Esa temporada no tiene un premio para ver.|' ||
+      pg_temp.err_sentencia(u[1], 'select public.mark_season_prize_seen(''' || v_s2 || '''::uuid)'));
+    j := public.admin_update_season(v_s2, null, null, 'Otro texto del borrador', 'https://ejemplo.test/borrador.webp', 2);
+    r := r || ('Oculto es borrador: se cambia el texto y la imagen y se baja N, sin subir la versión|1 · 2|' ||
+      (j ->> 'prize_version') || ' · ' || (j ->> 'winners_count'));
+    j := public.admin_update_season(v_s2, null, null, null, null, null);
+    r := r || ('…y se puede quitar del todo|nulo · 0 · nulo|' || coalesce(j ->> 'prize_set_at', 'nulo') || ' · ' || (j ->> 'prize_version') || ' · ' ||
+      coalesce(j ->> 'winners_count', 'nulo'));
+    j := public.admin_update_season(v_s2, null, null, 'Una carta firmada', 'https://ejemplo.test/premio1.webp', 3);
+    j := public.admin_set_season_options(v_s2, null, true);
+    r := r || ('Encender «mostrar el premio» lo hace visible y no sube la versión|true · 1|' || (j ->> 'prize_visible') || ' · ' || (j ->> 'prize_version'));
+    j := pg_temp.progreso(u[1]);
+    r := r || ('Visible: el jugador lo recibe y todavía no lo ha visto (punto rojo)|true · Una carta firmada · 3 · false|' ||
       (j #>> '{prize,configured}') || ' · ' || (j #>> '{prize,text}') || ' · ' || (j #>> '{prize,winners_count}') || ' · ' || (j #>> '{prize,seen}'));
+    r := r || ('Una vez visible no se puede ocultar|El premio ya se mostró a los jugadores: no se puede ocultar.|' ||
+      pg_temp.err_servicio('public.admin_set_season_options(''' || v_s2 || '''::uuid, null, false)'));
     perform pg_temp.err_sentencia(u[1], 'select public.mark_season_prize_seen(''' || v_s2 || '''::uuid)');
     r := r || ('Tras mark_season_prize_seen aparece como visto|true|' || (pg_temp.progreso(u[1]) #>> '{prize,seen}'));
     r := r || ('Otro jugador todavía no lo ha visto|false|' || (pg_temp.progreso(u[2]) #>> '{prize,seen}'));
@@ -404,16 +478,14 @@ begin
     r := r || ('Cambiar solo el nombre no sube la versión|3|' || (j ->> 'prize_version'));
     j := public.admin_update_season(v_s2, null, null, 'Una carta firmada y un póster', 'https://ejemplo.test/premio2.webp', 5);
     r := r || ('Subir winners_count (3 a 5) funciona|5|' || (j ->> 'winners_count'));
-    r := r || ('Bajar winners_count (5 a 4) falla|La cantidad de ganadores solo puede subir (ahora es 5).|' ||
+    r := r || ('Visible: bajar winners_count (5 a 4) falla|La cantidad de ganadores solo puede subir (ahora es 5).|' ||
       pg_temp.err_servicio('public.admin_update_season(''' || v_s2 || '''::uuid, null, null, ''Una carta firmada y un póster'', null, 4)'));
-    r := r || ('Quitar el premio ya configurado (texto vacío) falla|El premio ya configurado no se puede quitar.|' ||
+    r := r || ('Visible: quitar el premio (texto vacío) falla|El premio ya configurado no se puede quitar.|' ||
       pg_temp.err_servicio('public.admin_update_season(''' || v_s2 || '''::uuid, null, null, null, null, 5)'));
     r := r || ('…y quitar los ganadores también|El premio ya configurado no se puede quitar.|' ||
       pg_temp.err_servicio('public.admin_update_season(''' || v_s2 || '''::uuid, null, null, ''Algo'', null, null)'));
-    r := r || ('Configurar el premio hizo desaparecer la advertencia roja de esa temporada (la 2 no tiene fin: nunca fue roja)|0|' ||
-      (select count(*) from jsonb_array_elements(public.admin_season_warnings()) x where x ->> 'level' = 'red' and x ->> 'season_name' like 'Temporada Dos%'));
 
-    -- ===== 7. Cerrar, anuncio con premio por defecto =====
+    -- ===== 7. Cerrar y anunciar (la 1: con cartas y sin premio personalizado) =====
     -- La temporada 2 está abierta (sin fin): no se puede cerrar.
     r := r || ('Una temporada sin fecha de fin no se puede cerrar|Ponle fecha de fin primero|' ||
       pg_temp.err_servicio('public.admin_close_season(''' || v_s2 || '''::uuid)'));
@@ -438,16 +510,31 @@ begin
       pg_temp.err_servicio('public.admin_announce_season(''' || v_s2 || '''::uuid, ''x'', false)'));
 
     update public.cards set is_active = false where id in (l_libre);      -- el grupo legendaria queda sin cartas elegibles
-    r := r || ('Si el grupo de la legendaria no tiene cartas elegibles (la otra es de un ciclo de la tienda), anunciar falla con un mensaje claro|sí|' ||
+    -- La legendaria del 1.º: solo la reserva el ciclo de la tienda EN CURSO.
+    select id into i_shop from public.shop_items where kind = 'legendary' and ref_id = l_shop and title = 'Legendaria del ciclo de prueba';
+    r := r || ('La legendaria del ciclo en curso nunca es premio|nulo|' || coalesce(public.draw_default_season_prize_card(u[1], 'legendaria', null)::text, 'nulo'));
+    update public.shop_items set starts_at = public.game_now() + interval '30 days', ends_at = public.game_now() + interval '58 days' where id = i_shop;
+    r := r || ('…la de un ciclo futuro sí puede salir|sí|' || case when public.draw_default_season_prize_card(u[1], 'legendaria', null) = l_shop then 'sí' else 'no' end);
+    update public.shop_items set starts_at = public.game_now() - interval '28 days', ends_at = public.game_now() where id = i_shop;
+    r := r || ('…la de un ciclo que termina justo ahora también|sí|' || case when public.draw_default_season_prize_card(u[1], 'legendaria', null) = l_shop then 'sí' else 'no' end);
+    update public.shop_items set ends_at = public.game_now() + interval '20 days', active = false where id = i_shop;
+    r := r || ('…y la de un artículo apagado, aunque su ventana esté corriendo|sí|' || case when public.draw_default_season_prize_card(u[1], 'legendaria', null) = l_shop then 'sí' else 'no' end);
+    update public.cards set is_secret = true where id = l_shop;
+    r := r || ('Una legendaria secreta puede seguir siendo el premio del 1.º (no cambia)|sí|' || case when public.draw_default_season_prize_card(u[1], 'legendaria', null) = l_shop then 'sí' else 'no' end);
+    update public.cards set is_secret = false, is_medal_reward = true where id = l_shop;
+    r := r || ('Una carta de medalla nunca es premio|nulo|' || coalesce(public.draw_default_season_prize_card(u[1], 'legendaria', null)::text, 'nulo'));
+    update public.cards set is_medal_reward = false where id = l_shop;
+    update public.shop_items set active = true, starts_at = timestamptz '2027-02-01', ends_at = timestamptz '2027-04-01' where id = i_shop;
+    r := r || ('Si el grupo de la legendaria no tiene cartas elegibles (la otra es del ciclo en curso), anunciar falla con un mensaje claro|sí|' ||
       case when pg_temp.err_servicio('public.admin_announce_season(''' || v_s1 || '''::uuid, ''Anuncio'', true)') like 'No hay cartas elegibles para el premio por defecto del grupo «legendaria»%' then 'sí' else 'no' end);
     r := r || ('…y no guardó nada: sin ganadores, sin anunciar, sin cartas entregadas y el banner igual|0 · nulo · 0|' ||
       (select count(*) from public.season_winners) || ' · ' ||
-      coalesce((select announced_at::text from public.seasons where id = v_s1), 'nulo') || ' · ' || ((select count(*) from public.user_cards) - v_cards_antes));
+      coalesce((select announced_at::text from public.seasons where id = v_s1), 'nulo') || ' · ' || (pg_temp.cartas() - v_cards_antes));
     update public.cards set is_active = true where id in (l_libre);
 
     j := public.admin_announce_season(v_s1, 'Gracias a todos por jugar.', true);
-    r := r || ('Anunciar con el premio por defecto: 10 ganadores|10|' || (select count(*) from public.season_winners where season_id = v_s1));
-    r := r || ('…el puesto 1 recibió la legendaria libre (no la de un ciclo de la tienda)|sí|' ||
+    r := r || ('Anunciar con cartas y sin premio personalizado: 10 ganadores, 10 con carta y ninguno con premio|10 · 10 · 0|' || pg_temp.resumen(v_s1));
+    r := r || ('…el puesto 1 recibió la legendaria libre (no la del ciclo en curso)|sí|' ||
       case when (select prize_card_id from public.season_winners where season_id = v_s1 and rank = 1) = l_libre then 'sí' else 'no' end);
     r := r || ('…los puestos 2 a 5 recibieron cartas de épicas, variantes o secretas, sin repetir|4 · 4|' ||
       (select count(*) from public.season_winners where season_id = v_s1 and rank between 2 and 5 and prize_card_id in (e1, e2, e3, e4, e5)) || ' · ' ||
@@ -465,7 +552,7 @@ begin
     update public.cards set is_secret = false where id = r6;
     r := r || ('…y al desmarcarla vuelve a «rara» (6 cartas posibles)|6|' ||
       (select count(distinct public.draw_default_season_prize_card(u[1], 'rara', null)) from generate_series(1, 300)));
-    r := r || ('Las cartas se entregaron a los ganadores (10 cartas nuevas) y a nadie más|10|' || ((select count(*) from public.user_cards) - v_cards_antes));
+    r := r || ('Las cartas se entregaron a los ganadores (10 cartas nuevas) y a nadie más|10|' || (pg_temp.cartas() - v_cards_antes));
     r := r || ('Los ganadores no incluyen al excluido ni al baneado|0|' ||
       (select count(*) from public.season_winners where user_id in (u[40], u[39])));
     r := r || ('Se guardó el nombre de cada ganador en ese momento (copia)|JugadorTest_38|' ||
@@ -474,7 +561,7 @@ begin
       (select show_alt::text from public.challenge_banners where slot = 'season'));
     r := r || ('Anunciar por segunda vez se rechaza y no entrega nada más|Esta temporada ya se anunció. · 10|' ||
       pg_temp.err_servicio('public.admin_announce_season(''' || v_s1 || '''::uuid, ''Otra vez'', false)') || ' · ' ||
-      ((select count(*) from public.user_cards) - v_cards_antes));
+      (pg_temp.cartas() - v_cards_antes));
 
     -- El anuncio se ve 7 días; la ventana de fin aparece una vez.
     j := pg_temp.progreso(u[38]);
@@ -485,12 +572,22 @@ begin
     j := pg_temp.progreso(u[5]);
     r := r || ('Un jugador que no ganó ve el anuncio pero no es ganador ni tiene carta|false · nulo|' ||
       (j #>> '{previous,announcement,is_winner}') || ' · ' || coalesce(j #>> '{previous,announcement,my_prize_card,name}', 'nulo'));
+    r := r || ('Sin premio configurado, anunciar no muestra ningún premio|false · nulo|' ||
+      (select prize_visible::text from public.seasons where id = v_s1) || ' · ' || coalesce(j #>> '{previous,announcement,prize}', 'nulo'));
+    r := r || ('…y lo que le tocó: ni lista, ni premio, ni carta|false · false · false|' || pg_temp.premios(u[5]));
+    r := r || ('El puesto 1 de la temporada sin premio: en la lista y con carta, no con premio|true · false · true|' || pg_temp.premios(u[38]));
     r := r || ('La ventana de fin de temporada le toca a quien jugó y todavía no la vio|true|' || (j #>> '{previous,end_window}'));
     r := r || ('Quien no tuvo monedas esa temporada no ve la ventana|false|' || (pg_temp.progreso(u[41]) #>> '{previous,end_window}'));
     r := r || ('Trae el total y la franja finales del jugador (k = 5: 150 monedas, sin franja)|150 · nulo|' ||
       (j #>> '{previous,my_final,total}') || ' · ' || coalesce(j #>> '{previous,my_final,band}', 'nulo'));
     r := r || ('…y los datos de la temporada siguiente para la tercera pantalla (la 2, con su premio)|Temporada Dos (renombrada) · true|' ||
       (j #>> '{next,name}') || ' · ' || (j #>> '{next,prize_configured}'));
+    update public.seasons set prize_visible = false where id = v_s2;       -- solo aquí dentro: un premio todavía oculto
+    j2 := pg_temp.progreso(u[5]);
+    r := r || ('…con el premio oculto, «Lo que viene» trae el cofre y las cartas, sin texto ni imagen|false · nulo · nulo · https://ejemplo.test/cofre.webp · true · 0|' ||
+      (j2 #>> '{next,prize_configured}') || ' · ' || coalesce(j2 #>> '{next,prize_text}', 'nulo') || ' · ' || coalesce(j2 #>> '{next,prize_image_url}', 'nulo') || ' · ' ||
+      (j2 #>> '{next,chest_image_url}') || ' · ' || (j2 #>> '{next,cards_prize}') || ' · ' || position('premio2.webp' in j2::text));
+    update public.seasons set prize_visible = true where id = v_s2;
     perform pg_temp.err_sentencia(u[5], 'select public.mark_season_end_seen(''' || v_s1 || '''::uuid)');
     r := r || ('Tras mark_season_end_seen la ventana ya no aparece|false|' || (pg_temp.progreso(u[5]) #>> '{previous,end_window}'));
     r := r || ('Marcarla otra vez no falla ni duplica|sin error · 1|' ||
@@ -508,19 +605,35 @@ begin
     r := r || ('Anunciada la 1 ya no hay advertencia amarilla|0|' ||
       (select count(*) from jsonb_array_elements(public.admin_season_warnings()) x where x ->> 'level' = 'yellow'));
 
-    -- Premio personalizado: no entrega ninguna carta.
+    -- La 2: cartas encendidas y premio personalizado para 5, con 12 jugadores (u[10] a u[21] ganan i×100).
     perform pg_temp.fecha(date '2027-03-18', 10);
+    for v_i in 10..21 loop
+      perform public.grant_coins(u[v_i], v_i * 100, 'daily_correct', null, null, 'tp-s2-' || v_i);
+    end loop;
     perform public.admin_set_season_end(v_s2, public.game_now() + interval '2 days', 'Temporada Tres', null);
     select id into v_s3 from public.seasons where name = 'Temporada Tres';
     perform pg_temp.fecha(date '2027-03-21', 10);
     j := public.admin_close_season(v_s2);
-    v_cnt := (select count(*) from public.user_cards);
+    j := public.admin_preview_winners(v_s2);
+    r := r || ('Cartas y premio para 5: la vista previa trae el mayor entre 10 y 5, con 5 premios y 10 cartas|10 · 5 · 10|' ||
+      jsonb_array_length(j -> 'winners') || ' · ' ||
+      (select count(*) from jsonb_array_elements(j -> 'winners') x where (x ->> 'custom_prize')::boolean) || ' · ' ||
+      (select count(*) from jsonb_array_elements(j -> 'winners') x where x ->> 'group' is not null));
+    v_cnt := pg_temp.cartas();
     j := public.admin_announce_season(v_s2, 'Ganaron los mejores.', false);
-    r := r || ('Con un premio personalizado el anuncio no entrega ninguna carta|2 · 0 · 0|' ||
-      (select count(*) from public.season_winners where season_id = v_s2) || ' · ' ||
-      (select count(*) from public.season_winners where season_id = v_s2 and prize_card_id is not null) || ' · ' ||
-      ((select count(*) from public.user_cards) - v_cnt));
-    r := r || ('…solo hay 2 con monedas en esa temporada: los ganadores son quienes hay (2)|2|' || (select count(*) from public.season_winners where season_id = v_s2));
+    r := r || ('…al anunciar se entregan cartas Y el premio sigue siendo manual (10 en la lista, 10 cartas, 5 premios)|10 · 10 · 5 · 10|' ||
+      pg_temp.resumen(v_s2) || ' · ' || (pg_temp.cartas() - v_cnt));
+    r := r || ('…anunciar otra vez no entrega nada más|Esta temporada ya se anunció. · 10|' ||
+      pg_temp.err_servicio('public.admin_announce_season(''' || v_s2 || '''::uuid, ''Otra vez'', false)') || ' · ' || (pg_temp.cartas() - v_cnt));
+    perform pg_temp.err_sentencia(u[1], 'select public.mark_season_prize_seen(''' || v_s2 || '''::uuid)');
+    r := r || ('…el premio visible sale en el anuncio: quien ya lo reveló lo ve revelado y los demás en negro|Una carta firmada y un póster · true · false|' ||
+      coalesce(pg_temp.progreso(u[1]) #>> '{previous,announcement,prize,text}', 'nulo') || ' · ' ||
+      coalesce(pg_temp.progreso(u[1]) #>> '{previous,announcement,prize,seen}', 'nulo') || ' · ' ||
+      coalesce(pg_temp.progreso(u[20]) #>> '{previous,announcement,prize,seen}', 'nulo'));
+    r := r || ('…el puesto 2 ganó el premio y una carta|true · true · true|' || pg_temp.premios(u[20]));
+    r := r || ('…el puesto 7 solo cartas, no el premio|true · false · true|' || pg_temp.premios(u[15]));
+    r := r || ('Anunciada la temporada, el interruptor de cartas no se puede cambiar|Los ganadores ya se anunciaron: el interruptor de cartas no se puede cambiar.|' ||
+      pg_temp.err_servicio('public.admin_set_season_options(''' || v_s2 || '''::uuid, false, null)'));
     r := r || ('Sin «mostrar el banner» el interruptor del banner no cambió otra vez|true|' || (select show_alt::text from public.challenge_banners where slot = 'season'));
 
     -- ===== 8. Permisos y privacidad =====
@@ -535,10 +648,10 @@ begin
       pg_temp.err_sentencia(u[1], 'select * from public.season_winners'));
     r := r || ('…ni la columna total (lo que no debe ver de nadie)|permission denied for table season_winners|' ||
       pg_temp.err_sentencia(u[1], 'select total from public.season_winners'));
-    r := r || ('…ni ninguna otra columna (season_id, user_id, rank, display_name_snapshot, prize_card_id)|5 · 5|' ||
-      (select count(*) from unnest(array['season_id', 'user_id', 'rank', 'display_name_snapshot', 'prize_card_id']) c
+    r := r || ('…ni ninguna otra columna (season_id, user_id, rank, display_name_snapshot, prize_card_id, won_custom_prize)|6 · 6|' ||
+      (select count(*) from unnest(array['season_id', 'user_id', 'rank', 'display_name_snapshot', 'prize_card_id', 'won_custom_prize']) c
         where pg_temp.err_sentencia(u[1], 'select ' || c || ' from public.season_winners') = 'permission denied for table season_winners') || ' · ' ||
-      (select count(*) from unnest(array['season_id', 'user_id', 'rank', 'display_name_snapshot', 'prize_card_id']) c
+      (select count(*) from unnest(array['season_id', 'user_id', 'rank', 'display_name_snapshot', 'prize_card_id', 'won_custom_prize']) c
         where not has_column_privilege('authenticated', 'public.season_winners', c, 'select') and not has_column_privilege('anon', 'public.season_winners', c, 'select')));
     r := r || ('…ni contar filas (no hay ningún permiso de lectura en la tabla)|permission denied for table season_winners|' ||
       pg_temp.err_sentencia(u[1], 'select count(*) from public.season_winners'));
@@ -583,6 +696,8 @@ begin
       pg_temp.err(u[1], 'public.admin_season_leaderboard(''' || v_s1 || '''::uuid, 10)'));
     r := r || ('…ni draw_default_season_prize_card|permission denied for function draw_default_season_prize_card|' ||
       pg_temp.err(u[1], 'public.draw_default_season_prize_card(''' || u[1] || '''::uuid, ''rara'', null)'));
+    r := r || ('…ni admin_set_season_options|permission denied for function admin_set_season_options|' ||
+      pg_temp.err(u[1], 'public.admin_set_season_options(''' || v_s3 || '''::uuid, false, null)'));
     r := r || ('…ni season_ranking|permission denied for function season_ranking|' || pg_temp.err(u[1], 'public.season_ranking(''' || v_s1 || '''::uuid)'));
     r := r || ('…ni grant_coins|permission denied for function grant_coins|' ||
       pg_temp.err(u[1], 'public.grant_coins(''' || u[1] || '''::uuid, 5, ''daily_correct'', null, null, null)'));
@@ -590,14 +705,15 @@ begin
     perform set_config('request.jwt.claims', '', true);
     r := r || ('Sin sesión, get_my_season_progress pide iniciar sesión|Necesitas iniciar sesión.|' || pg_temp.err_servicio('public.get_my_season_progress()'));
     r := r || ('Sin sesión, get_season_winners pide iniciar sesión|Necesitas iniciar sesión.|' || pg_temp.err_servicio('public.get_season_winners(''' || v_s1 || '''::uuid)'));
-    r := r || ('anon no ejecuta ninguna de las 19 funciones nuevas|0|' || (select count(*) from unnest(array[
+    r := r || ('anon no ejecuta ninguna de las 20 funciones de temporadas|0|' || (select count(*) from unnest(array[
       'public.season_is_announced(uuid)', 'public.season_band_list()', 'public.season_band(integer, integer)', 'public.season_ranking(uuid)',
       'public.draw_default_season_prize_card(uuid, text, uuid[])', 'public.get_my_season_progress()', 'public.mark_season_prize_seen(uuid)',
       'public.mark_season_end_seen(uuid)', 'public.get_my_past_seasons()',
       'public.admin_create_season(text, text, timestamptz, timestamptz, text, text)', 'public.admin_update_season(uuid, text, text, text, text, integer)',
       'public.admin_set_season_end(uuid, timestamptz, text, text)', 'public.admin_season_leaderboard(uuid, integer)',
       'public.admin_set_season_exclusion(uuid, uuid, boolean, text)', 'public.admin_close_season(uuid)', 'public.admin_preview_winners(uuid)',
-      'public.admin_announce_season(uuid, text, boolean)', 'public.admin_season_warnings()', 'public.admin_rebuild_season_totals(uuid)']) f
+      'public.admin_announce_season(uuid, text, boolean)', 'public.admin_season_warnings()', 'public.admin_rebuild_season_totals(uuid)',
+      'public.admin_set_season_options(uuid, boolean, boolean)']) f
       where has_function_privilege('anon', f, 'execute')));
     r := r || ('authenticated ejecuta solo las cinco del jugador (y la auxiliar de la política)|5|' || (select count(*) from unnest(array[
       'public.season_is_announced(uuid)', 'public.season_band_list()', 'public.season_band(integer, integer)', 'public.season_ranking(uuid)',
@@ -606,21 +722,24 @@ begin
       'public.admin_create_season(text, text, timestamptz, timestamptz, text, text)', 'public.admin_update_season(uuid, text, text, text, text, integer)',
       'public.admin_set_season_end(uuid, timestamptz, text, text)', 'public.admin_season_leaderboard(uuid, integer)',
       'public.admin_set_season_exclusion(uuid, uuid, boolean, text)', 'public.admin_close_season(uuid)', 'public.admin_preview_winners(uuid)',
-      'public.admin_announce_season(uuid, text, boolean)', 'public.admin_season_warnings()', 'public.admin_rebuild_season_totals(uuid)']) f
+      'public.admin_announce_season(uuid, text, boolean)', 'public.admin_season_warnings()', 'public.admin_rebuild_season_totals(uuid)',
+      'public.admin_set_season_options(uuid, boolean, boolean)']) f
       where has_function_privilege('authenticated', f, 'execute')));
-    r := r || ('PUBLIC no tiene EXECUTE en ninguna de las nuevas, y todas son SECURITY DEFINER|0 · 19|' ||
+    r := r || ('PUBLIC no tiene EXECUTE en ninguna, y todas son SECURITY DEFINER|0 · 20|' ||
       (select count(*) from pg_proc p cross join lateral aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
        where p.pronamespace = 'public'::regnamespace
          and p.proname in ('season_is_announced', 'season_band_list', 'season_band', 'season_ranking', 'draw_default_season_prize_card',
                            'get_my_season_progress', 'mark_season_prize_seen', 'mark_season_end_seen', 'get_my_past_seasons', 'admin_create_season',
                            'admin_update_season', 'admin_set_season_end', 'admin_season_leaderboard', 'admin_set_season_exclusion', 'admin_close_season',
-                           'admin_preview_winners', 'admin_announce_season', 'admin_season_warnings', 'admin_rebuild_season_totals')
+                           'admin_preview_winners', 'admin_announce_season', 'admin_season_warnings', 'admin_rebuild_season_totals',
+                           'admin_set_season_options')
          and a.grantee = 0 and a.privilege_type = 'EXECUTE') || ' · ' ||
       (select count(*) from pg_proc where pronamespace = 'public'::regnamespace and prosecdef
          and proname in ('season_is_announced', 'season_band_list', 'season_band', 'season_ranking', 'draw_default_season_prize_card',
                          'get_my_season_progress', 'mark_season_prize_seen', 'mark_season_end_seen', 'get_my_past_seasons', 'admin_create_season',
                          'admin_update_season', 'admin_set_season_end', 'admin_season_leaderboard', 'admin_set_season_exclusion', 'admin_close_season',
-                         'admin_preview_winners', 'admin_announce_season', 'admin_season_warnings', 'admin_rebuild_season_totals')));
+                         'admin_preview_winners', 'admin_announce_season', 'admin_season_warnings', 'admin_rebuild_season_totals',
+                         'admin_set_season_options')));
 
     -- Privacidad de lo que recibe un jugador: nada de posiciones, nombres ni totales de otros.
     perform pg_temp.fecha(date '2027-03-22');
@@ -659,6 +778,69 @@ begin
       pg_temp.err_servicio('public.admin_rebuild_season_totals(''' || v_s1 || '''::uuid)'));
     r := r || ('Recalcular la temporada 1 está en el pasado y cerrada: los totales finales quedaron intactos (480 del puesto 1)|480|' || pg_temp.total(v_s1, u[38]));
 
+    -- ===== 10. Las demás combinaciones =====
+    -- La 3: cartas encendidas y premio visible para 12, con 14 jugadores.
+    perform public.admin_update_season(v_s3, null, null, 'Premio para doce', null, 12);
+    perform public.admin_set_season_options(v_s3, null, true);
+    v_s4 := pg_temp.temporada_cerrada(v_s3, u, 14, date '2027-03-24', 'Temporada Cuatro');
+    v_cnt := pg_temp.cartas();
+    perform public.admin_announce_season(v_s3, null, false);
+    r := r || ('Cartas y premio para 12: lista de 12, cartas solo del 1.º al 10.º y premio a los 12|12 · 10 · 12 · 10|' ||
+      pg_temp.resumen(v_s3) || ' · ' || (pg_temp.cartas() - v_cnt));
+    r := r || ('…el puesto 11 gana el premio sin carta|true · true · false|' || pg_temp.premios(u[4]));
+
+    -- La 4: cartas apagadas y sin premio. El interruptor todavía se puede cambiar con la temporada cerrada.
+    v_s5 := pg_temp.temporada_cerrada(v_s4, u, 12, date '2027-03-26', 'Temporada Cinco');
+    perform public.admin_set_season_options(v_s4, false, null);
+    j := public.admin_preview_winners(v_s4);
+    r := r || ('Cartas apagadas y sin premio: la vista previa trae 10 sin grupo de carta|10 · 0 · false|' ||
+      jsonb_array_length(j -> 'winners') || ' · ' || (select count(*) from jsonb_array_elements(j -> 'winners') x where x ->> 'group' is not null) ||
+      ' · ' || (j ->> 'grant_cards'));
+    v_cnt := pg_temp.cartas();
+    perform public.admin_announce_season(v_s4, null, false);
+    r := r || ('…salen los 10 primeros como reconocimiento y no se entrega ninguna carta|10 · 0 · 0 · 0|' ||
+      pg_temp.resumen(v_s4) || ' · ' || (pg_temp.cartas() - v_cnt));
+    r := r || ('…el puesto 1 está en la lista sin premio ni carta|true · false · false|' || pg_temp.premios(u[12]));
+
+    -- La 5: cartas apagadas y premio OCULTO para 3. Al anunciar se vuelve visible.
+    perform public.admin_update_season(v_s5, null, null, 'Premio secreto', 'https://ejemplo.test/secreto.webp', 3);
+    perform public.admin_set_season_options(v_s5, false, null);
+    v_s6 := pg_temp.temporada_cerrada(v_s5, u, 5, date '2027-03-28', 'Temporada Seis');
+    j := pg_temp.progreso(u[5]);
+    r := r || ('Cerrada y sin anunciar, el premio oculto todavía no viaja|false · 0 · 0|' ||
+      (select prize_visible::text from public.seasons where id = v_s5) || ' · ' || position('Premio secreto' in j::text) || ' · ' || position('secreto.webp' in j::text));
+    v_cnt := pg_temp.cartas();
+    j := public.admin_announce_season(v_s5, null, false);
+    r := r || ('Cartas apagadas y premio para 3: lista de 3, sin cartas, con premio manual|3 · 0 · 3 · 0|' ||
+      pg_temp.resumen(v_s5) || ' · ' || (pg_temp.cartas() - v_cnt));
+    r := r || ('Anunciar con el premio oculto lo vuelve visible, sin subir la versión|true · true · 1|' || (j ->> 'prize_revealed') || ' · ' ||
+      (select prize_visible::text || ' · ' || prize_version::text from public.seasons where id = v_s5));
+    j := pg_temp.progreso(u[5]);
+    r := r || ('…y sale en el anuncio en negro, con punto rojo (sin ver)|Premio secreto · https://ejemplo.test/secreto.webp · 3 · false|' ||
+      coalesce(j #>> '{previous,announcement,prize,text}', 'nulo') || ' · ' || coalesce(j #>> '{previous,announcement,prize,image_url}', 'nulo') || ' · ' ||
+      coalesce(j #>> '{previous,announcement,prize,winners_count}', 'nulo') || ' · ' || coalesce(j #>> '{previous,announcement,prize,seen}', 'nulo'));
+    r := r || ('…el ganador ve que ganó el premio|true · true · false|' || pg_temp.premios(u[5]));
+    r := r || ('…al revelarlo queda como visto|sin error · true|' ||
+      pg_temp.err_sentencia(u[5], 'select public.mark_season_prize_seen(''' || v_s5 || '''::uuid)') || ' · ' ||
+      (pg_temp.progreso(u[5]) #>> '{previous,announcement,prize,seen}'));
+    r := r || ('…y ya visible no se puede ocultar|El premio ya se mostró a los jugadores: no se puede ocultar.|' ||
+      pg_temp.err_servicio('public.admin_set_season_options(''' || v_s5 || '''::uuid, null, false)'));
+
+    -- La 6: cartas encendidas y un premio oculto que se quita antes de anunciar.
+    perform public.admin_update_season(v_s6, null, null, 'Premio que se quita', 'https://ejemplo.test/quitado.webp', 2);
+    v_s7 := pg_temp.temporada_cerrada(v_s6, u, 5, date '2027-03-30', 'Temporada Siete');
+    update public.cards set is_active = false where id = l_libre;
+    r := r || ('Un anuncio que falla (sin legendaria elegible) no muestra el premio oculto|sí · false|' ||
+      case when pg_temp.err_servicio('public.admin_announce_season(''' || v_s6 || '''::uuid, null, false)') like 'No hay cartas elegibles%' then 'sí' else 'no' end ||
+      ' · ' || (select prize_visible::text from public.seasons where id = v_s6));
+    update public.cards set is_active = true where id = l_libre;
+    perform public.admin_update_season(v_s6, null, null, null, null, null);
+    j := public.admin_announce_season(v_s6, null, false);
+    r := r || ('Con el premio quitado antes, anunciar no muestra nada|false · false · nulo · 0|' || (j ->> 'prize_revealed') || ' · ' ||
+      (select prize_visible::text || ' · ' || coalesce(prize_set_at::text, 'nulo') from public.seasons where id = v_s6) || ' · ' ||
+      position('Premio que se quita' in pg_temp.progreso(u[5])::text));
+    r := r || ('…y nadie figura como ganador de un premio|5 · 5 · 0|' || pg_temp.resumen(v_s6));
+
     raise exception 'DESHACER_PRUEBA';
   exception
     when others then
@@ -668,12 +850,12 @@ begin
   end;
 
   -- No quedó nada.
-  r := r || ('Sin datos: cuentas de prueba que quedaron|0|' || (select count(*) from auth.users where email like 'temp-%@prueba.local'));
+  r := r || ('Sin datos: cuentas de prueba que quedaron|0|' || (select count(*) from auth.users where email like 'juandapo+temp-%@gmail.com'));
   r := r || ('Sin datos: cartas de prueba que quedaron|0|' || (select count(*) from public.cards where slug like 'tp-' || v_tag || '%'));
   -- Las temporadas reales que ya hubiera en el proyecto (creadas desde el admin) no cuentan: se compara con las de antes.
   r := r || ('Sin datos: las temporadas son las mismas de antes y no quedan totales de prueba|0 · 0|' ||
     ((select count(*) from public.seasons) - v_temporadas_antes) || ' · ' ||
-    (select count(*) from public.season_user_totals where user_id in (select id from auth.users where email like 'temp-%@prueba.local')));
+    (select count(*) from public.season_user_totals where user_id in (select id from auth.users where email like 'juandapo+temp-%@gmail.com')));
   r := r || ('El reloj de pruebas quedó como estaba|' || v_clock_antes || '|' || (select allow_test_clock::text || '/' || test_clock_offset_minutes::text from public.game_settings where id = true));
   r := r || ('Las cartas activas siguen siendo las mismas|' || v_activas_antes || '|' || (select count(*) from public.cards where is_active));
   r := r || ('Los ajustes de temporada quedaron como estaban (franjas por defecto)|[1, 5, 10, 25, 50]|' || (select season_band_thresholds::text from public.game_settings where id = true));

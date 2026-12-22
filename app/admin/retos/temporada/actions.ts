@@ -147,6 +147,43 @@ export async function savePrize(formData: FormData): Promise<SeasonActionResult>
   return { ok: true, message: "Premio guardado." };
 }
 
+// Quita un premio que todavía está oculto (un borrador). Si ya es visible, la base lo rechaza.
+export async function removePrize(seasonIdValue: string): Promise<SeasonActionResult> {
+  await requireAdmin();
+  if (!UUID.test(seasonIdValue)) return { ok: false, error: "Esa temporada no existe." };
+  const admin = createAdminClient();
+  const current = await loadSeason(admin, seasonIdValue);
+  if (!current) return { ok: false, error: "Esa temporada no existe." };
+  const { error } = await admin.rpc("admin_update_season", {
+    p_season_id: seasonIdValue,
+    p_name: null,
+    p_cover_url: current.cover_url,
+    p_prize_text: null,
+    p_prize_image_url: null,
+    p_winners_count: null,
+  });
+  if (error) return { ok: false, error: adminSeasonError(error.message) };
+  if (current.prize_image_url) await removeShopImage(admin, current.prize_image_url, FOLDER);
+  refresh();
+  return { ok: true, message: "Premio quitado." };
+}
+
+// Los dos interruptores: entregar cartas al top 10 y mostrar el premio a los jugadores. La base cuida que las cartas no
+// cambien después del anuncio y que un premio visible no se vuelva a ocultar.
+export async function setSeasonOptions(seasonIdValue: string, grantCards: boolean, showPrize: boolean): Promise<SeasonActionResult> {
+  await requireAdmin();
+  if (!UUID.test(seasonIdValue)) return { ok: false, error: "Esa temporada no existe." };
+  const admin = createAdminClient();
+  const { error } = await admin.rpc("admin_set_season_options", {
+    p_season_id: seasonIdValue,
+    p_grant_cards: grantCards === true,
+    p_show_prize: showPrize === true,
+  });
+  if (error) return { ok: false, error: adminSeasonError(error.message) };
+  refresh();
+  return { ok: true, message: "Guardado." };
+}
+
 // Pone o mueve la fecha de fin. Si la temporada todavía no tiene siguiente, el nombre de la siguiente es obligatorio
 // y se crea en la misma transacción; si ya la tiene, solo se mueve su inicio.
 export async function setSeasonEnd(formData: FormData): Promise<SeasonActionResult> {
@@ -234,7 +271,7 @@ export async function closeSeason(seasonIdValue: string): Promise<SeasonActionRe
   return { ok: true, message: "Temporada cerrada. Revisa los ganadores y publica el anuncio." };
 }
 
-// Publica el anuncio: guarda los ganadores y, sin premio configurado, entrega el premio por defecto. La base lo hace en
+// Publica el anuncio: guarda los ganadores y, con el interruptor encendido, entrega las cartas al top 10. La base lo hace en
 // una sola transacción y rechaza un segundo anuncio (nada se entrega dos veces).
 export async function announceSeason(formData: FormData): Promise<SeasonActionResult> {
   await requireAdmin();

@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { countdownText } from "@/lib/shop/legendary";
 import {
+  CARDS_PRIZE_TEXT,
   OPEN_SEASON_TEXT,
   PACE_DISCLAIMER_NOTE,
   awaitingAnnouncement,
@@ -72,31 +73,44 @@ export function SeasonChallenge({
     return () => window.clearInterval(id);
   }, [season, reload]);
 
-  // El premio: al revelarlo se avisa a la base y el punto rojo se apaga.
+  // El premio: al revelarlo se avisa a la base y el punto rojo se apaga (salvo que quede otra cosa sin ver).
+  const afterPrizeSeen = useCallback(async () => {
+    const res = await getSeasonProgress();
+    announceSeasonPending(res.error === null ? seasonPending(res.data) : false);
+  }, []);
   const onPrizeSeen = useCallback(async () => {
     if (!data.season) return;
     await markSeasonPrizeSeen(data.season.id);
     setData((current) =>
       current.prize && current.prize.configured ? { ...current, prize: { ...current.prize, seen: true } } : current,
     );
-    const res = await getSeasonProgress();
-    announceSeasonPending(res.error === null ? seasonPending(res.data) : false);
-  }, [data.season]);
+    await afterPrizeSeen();
+  }, [data.season, afterPrizeSeen]);
+  // El de la temporada recién anunciada, dentro del bloque de ganadores.
+  const onAnnouncedPrizeSeen = useCallback(async () => {
+    if (!data.previous) return;
+    await markSeasonPrizeSeen(data.previous.id);
+    setData((current) => {
+      const previous = current.previous;
+      const announcement = previous?.announcement;
+      if (!previous || !announcement?.prize) return current;
+      return { ...current, previous: { ...previous, announcement: { ...announcement, prize: { ...announcement.prize, seen: true } } } };
+    });
+    await afterPrizeSeen();
+  }, [data.previous, afterPrizeSeen]);
 
   // La ventana de fin de temporada: se abre sola, una vez, si le toca.
   const previous = data.previous;
   const [windowOpen, setWindowOpen] = useState(false);
   const [windowWinners, setWindowWinners] = useState<SeasonWinner[]>([]);
-  const [windowIsWinner, setWindowIsWinner] = useState(false);
   const askedWindow = useRef<string | null>(null);
   useEffect(() => {
     if (!previous?.end_window || askedWindow.current === previous.id) return;
     askedWindow.current = previous.id;
     void (async () => {
-      const { winners, isWinner } = await getSeasonWinners(previous.id);
+      const { winners } = await getSeasonWinners(previous.id);
       // Los ganadores de la función (sirven aunque haya pasado la semana del anuncio); si no hay, los del anuncio.
       setWindowWinners(winners.length > 0 ? winners : (previous.announcement?.winners ?? []));
-      setWindowIsWinner(isWinner || Boolean(previous.announcement?.is_winner));
       setWindowOpen(true);
     })();
   }, [previous]);
@@ -119,7 +133,14 @@ export function SeasonChallenge({
       )}
 
       {previous?.announcement && (
-        <SeasonAnnouncement previous={previous} cardTemplate={cardTemplate} setFrames={setFrames} genresById={genresById} traitsById={traitsById} />
+        <SeasonAnnouncement
+          previous={previous}
+          cardTemplate={cardTemplate}
+          setFrames={setFrames}
+          genresById={genresById}
+          traitsById={traitsById}
+          onPrizeSeen={onAnnouncedPrizeSeen}
+        />
       )}
 
       {season && me ? (
@@ -143,10 +164,11 @@ export function SeasonChallenge({
           </header>
 
           <TotalNumber total={me.total} />
-          {/* Un solo recuadro blanco: la barra, la franja y el premio, sin separarlos. */}
+          {/* Un solo recuadro blanco: la barra, la franja y los premios, sin separarlos. */}
           <div className="flex flex-col gap-5 rounded-2xl border border-line bg-surface p-4 sm:p-5">
             <PaceBar me={me} mode={season.mode} />
             <BandBlock me={me} />
+            {season.cards_prize && <p className="text-center text-sm text-fg">{CARDS_PRIZE_TEXT}</p>}
             {data.prize && <SeasonPrizeCard prize={data.prize} onSeen={onPrizeSeen} />}
           </div>
           <p className="text-center text-xs text-muted">{PACE_DISCLAIMER_NOTE}</p>
@@ -166,7 +188,6 @@ export function SeasonChallenge({
           previous={previous}
           next={data.next}
           winners={windowWinners}
-          isWinner={windowIsWinner}
           onClose={() => void closeWindow()}
         />
       )}
