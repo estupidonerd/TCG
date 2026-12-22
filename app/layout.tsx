@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getAccessState } from "@/lib/access/get-access-state";
 import { UserProvider } from "@/components/providers/user-provider";
 import { PackOpeningProvider } from "@/components/providers/pack-opening-provider";
+import { PackBaseImageProvider } from "@/components/providers/pack-base-image-provider";
 import { VoteStatusProvider } from "@/components/providers/vote-status-provider";
 import { GiftStatusProvider } from "@/components/providers/gift-status-provider";
 import { WalletProvider } from "@/components/providers/wallet-provider";
@@ -82,7 +83,8 @@ export default async function RootLayout({
     challenges,
   ] = await Promise.all([
     supabase.auth.getUser(),
-    supabase.from("game_settings").select("card_name_font_url").eq("id", true).single(),
+    // La fuente de las cartas y la imagen base del sobre (para toda apertura sin imagen propia).
+    supabase.from("game_settings").select("card_name_font_url, pack_image_url").eq("id", true).single(),
     getAccessState(),
     headers(),
     // Consulta aparte: si la migración de retos no está, solo el menú de retos
@@ -154,6 +156,7 @@ export default async function RootLayout({
       )}
       <body className={`${titilliumWeb.variable} antialiased`}>
         <UserProvider initialUser={user}>
+          <PackBaseImageProvider value={(settings as GameSettings | null)?.pack_image_url ?? null}>
           <PackOpeningProvider>
             <VoteStatusProvider value={voteStatus}>
               <GiftStatusProvider>
@@ -182,6 +185,7 @@ export default async function RootLayout({
               </GiftStatusProvider>
             </VoteStatusProvider>
           </PackOpeningProvider>
+          </PackBaseImageProvider>
         </UserProvider>
       </body>
     </html>

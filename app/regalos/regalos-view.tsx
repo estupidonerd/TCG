@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useGiftStatus } from "@/components/providers/gift-status-provider";
 import { PackOpening } from "@/components/canjear/pack-opening";
 import { PackSkinLayer, usePackShine } from "@/components/canjear/pack-skin";
+import { usePackImage } from "@/components/canjear/use-pack-image";
 import type { SetFrames } from "@/lib/cards/frame";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatColombiaDateTime } from "@/lib/utils/colombia-time";
@@ -222,6 +223,8 @@ function SealedGiftButton({
   onOpen: () => void;
 }) {
   const shine = usePackShine(gift.skin);
+  // Sin imagen propia (cartas sueltas) usa la base de los ajustes, igual que la animación.
+  const face = usePackImage(gift.pack_image_url);
   return (
     <button
       type="button"
@@ -231,12 +234,12 @@ function SealedGiftButton({
       disabled={disabled}
       aria-label={`Abrir regalo${gift.message ? `: ${gift.message}` : ""}`}
       className={`relative flex aspect-[3/4] w-full touch-manipulation select-none flex-col items-center justify-end overflow-hidden rounded-2xl text-white shadow-md transition-transform active:scale-95 disabled:opacity-60 ${
-        gift.pack_image_url ? "" : "bg-gradient-to-br from-marca-violeta to-marca-rojo"
+        face.url ? "" : "bg-gradient-to-br from-marca-violeta to-marca-rojo"
       }`}
     >
-      {gift.pack_image_url ? (
+      {face.url ? (
         // eslint-disable-next-line @next/next/no-img-element -- imagen remota del sobre, sin necesidad de next/image
-        <img src={gift.pack_image_url} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        <img key={face.url} {...face.imgProps} alt="" className="absolute inset-0 h-full w-full object-cover" />
       ) : (
         // z-[1]: por encima de la piel, que sin imagen cubre todo el sobre.
         <span className="absolute inset-0 z-[1] flex items-center justify-center text-6xl" aria-hidden="true">
@@ -245,7 +248,7 @@ function SealedGiftButton({
       )}
       <PackSkinLayer
         skin={gift.skin}
-        hasImage={Boolean(gift.pack_image_url)}
+        hasImage={Boolean(face.url)}
         sweeping={shine.sweeping}
         onSweepEnd={shine.end}
       />
