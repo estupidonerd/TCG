@@ -33,7 +33,7 @@ export default async function OpengraphImage() {
             letterSpacing: 2,
             color: "#FF3333",
             textTransform: "uppercase",
-            fontFamily: bold ? "Titillium Web" : undefined,
+            ...(bold ? { fontFamily: "Titillium Web" } : {}), // sin fuente no va la clave: vacía, rompe el build
           }}
         >
           {TITLE}
@@ -43,7 +43,7 @@ export default async function OpengraphImage() {
             fontSize: 32,
             fontWeight: 300,
             color: "#EAEFF4",
-            fontFamily: light ? "Titillium Web" : undefined,
+            ...(light ? { fontFamily: "Titillium Web" } : {}), // sin fuente no va la clave: vacía, rompe el build
           }}
         >
           {SUBTITLE}
@@ -52,10 +52,10 @@ export default async function OpengraphImage() {
     ),
     {
       ...size,
-      fonts: [
+      ...(bold || light ? { fonts: [ // sin ninguna no se pasa la lista vacía: usa la de fábrica
         ...(bold ? [{ name: "Titillium Web", data: bold, weight: 900 as const, style: "normal" as const }] : []),
         ...(light ? [{ name: "Titillium Web", data: light, weight: 300 as const, style: "normal" as const }] : []),
-      ],
+      ] } : {}),
     },
   );
 }
