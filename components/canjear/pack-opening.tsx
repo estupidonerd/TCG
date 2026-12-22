@@ -12,6 +12,7 @@ import type { SetFrames } from "@/lib/cards/frame";
 import { FlipCard } from "./flip-card";
 import { TradeAvailabilityToggle } from "./trade-availability-toggle";
 import { PackSkinLayer, usePackShine } from "./pack-skin";
+import { usePackImage } from "./use-pack-image";
 
 type Phase = "envelope" | "cards" | "summary";
 
@@ -60,6 +61,8 @@ export function PackOpening({
   const reducedMotion = usePrefersReducedMotion();
   const { setIsOpeningPack } = usePackOpening();
   const shine = usePackShine(skin);
+  // La cara del sobre: la imagen que llega, si no la base de los ajustes, si no el degradado.
+  const face = usePackImage(packImageUrl);
   // Se pide al montar, con el sobre todavía cerrado, para que esté antes de voltear la primera carta.
   const cardSetFor = useCardSetFrames(setFrames, cards.map((card) => card.card_id));
 
@@ -157,29 +160,30 @@ export function PackOpening({
           }
           whileTap={{ scale: 0.95 }}
           className={`relative flex h-64 w-48 touch-manipulation select-none flex-col items-center justify-center gap-3 overflow-hidden rounded-2xl text-white shadow-xl sm:h-80 sm:w-60 ${
-            packImageUrl ? "" : "bg-gradient-to-br from-marca-violeta to-marca-rojo"
+            face.url ? "" : "bg-gradient-to-br from-marca-violeta to-marca-rojo"
           }`}
         >
-          {packImageUrl && (
+          {face.url && (
             // eslint-disable-next-line @next/next/no-img-element -- imagen remota, sin necesidad de next/image
             <img
-              src={packImageUrl}
+              key={face.url}
+              {...face.imgProps}
               alt=""
               className="absolute inset-0 h-full w-full object-cover"
             />
           )}
           <PackSkinLayer
             skin={skin}
-            hasImage={Boolean(packImageUrl)}
+            hasImage={Boolean(face.url)}
             sweeping={shine.sweeping}
             onSweepEnd={shine.end}
           />
           <div
             className={`relative flex flex-col items-center gap-3 ${
-              packImageUrl ? "mt-auto bg-marca-noche/60 px-4 py-2 backdrop-blur-sm" : ""
+              face.url ? "mt-auto bg-marca-noche/60 px-4 py-2 backdrop-blur-sm" : ""
             }`}
           >
-            {!packImageUrl && (
+            {!face.url && (
               <span className="text-5xl" aria-hidden="true">
                 📦
               </span>
@@ -188,7 +192,7 @@ export function PackOpening({
               className={`text-sm font-bold uppercase tracking-wide ${
                 // Sobre la piel (dorado o tornasolado) sin imagen, el texto blanco
                 // necesita un fondo oscuro para leerse.
-                !packImageUrl && skin !== "normal" ? "rounded bg-marca-noche/60 px-3 py-1" : ""
+                !face.url && skin !== "normal" ? "rounded bg-marca-noche/60 px-3 py-1" : ""
               }`}
             >
               Toca para abrir

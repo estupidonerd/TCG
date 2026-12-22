@@ -35,3 +35,8 @@ export function resolvePackImage(own: string | null | undefined, base: string | 
   if (b) return { url: b, source: "base" };
   return { url: null, source: "gradient" };
 }
+
+// El mismo orden cuando alguna imagen no carga: la que falló se salta (propia, luego base, luego el degradado).
+export function nextPackImage(own: string | null | undefined, base: string | null | undefined, failed: ReadonlySet<string>) {
+  return resolvePackImage(own && failed.has(own) ? null : own, base && failed.has(base) ? null : base);
+}
