@@ -1,7 +1,7 @@
-// «¿Hay algo pendiente?» (el reto diario, la carta de la semana): un dato compartido por el puntico del menú y los de
+// «¿Hay algo pendiente?» (el reto diario, la carta de la semana, los sobres automáticos): un dato compartido por el puntico del menú y los de
 // las subpestañas, para que se consulte una sola vez. Puro (sin React ni red) para poder probarlo.
 
-export type PendingKind = "daily" | "weekly";
+export type PendingKind = "daily" | "weekly" | "packs";
 
 // El reto de hoy está pendiente si no se empezó o quedó a medias. Sin reto (o sin dato), no.
 export function isDailyPending(status: string | null | undefined): boolean {

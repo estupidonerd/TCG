@@ -116,22 +116,35 @@ export type PackUsage = {
   redemptions: number;
   giftBatches: number;
   activeUnusedCodes: number;
+  // Sobres automáticos: reglas y programaciones de jugadores que usan el tipo.
+  rules: number;
+  schedules: number;
   archivedAt: string | null;
 };
 
-// Cuántos códigos, canjes y regalos tiene, y cuántos códigos activos sin
+// Cuántos códigos, canjes, regalos, reglas y programaciones tiene, y cuántos códigos activos sin
 // canjear (para avisar antes de archivar). Lo calcula la base.
 export async function getPackUsage(id: string): Promise<PackUsage> {
   await requireAdmin();
   const admin = createAdminClient();
   const { data, error } = await admin.rpc("admin_pack_type_usage", { p_pack_type_id: id });
   if (error) throw new Error(error.message);
-  const u = data as { codes: number; redemptions: number; gift_batches: number; active_unused_codes: number; archived_at: string | null };
+  const u = data as {
+    codes: number;
+    redemptions: number;
+    gift_batches: number;
+    active_unused_codes: number;
+    rules?: number;
+    schedules?: number;
+    archived_at: string | null;
+  };
   return {
     codes: Number(u.codes),
     redemptions: Number(u.redemptions),
     giftBatches: Number(u.gift_batches),
     activeUnusedCodes: Number(u.active_unused_codes),
+    rules: Number(u.rules ?? 0),
+    schedules: Number(u.schedules ?? 0),
     archivedAt: u.archived_at,
   };
 }
@@ -141,7 +154,7 @@ export type DeletePackResult =
   | { deleted: false; usage: PackUsage }
   | { error: string };
 
-// Se elimina de verdad SOLO si no tiene ningún código, canje ni regalo (lo
+// Se elimina de verdad SOLO si no tiene ningún código, canje, regalo, regla ni programación (lo
 // decide la base con la fila bloqueada). Si se eliminó, borra su carpeta de
 // imágenes en Storage (pack-types/<id>/), salvo que otro tipo de sobre o los
 // ajustes usen esa misma imagen. Si está usado, no borra nada y devuelve los
@@ -159,6 +172,8 @@ export async function deletePackType(id: string): Promise<DeletePackResult> {
     redemptions?: number;
     gift_batches?: number;
     active_unused_codes?: number;
+    rules?: number;
+    schedules?: number;
   };
   if (!r.deleted) {
     return {
@@ -168,6 +183,8 @@ export async function deletePackType(id: string): Promise<DeletePackResult> {
         redemptions: Number(r.redemptions ?? 0),
         giftBatches: Number(r.gift_batches ?? 0),
         activeUnusedCodes: Number(r.active_unused_codes ?? 0),
+        rules: Number(r.rules ?? 0),
+        schedules: Number(r.schedules ?? 0),
         archivedAt: null,
       },
     };

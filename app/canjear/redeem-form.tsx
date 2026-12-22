@@ -4,6 +4,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { CodeInput } from "@/components/canjear/code-input";
 import { PackOpening } from "@/components/canjear/pack-opening";
+import { MyPacks } from "@/components/canjear/my-packs";
 import type { SetFrames } from "@/lib/cards/frame";
 import type { CardTemplate, Genre, RedeemResult, Trait } from "@/lib/supabase/types";
 
@@ -25,7 +26,8 @@ export function RedeemForm({
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<RedeemResult | null>(null);
+  // Lo que se está abriendo: un código canjeado o un sobre automático (misma apertura, otro texto para volver).
+  const [result, setResult] = useState<(Omit<RedeemResult, "redemption_id"> & { automatic?: boolean }) | null>(null);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -63,6 +65,7 @@ export function RedeemForm({
         packImageUrl={result.pack_image_url}
         skin={result.skin}
         tradeDefault={result.trade_default}
+        resetLabel={result.automatic ? "Volver a tus sobres" : undefined}
         onReset={() => {
           setResult(null);
           setCode("");
@@ -76,6 +79,7 @@ export function RedeemForm({
 
   return (
     <div className="flex min-h-svh flex-col items-center justify-center gap-8 px-6 py-12">
+      <MyPacks onOpened={(pack) => setResult({ ...pack, automatic: true })} />
       {/* Con un mat equipado, una sola caja envuelve el título, el código y el botón (clase mat-header). */}
       <div className="mat-header flex w-full max-w-md flex-col items-center gap-8">
       <h1 className="text-3xl sm:text-4xl">Canjear código</h1>

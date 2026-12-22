@@ -7,6 +7,9 @@ import { DAILY_STATUS_EVENT } from "@/components/challenges/daily/daily-events";
 import { countPendingReveals } from "@/components/challenges/weekly/weekly-api";
 import { WEEKLY_STATUS_EVENT } from "@/components/challenges/weekly/weekly-events";
 import { createPendingStore, isDailyPending, type PendingKind } from "@/lib/challenges/pending-store";
+import { PACKS_STATUS_EVENT } from "@/components/canjear/packs-events";
+import { createClient } from "@/lib/supabase/client";
+import { hasReadyPack, type PackSchedule } from "@/lib/packs/auto";
 
 const RECHECK_MS = 10 * 60 * 1000;
 const SHARE_MS = 3000;
@@ -21,10 +24,17 @@ if (typeof window !== "undefined") {
     });
   listen(DAILY_STATUS_EVENT, "daily");
   listen(WEEKLY_STATUS_EVENT, "weekly");
+  listen(PACKS_STATUS_EVENT, "packs");
 }
 
 const checkDaily = async () => isDailyPending((await getDailyRound()).data?.status);
 const checkWeekly = async () => (await countPendingReveals()) > 0;
+// Esta consulta es además la que, al cargar la app, crea las programaciones que falten y suma los sobres vencidos.
+const checkPacks = async () => {
+  const { data, error } = await createClient().rpc("get_my_pack_schedules");
+  if (error) throw new Error(error.message);
+  return hasReadyPack(data as PackSchedule[] | null);
+};
 
 // Consulta al montar (si no hay un dato reciente), al volver a la pestaña y cada 10 minutos (por si cambia el día con
 // la página abierta). El menú de Arcade y las subpestañas comparten el resultado.
@@ -55,3 +65,4 @@ function usePending(enabled: boolean, kind: PendingKind, check: () => Promise<bo
 
 export const useDailyPending = (enabled: boolean) => usePending(enabled, "daily", checkDaily);
 export const useWeeklyPending = (enabled: boolean) => usePending(enabled, "weekly", checkWeekly);
+export const usePacksPending = (enabled: boolean) => usePending(enabled, "packs", checkPacks);
