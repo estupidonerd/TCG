@@ -84,8 +84,11 @@ export function PackRowActions({ id, name, archived }: { id: string; name: strin
           <p>
             Este sobre tiene {plural(blocked.codes, "código", "códigos")} y{" "}
             {plural(blocked.redemptions, "canje", "canjes")}
-            {blocked.giftBatches > 0 && ` (y ${plural(blocked.giftBatches, "regalo", "regalos")})`}. No se
-            puede eliminar para no perder el historial.
+            {blocked.giftBatches > 0 && ` (y ${plural(blocked.giftBatches, "regalo", "regalos")})`}.
+            {blocked.rules > 0 && ` ${plural(blocked.rules, "regla lo usa", "reglas lo usan")}.`}
+            {blocked.schedules > 0 &&
+              ` ${plural(blocked.schedules, "programación de jugador lo usa", "programaciones de jugadores lo usan")}.`}{" "}
+            No se puede eliminar para no perder el historial.
             {archived ? " Ya está archivado." : " Puedes archivarlo."}
           </p>
           <div className="flex flex-wrap gap-2">
@@ -121,6 +124,9 @@ export function PackRowActions({ id, name, archived }: { id: string; name: strin
               ? `Tiene ${plural(archiveInfo.activeUnusedCodes, "código activo sin canjear", "códigos activos sin canjear")}: seguirán funcionando salvo que los desactives en Códigos.`
               : "No tiene códigos activos sin canjear."}
           </p>
+          {archiveInfo.rules + archiveInfo.schedules > 0 && (
+            <p className="font-semibold">Las reglas y programaciones que lo usan seguirán entregando sobres.</p>
+          )}
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
@@ -144,7 +150,7 @@ export function PackRowActions({ id, name, archived }: { id: string; name: strin
 
       {confirmingDelete && (
         <ConfirmDialog
-          message={`¿Eliminar el tipo de sobre «${name}»? Solo se elimina si no tiene códigos, canjes ni regalos; si los tiene, podrás archivarlo. Eliminar no se puede deshacer.`}
+          message={`¿Eliminar el tipo de sobre «${name}»? Solo se elimina si no tiene códigos, canjes, regalos ni reglas de sobres automáticos; si los tiene, podrás archivarlo. Eliminar no se puede deshacer.`}
           confirmLabel="Eliminar"
           destructive
           onConfirm={handleDelete}

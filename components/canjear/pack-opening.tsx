@@ -111,7 +111,7 @@ export function PackOpening({
           onClick={skip}
           className="touch-manipulation self-end text-sm font-medium text-marca-claro/60 hover:text-marca-claro"
         >
-          Saltear
+          Saltar
         </button>
       )}
 

@@ -11,8 +11,8 @@ type NavGroup = { key: string; label: string; items: NavItem[] };
 // Menú agrupado del admin. Las rutas son las de siempre; esto solo las ordena.
 // Toda pantalla nueva del admin se agrega a un grupo de aquí; si no encaja en
 // ninguno, se pregunta. Un grupo sin elementos no se muestra, así que lo que
-// todavía no existe (Arcade 2.0, Sobres automáticos) simplemente no
-// está en la lista: se suma cuando se construya.
+// todavía no existe (Arcade 2.0) simplemente no está en la lista: se suma
+// cuando se construya.
 const HOME: NavItem = { href: "/admin", label: "Inicio" };
 
 const GROUPS: NavGroup[] = [
@@ -31,6 +31,7 @@ const GROUPS: NavGroup[] = [
     items: [
       { href: "/admin/codes", label: "Códigos" },
       { href: "/admin/regalos", label: "Regalos" },
+      { href: "/admin/sobres-automaticos", label: "Sobres automáticos" },
     ],
   },
   {

@@ -5,6 +5,7 @@ import { usePackOpening } from "@/components/providers/pack-opening-provider";
 import { useChallenges } from "@/components/providers/challenges-provider";
 import { SeasonDot } from "@/components/challenges/seasons/season-dot";
 import { DailyTabDot, WeeklyTabDot } from "@/components/challenges/tab-dots";
+import { PacksDot } from "@/components/canjear/packs-dot";
 import { ARCADE_BASE, arcadePath } from "@/lib/challenges/routes";
 import { enabledTabs, hasAnyTab } from "@/lib/challenges/types";
 import { SubNav, isSubNavItemActive, type SubNavItem } from "./sub-nav";
@@ -28,7 +29,7 @@ const SECTIONS: Section[] = [
     parentHref: "/coleccion",
     items: [
       { href: "/coleccion", label: "Mis cartas" },
-      { href: "/canjear", label: "Canjear" },
+      { href: "/canjear", label: "Canjear", dot: <PacksDot small /> },
       { href: "/mazos", label: "Mazos", alsoActiveOn: ["/mazos/"] },
     ],
   },

@@ -1,0 +1,113 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { hasReadyPack, nearestNextText, readyPacksText, type PackSchedule } from "@/lib/packs/auto";
+import type { RedeemResult } from "@/lib/supabase/types";
+import { PackPreview } from "./pack-preview";
+import { usePackImage } from "./use-pack-image";
+import { announcePacksPending } from "./packs-events";
+
+// Lo que devuelve claim_scheduled_pack: lo mismo que un canje, sin redemption_id.
+export type ClaimedPack = Omit<RedeemResult, "redemption_id"> & { claim_id: string; stored_count: number };
+
+function ScheduleCard({
+  schedule,
+  opening,
+  disabled,
+  onOpen,
+}: {
+  schedule: PackSchedule;
+  opening: boolean;
+  disabled: boolean;
+  onOpen: () => void;
+}) {
+  // La imagen propia del sobre; si no tiene, la genérica.
+  const face = usePackImage(schedule.pack_image_url);
+
+  return (
+    <li className="flex items-center gap-4 rounded-xl border border-line bg-surface p-4">
+      <button type="button" onClick={onOpen} disabled={disabled} tabIndex={-1} aria-hidden="true" className="touch-manipulation">
+        <PackPreview imageUrl={face.url} skin={schedule.skin} />
+      </button>
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
+        <p className="text-lg font-bold">{readyPacksText(schedule.stored_count)}</p>
+        <button
+          type="button"
+          onClick={onOpen}
+          disabled={disabled}
+          className="w-full touch-manipulation rounded-xl bg-primary px-4 py-3 font-bold text-on-primary-soft transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          {opening ? "Abriendo…" : "Abrir sobre"}
+        </button>
+      </div>
+    </li>
+  );
+}
+
+// La sección «Tus sobres» de /canjear: una tarjeta por programación con sobres listos y, debajo, UNA sola línea con la
+// fecha más cercana entre todas. Sin programaciones no se muestra nada.
+export function MyPacks({ onOpened }: { onOpened: (pack: ClaimedPack) => void }) {
+  const [schedules, setSchedules] = useState<PackSchedule[]>([]);
+  const [openingId, setOpeningId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    const { data, error: loadError } = await createClient().rpc("get_my_pack_schedules");
+    // Si no se puede leer, la sección no aparece y el canje de códigos sigue igual.
+    if (loadError) return;
+    const list = (data as PackSchedule[] | null) ?? [];
+    setSchedules(list);
+    announcePacksPending(hasReadyPack(list));
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const open = async (id: string) => {
+    setError(null);
+    setOpeningId(id);
+    const { data, error: claimError } = await createClient().rpc("claim_scheduled_pack", { p_player_row_id: id });
+    if (claimError) {
+      setOpeningId(null);
+      setError(claimError.message);
+      // Puede que se haya abierto en otra pestaña: se vuelve a leer.
+      await load();
+      return;
+    }
+    const pack = data as ClaimedPack;
+    announcePacksPending(hasReadyPack(schedules.map((s) => (s.id === id ? { ...s, stored_count: pack.stored_count } : s))));
+    onOpened(pack);
+  };
+
+  const ready = schedules.filter((s) => s.stored_count > 0);
+  const nextLine = nearestNextText(schedules);
+  if (ready.length === 0 && !nextLine && !error) return null;
+
+  return (
+    // Con un mat equipado, una sola caja envuelve el título y las tarjetas (clase mat-header).
+    <section className="mat-header flex w-full max-w-md flex-col gap-3">
+      <h2 className="text-center text-2xl sm:text-3xl">Tus sobres</h2>
+      {error && (
+        <p role="alert" className="rounded border border-danger/40 bg-danger/10 px-3 py-2 text-center text-sm text-danger">
+          {error}
+        </p>
+      )}
+      <ul className="flex flex-col gap-3">
+        {ready.map((schedule) => (
+          <ScheduleCard
+            key={schedule.id}
+            schedule={schedule}
+            opening={openingId === schedule.id}
+            disabled={openingId !== null}
+            onOpen={() => void open(schedule.id)}
+          />
+        ))}
+        {nextLine && (
+          <li className="rounded-xl border border-line bg-surface px-4 py-3 text-center text-sm text-muted">{nextLine}</li>
+        )}
+      </ul>
+    </section>
+  );
+}

@@ -8,6 +8,7 @@ import { ARCADE_BASE } from "@/lib/challenges/routes";
 import { hasAnyTab } from "@/lib/challenges/types";
 import { RetosDot } from "@/components/challenges/daily/daily-dot";
 import { TradeBadge } from "./trade-badge";
+import { PacksDot } from "@/components/canjear/packs-dot";
 
 // Duelos todavía es "próximamente": la página /duelos sigue existiendo, solo
 // no aparece en el menú. Para volver a mostrarlo, cambia esto a true.
@@ -70,6 +71,7 @@ export function SiteNav() {
             }`}
           >
             {link.label}
+            {link.href === "/coleccion" && <PacksDot />}
             {link.href === "/intercambios" && <TradeBadge />}
             {link.href === ARCADE_BASE && (challenges.enabled.daily || challenges.enabled.weekly || challenges.enabled.season) && (
               <RetosDot daily={challenges.enabled.daily} weekly={challenges.enabled.weekly} season={challenges.enabled.season} />
