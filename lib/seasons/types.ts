@@ -5,6 +5,7 @@ import type { RedeemedCard } from "@/lib/supabase/types";
 export type SeasonMode = "ritmo" | "temporada";
 export type BandReason = "pocos_jugadores" | "sin_monedas" | "sin_franja";
 
+// El premio personalizado. «configured: true» solo si el admin lo hizo visible; si no, el jugador recibe el cofre de adorno.
 export type SeasonPrize =
   | { configured: false; chest_image_url: string | null }
   | { configured: true; image_url: string | null; text: string; winners_count: number; seen: boolean };
@@ -15,9 +16,14 @@ export type SeasonAnnouncement = {
   text: string | null;
   announced_at: string;
   winners: SeasonWinner[];
+  // El premio personalizado de la temporada anunciada, si es visible (se revela como el de la temporada en curso).
+  prize: Extract<SeasonPrize, { configured: true }> | null;
   is_winner: boolean;
   my_prize_card: RedeemedCard | null;
 };
+
+// Qué le tocó al jugador en una temporada anunciada: salir en la lista, el premio personalizado y una carta del top 10.
+export type SeasonAwards = { listed: boolean; prize: boolean; card: boolean };
 
 export type PreviousSeason = {
   id: string;
@@ -28,6 +34,8 @@ export type PreviousSeason = {
   my_final: { total: number; band: string | null };
   // ¿Le toca ver la ventana emergente de fin de temporada? (anunciada, jugó y no la ha visto)
   end_window: boolean;
+  // Nulo mientras no se anuncien los ganadores.
+  my_awards: SeasonAwards | null;
   // Solo durante season_announcement_days después del anuncio.
   announcement?: SeasonAnnouncement;
 };
@@ -36,6 +44,7 @@ export type NextSeason = {
   name: string;
   cover_url: string | null;
   starts_at: string;
+  cards_prize: boolean;
   prize_configured: boolean;
   prize_image_url: string | null;
   prize_text: string | null;
@@ -53,6 +62,8 @@ export type SeasonProgress = {
     seconds_left: number | null;
     status: string;
     mode: SeasonMode;
+    // ¿Se entregan cartas a los 10 primeros?
+    cards_prize: boolean;
   } | null;
   me: {
     total: number;
@@ -97,6 +108,8 @@ export type AdminSeason = {
   prize_set_at: string | null;
   prize_version: number;
   announcement_text: string | null;
+  grant_cards: boolean;
+  prize_visible: boolean;
 };
 
 export type LeaderboardRow = {
@@ -117,13 +130,22 @@ export type PreviewWinner = {
   email: string | null;
   display_name: string | null;
   total: number;
+  // La carta que le toca (nulo si no recibe) y si además gana el premio personalizado.
   group: "legendaria" | "alta" | "rara" | null;
+  custom_prize: boolean;
 };
 
-export type WinnersPreview = { default_prize: boolean; winners_count: number; winners: PreviewWinner[] };
+export type WinnersPreview = {
+  grant_cards: boolean;
+  // A cuántos les toca el premio personalizado (0 si no hay).
+  prize_winners: number;
+  prize_visible: boolean;
+  winners_count: number;
+  winners: PreviewWinner[];
+};
 
 export type SeasonWarning = {
-  level: "red" | "yellow";
+  level: "yellow";
   code: string;
   season_id: string;
   season_name: string;

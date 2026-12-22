@@ -96,7 +96,7 @@ export default async function SeasonAdminPage({
         <CreateSeasonForm />
       </Section>
 
-      <Section title="Cofre" hint="La imagen genérica del premio mientras todavía no está definido.">
+      <Section title="Cofre" hint="El adorno que ven los jugadores mientras la temporada no muestra un premio personalizado.">
         <ChestForm current={chest} />
       </Section>
 

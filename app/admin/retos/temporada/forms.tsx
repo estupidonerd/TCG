@@ -6,16 +6,28 @@ import { useRouter } from "next/navigation";
 import { CoinAmount } from "@/components/coins/coin-amount";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { isoToColombiaLocal } from "@/lib/shop/admin";
-import { CLOSE_REMINDER, GROUP_LABELS, PHASE_LABELS, SEASON_LIMITS, formatDateTime, type SeasonPhase } from "@/lib/seasons/admin";
+import {
+  CLOSE_REMINDER,
+  GROUP_LABELS,
+  HIDDEN_PRIZE_ANNOUNCE_NOTE,
+  NO_CARDS_NO_PRIZE_TEXT,
+  PHASE_LABELS,
+  SEASON_LIMITS,
+  formatDateTime,
+  previewNotes,
+  type SeasonPhase,
+} from "@/lib/seasons/admin";
 import type { AdminSeason, LeaderboardRow, WinnersPreview } from "@/lib/seasons/types";
 import {
   announceSeason,
   closeSeason,
   createSeason,
+  removePrize,
   savePrize,
   saveChestImage,
   setExclusion,
   setSeasonEnd,
+  setSeasonOptions,
   updateSeason,
   type SeasonActionResult,
 } from "./actions";
@@ -177,29 +189,105 @@ function NameCoverForm({ season }: { season: AdminSeason }) {
   );
 }
 
+// Los dos interruptores de la temporada, a la vista (sin desplegar nada).
+function OptionsForm({ season, locked }: { season: AdminSeason; locked: boolean }) {
+  const { run, pending, message } = useRunner();
+  const [grant, setGrant] = useState(season.grant_cards);
+  const [show, setShow] = useState(season.prize_visible);
+  const [asking, setAsking] = useState(false);
+  const configured = season.prize_set_at !== null;
+  const changed = grant !== season.grant_cards || show !== season.prize_visible;
+  const save = () => run(() => setSeasonOptions(season.id, grant, show));
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (pending) return;
+        // Mostrar el premio no tiene vuelta atrás: se confirma.
+        if (show && !season.prize_visible) setAsking(true);
+        else save();
+      }}
+      className="flex flex-col gap-2 rounded border border-line bg-page p-3"
+    >
+      <label className="flex items-start gap-2 text-sm text-fg">
+        <input type="checkbox" checked={grant} disabled={locked} onChange={(e) => setGrant(e.target.checked)} className="mt-0.5 h-4 w-4" />
+        <span className="flex flex-col">
+          <span className="font-semibold">Entregar cartas al top 10</span>
+          <span className="text-xs text-muted">
+            Al anunciar: 1.º legendaria; 2.º a 5.º épica, variante o secreta; 6.º a 10.º rara. Se puede cambiar hasta anunciar.
+          </span>
+        </span>
+      </label>
+      <label className="flex items-start gap-2 text-sm text-fg">
+        <input
+          type="checkbox"
+          checked={show}
+          disabled={locked || season.prize_visible || !configured}
+          onChange={(e) => setShow(e.target.checked)}
+          className="mt-0.5 h-4 w-4"
+        />
+        <span className="flex flex-col">
+          <span className="font-semibold">Mostrar el premio a los jugadores</span>
+          <span className="text-xs text-muted">
+            {season.prize_visible
+              ? "Ya lo ven. No se puede volver a ocultar."
+              : configured
+                ? "Aparece en negro para que lo revelen, con el punto rojo. Una vez visible no se puede volver a ocultar."
+                : "Primero configura el premio."}
+          </span>
+        </span>
+      </label>
+      {!grant && !configured && (
+        <p role="note" className="rounded border border-highlight bg-highlight/10 px-3 py-2 text-sm text-fg">
+          {NO_CARDS_NO_PRIZE_TEXT}
+        </p>
+      )}
+      {message}
+      {!locked && (
+        <button type="submit" disabled={pending || !changed} className={`${secondaryButton} self-start`}>
+          {pending ? "Guardando…" : "Guardar opciones"}
+        </button>
+      )}
+      {asking && (
+        <ConfirmDialog
+          message="Los jugadores van a ver que hay premio y lo podrán revelar. No se puede volver a ocultar. ¿Mostrarlo?"
+          confirmLabel="Mostrar el premio"
+          onConfirm={() => {
+            setAsking(false);
+            save();
+          }}
+          onCancel={() => setAsking(false)}
+        />
+      )}
+    </form>
+  );
+}
+
 function PrizeForm({ season, locked }: { season: AdminSeason; locked: boolean }) {
   const { run, pending, message } = useRunner();
+  const [removing, setRemoving] = useState(false);
   const configured = season.prize_set_at !== null;
+  const visible = season.prize_visible;
   return (
     <form onSubmit={formAction(savePrize, run)} className="flex flex-col gap-3">
       <input type="hidden" name="season_id" value={season.id} />
-      {configured ? (
+      {visible ? (
         <p role="note" className="rounded border border-highlight bg-highlight/10 px-3 py-2 text-sm text-fg">
-          <strong>Los jugadores ya lo vieron.</strong> Si cambias el texto o la imagen, les vuelve a aparecer como nuevo (con el
-          punto rojo). La cantidad de ganadores solo puede subir y el premio ya configurado no se puede quitar.
+          <strong>Los jugadores ya lo ven.</strong> Si cambias el texto o la imagen, les vuelve a aparecer como nuevo (con el
+          punto rojo). La cantidad de ganadores solo puede subir y el premio no se puede quitar ni ocultar.
         </p>
       ) : (
         <p className="text-xs text-muted">
-          Hasta que el premio tenga texto y 1 o más ganadores, los jugadores ven un cofre cerrado. Si no lo defines antes de que
-          termine la temporada, se entrega el premio por defecto (puesto 1: legendaria; 2 a 5: épica, variante o secreta; 6 a 10:
-          rara).
+          Es un premio aparte de las cartas y lo entregas tú. Mientras esté oculto es un borrador: puedes cambiarlo o quitarlo.
+          Los jugadores lo ven cuando enciendas «Mostrar el premio a los jugadores», o al anunciar los ganadores.
         </p>
       )}
       <ImageField label="Imagen del premio" name="prize_image" current={season.prize_image_url} />
       <Field label="Texto del premio" hint={`Hasta ${SEASON_LIMITS.prizeText} letras.`}>
         <textarea name="prize_text" defaultValue={season.prize_text ?? ""} rows={3} maxLength={SEASON_LIMITS.prizeText} required className={inputClass} />
       </Field>
-      <Field label="Cantidad de ganadores" hint={configured ? `Solo puede subir (ahora es ${season.winners_count}).` : "1 o más."}>
+      <Field label="Cantidad de ganadores" hint={visible ? `Solo puede subir (ahora es ${season.winners_count}).` : "1 o más."}>
         <input
           name="winners_count"
           inputMode="numeric"
@@ -212,6 +300,23 @@ function PrizeForm({ season, locked }: { season: AdminSeason; locked: boolean })
       <button type="submit" disabled={pending || locked} className={`${primaryButton} self-start`}>
         {pending ? "Guardando…" : configured ? "Guardar cambios del premio" : "Configurar el premio"}
       </button>
+      {configured && !visible && !locked && (
+        <button type="button" disabled={pending} onClick={() => setRemoving(true)} className={`${secondaryButton} self-start`}>
+          Quitar el premio
+        </button>
+      )}
+      {removing && (
+        <ConfirmDialog
+          message="Se borran el texto, la imagen y la cantidad de ganadores de este premio. ¿Quitarlo?"
+          confirmLabel="Quitar el premio"
+          destructive
+          onConfirm={() => {
+            setRemoving(false);
+            run(() => removePrize(season.id));
+          }}
+          onCancel={() => setRemoving(false)}
+        />
+      )}
       {locked && <p className="text-xs text-muted">La temporada ya se anunció: el premio no se puede cambiar.</p>}
     </form>
   );
@@ -290,12 +395,7 @@ function CloseFlow({ season, phase, preview }: { season: AdminSeason; phase: Sea
       {preview && (
         <div className="flex flex-col gap-2">
           <h4 className="text-base font-semibold text-fg">Vista previa de los ganadores</h4>
-          <p className="text-xs text-muted">
-            {preview.default_prize
-              ? "Sin premio configurado se entrega el premio por defecto a los 10 primeros (se sortean las cartas al anunciar)."
-              : `Premio configurado: lo reciben los ${preview.winners_count} primeros (no se entrega ninguna carta).`}{" "}
-            Se saltan los excluidos y los baneados.
-          </p>
+          <p className="text-xs text-muted">{[...previewNotes(preview), "Se saltan los excluidos y los baneados."].join(" ")}</p>
           {preview.winners.length === 0 ? (
             <p className="text-sm text-muted">Nadie jugó esta temporada: no hay ganadores.</p>
           ) : (
@@ -308,7 +408,8 @@ function CloseFlow({ season, phase, preview }: { season: AdminSeason; phase: Sea
                     <th scope="col" className="px-3 py-2">Jugador</th>
                     <th scope="col" className="px-3 py-2">Correo</th>
                     <th scope="col" className="px-3 py-2 text-right">Total</th>
-                    {preview.default_prize && <th scope="col" className="px-3 py-2">Grupo</th>}
+                    {preview.grant_cards && <th scope="col" className="px-3 py-2">Carta</th>}
+                    {preview.prize_winners > 0 && <th scope="col" className="px-3 py-2">Premio</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -318,7 +419,8 @@ function CloseFlow({ season, phase, preview }: { season: AdminSeason; phase: Sea
                       <td className="px-3 py-2">{w.display_name}</td>
                       <td className="whitespace-nowrap px-3 py-2 text-muted">{w.email}</td>
                       <td className="px-3 py-2 text-right tabular-nums"><CoinAmount amount={w.total} /></td>
-                      {preview.default_prize && <td className="px-3 py-2">{w.group ? GROUP_LABELS[w.group] : ""}</td>}
+                      {preview.grant_cards && <td className="px-3 py-2">{w.group ? GROUP_LABELS[w.group] : "No"}</td>}
+                      {preview.prize_winners > 0 && <td className="px-3 py-2">{w.custom_prize ? "Sí" : "No"}</td>}
                     </tr>
                   ))}
                 </tbody>
@@ -366,7 +468,11 @@ function CloseFlow({ season, phase, preview }: { season: AdminSeason; phase: Sea
       )}
       {confirming?.kind === "announce" && (
         <ConfirmDialog
-          message="Al anunciar se guardan los ganadores y se entregan los premios. No se puede deshacer. ¿Anunciar ahora?"
+          message={`Al anunciar se guardan los ganadores y ${
+            season.grant_cards ? "se entregan las cartas al top 10" : "no se entrega ninguna carta"
+          }.${
+            season.prize_set_at && !season.prize_visible ? ` ${HIDDEN_PRIZE_ANNOUNCE_NOTE}` : ""
+          } No se puede deshacer. ¿Anunciar ahora?`}
           confirmLabel="Anunciar"
           destructive
           onConfirm={() => {
@@ -407,11 +513,12 @@ export function SeasonCard({
           <p className="text-xs text-muted">
             Del {formatDateTime(season.starts_at)} {season.ends_at ? `al ${formatDateTime(season.ends_at)}` : "(sin fecha de fin)"}
           </p>
+          <p className="text-xs text-muted">Cartas al top 10: {season.grant_cards ? "sí" : "no"}.</p>
           <p className="text-xs text-muted">
-            Premio:{" "}
+            Premio personalizado:{" "}
             {season.prize_set_at
-              ? `${season.winners_count} ${season.winners_count === 1 ? "ganador" : "ganadores"} · ${season.prize_text}`
-              : "sin configurar (se entregaría el premio por defecto)"}
+              ? `${season.winners_count} ${season.winners_count === 1 ? "ganador" : "ganadores"} · ${season.prize_visible ? "visible" : "oculto"} · ${season.prize_text}`
+              : "no tiene"}
           </p>
         </div>
         <span className="rounded-full border border-line-strong px-2.5 py-0.5 text-xs font-bold text-fg">{PHASE_LABELS[phase]}</span>
@@ -421,10 +528,12 @@ export function SeasonCard({
         <CloseFlow season={season} phase={phase} preview={preview} />
       )}
 
+      <OptionsForm key={`${season.grant_cards}-${season.prize_visible}`} season={season} locked={phase === "anunciada"} />
+
       <Detail title="Nombre y portada">
         <NameCoverForm season={season} />
       </Detail>
-      <Detail title={season.prize_set_at ? "Premio (configurado)" : "Premio"}>
+      <Detail title={season.prize_set_at ? "Premio personalizado (configurado)" : "Premio personalizado"}>
         <PrizeForm season={season} locked={phase === "anunciada"} />
       </Detail>
       {canSetEnd && (
@@ -443,7 +552,7 @@ export function ChestForm({ current }: { current: string | null }) {
   const { run, pending, message } = useRunner();
   return (
     <form onSubmit={formAction(saveChestImage, run)} className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
-      <ImageField label="Imagen del cofre" name="chest" current={current} hint="Se ve mientras una temporada no tiene premio. Sin imagen, se usa un emoji. WebP, JPG o PNG de hasta 1 MB." />
+      <ImageField label="Imagen del cofre" name="chest" current={current} hint="Se ve mientras una temporada no muestra un premio personalizado. Sin imagen, se usa un emoji. WebP, JPG o PNG de hasta 1 MB." />
       {message}
       <button type="submit" disabled={pending} className={`${primaryButton} self-start`}>
         {pending ? "Guardando…" : "Guardar el cofre"}

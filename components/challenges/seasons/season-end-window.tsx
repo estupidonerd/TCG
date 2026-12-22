@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { finalBandText } from "@/lib/seasons/format";
+import { CARDS_PRIZE_TEXT, finalBandText, winnerCardNote, winnerHeadline } from "@/lib/seasons/format";
 import type { NextSeason, PreviousSeason, SeasonWinner } from "@/lib/seasons/types";
 import { CoinAmount } from "@/components/coins/coin-amount";
 import { WinnersList } from "./season-winners";
@@ -12,23 +12,23 @@ const TITLES = ["Final de temporada", "Los ganadores", "Lo que viene"];
 
 // La ventana emergente de fin de temporada, una sola vez por jugador, de tres pantallas: 1) «Final de temporada»
 // con su total y su franja finales; 2) los ganadores (con borde dorado si el jugador es uno); 3) los datos de la
-// temporada siguiente (nombre, portada y el cofre o el premio). Se puede avanzar, volver y cerrar en cualquier
+// temporada siguiente (nombre, portada, el premio o el cofre de adorno, y el premio de cartas). Se puede avanzar, volver y cerrar en cualquier
 // pantalla; al cerrarla se avisa a la base (la acción la hace quien la monta). Los estilos van en línea (el mismo
 // motivo que en los diálogos de confirmación: navegadores viejos).
 export function SeasonEndWindow({
   previous,
   next,
   winners,
-  isWinner,
   onClose,
 }: {
   previous: PreviousSeason;
   next: NextSeason | null;
   winners: SeasonWinner[];
-  isWinner: boolean;
   onClose: () => void;
 }) {
   const [step, setStep] = useState(0);
+  const headline = winnerHeadline(previous.my_awards);
+  const cardNote = winnerCardNote(previous.my_awards);
   const last = TITLES.length - 1;
 
   useEffect(() => {
@@ -110,8 +110,9 @@ export function SeasonEndWindow({
 
         {step === 1 && (
           <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-            {isWinner && <p style={{ margin: 0, fontWeight: 900, textTransform: "uppercase" }}>¡Estás entre los ganadores!</p>}
-            <WinnersList winners={winners} mine={isWinner} empty="Esta temporada no tuvo ganadores." />
+            {headline && <p style={{ margin: 0, fontWeight: 900, textTransform: "uppercase" }}>{headline}</p>}
+            {cardNote && <p style={{ margin: 0, fontSize: "14px" }}>{cardNote}</p>}
+            <WinnersList winners={winners} mine={headline !== null} empty="Esta temporada no tuvo ganadores." />
           </div>
         )}
 
@@ -143,7 +144,7 @@ export function SeasonEndWindow({
                     🎁
                   </span>
                 )}
-                {!next.prize_configured && <p style={{ margin: 0, fontSize: "14px" }}>El premio llega pronto.</p>}
+                {next.cards_prize && <p style={{ margin: 0, fontSize: "14px" }}>{CARDS_PRIZE_TEXT}</p>}
               </>
             ) : (
               <p style={{ margin: 0, fontSize: "14px" }}>Pronto anunciamos la próxima temporada.</p>

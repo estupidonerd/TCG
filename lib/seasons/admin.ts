@@ -113,6 +113,9 @@ const KNOWN = [
   "No hay cartas elegibles para el premio por defecto del grupo",
   "Esa temporada no existe.",
   "Ese jugador no existe.",
+  "Los ganadores ya se anunciaron: el interruptor de cartas no se puede cambiar.",
+  "El premio ya se mostró a los jugadores: no se puede ocultar.",
+  "Primero configura el premio (texto y ganadores) para mostrarlo.",
 ];
 
 export function adminSeasonError(message: string | null | undefined): string {
@@ -133,10 +136,28 @@ export const GROUP_LABELS: Record<"legendaria" | "alta" | "rara", string> = {
 
 export const CLOSE_REMINDER = "Confirma los ganadores y escribe el anuncio.";
 
-export function warningBarText(level: "red" | "yellow", args: { date?: string; name?: string }): string {
-  return level === "red"
-    ? `Esta temporada termina el ${args.date ?? ""} y no tiene premio. Si no lo defines, se entregará el premio por defecto.`
-    : `La temporada ${args.name ?? ""} ya terminó y falta cerrarla y anunciarla.`;
+export function warningBarText(name: string): string {
+  return `La temporada ${name} ya terminó y falta cerrarla y anunciarla.`;
+}
+
+export const NO_CARDS_NO_PRIZE_TEXT = "Esta temporada no entrega cartas ni tiene premio personalizado.";
+
+export const HIDDEN_PRIZE_ANNOUNCE_NOTE = "Al anunciar, el premio se mostrará a los jugadores. Si no quieres que se vea, quítalo antes.";
+
+// Lo que pasa al anunciar, en palabras, para la vista previa del admin.
+export function previewNotes(p: { grant_cards: boolean; prize_winners: number; prize_visible: boolean }): string[] {
+  const notes = [
+    p.grant_cards ? "Se entregan cartas a los 10 primeros (se sortean al anunciar)." : "No se entrega ninguna carta.",
+  ];
+  if (p.prize_winners > 0) {
+    notes.push(`Premio personalizado: lo entregas tú a ${p.prize_winners === 1 ? "quien quede primero" : `los ${p.prize_winners} primeros`}.`);
+    if (!p.prize_visible) {
+      notes.push(HIDDEN_PRIZE_ANNOUNCE_NOTE);
+    }
+  } else if (!p.grant_cards) {
+    notes.push("Salen los 10 primeros como reconocimiento.");
+  }
+  return notes;
 }
 
 // «08/03/2027» en hora de Colombia.

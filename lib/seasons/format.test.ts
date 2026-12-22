@@ -11,6 +11,9 @@ import {
   pastBandText,
   prizeWinnersText,
   seasonPending,
+  winnerCardNote,
+  winnerHeadline,
+  CARDS_PRIZE_TEXT,
 } from "./format.ts";
 import type { SeasonProgress } from "./types.ts";
 
@@ -19,7 +22,7 @@ const base = (over: Partial<SeasonProgress> = {}): SeasonProgress => ({
 });
 const previous = (over: Partial<NonNullable<SeasonProgress["previous"]>> = {}) => ({
   id: "p", name: "Anterior", cover_url: null, ended_at: "2027-03-08T00:00:00Z", announced: false,
-  my_final: { total: 0, band: null }, end_window: false, ...over,
+  my_final: { total: 0, band: null }, end_window: false, my_awards: null, ...over,
 });
 
 test("la barra: el ritmo perfecto exacto queda al 80 % y nunca se llena", () => {
@@ -65,6 +68,26 @@ test("lo que reciben los ganadores", () => {
   assert.equal(prizeWinnersText(1), "Lo recibe quien quede primero");
 });
 
+test("el titular distingue el premio personalizado de las cartas", () => {
+  assert.equal(winnerHeadline(null), null);
+  assert.equal(winnerHeadline({ listed: false, prize: false, card: false }), null);
+  assert.equal(winnerHeadline({ listed: true, prize: true, card: true }), "¡Ganaste el premio!");
+  assert.equal(winnerHeadline({ listed: true, prize: true, card: false }), "¡Ganaste el premio!");
+  assert.equal(winnerHeadline({ listed: true, prize: false, card: true }), "¡Ganaste cartas!");
+  assert.equal(winnerHeadline({ listed: true, prize: false, card: false }), "¡Quedaste entre los 10 primeros!");
+  assert.equal(winnerCardNote({ listed: true, prize: true, card: true }), "También recibiste una carta: ya está en tu colección.");
+  assert.equal(winnerCardNote({ listed: true, prize: false, card: true }), "Tu carta ya está en tu colección.");
+  assert.equal(winnerCardNote({ listed: true, prize: true, card: false }), null);
+  assert.equal(winnerCardNote(null), null);
+});
+
+test("el texto del premio de cartas dice los grupos y nunca cuáles cartas", () => {
+  assert.equal(
+    CARDS_PRIZE_TEXT,
+    "Premio: cartas para los 10 primeros. Del 1.º, una legendaria; del 2.º al 5.º, una épica, variante o secreta; del 6.º al 10.º, una rara.",
+  );
+});
+
 test("el punto rojo: premio sin ver en su versión actual o ventana de fin sin ver", () => {
   assert.equal(seasonPending(null), false);
   assert.equal(seasonPending(base()), false);
@@ -73,6 +96,16 @@ test("el punto rojo: premio sin ver en su versión actual o ventana de fin sin v
   assert.equal(seasonPending(base({ prize: { configured: true, image_url: null, text: "x", winners_count: 3, seen: true } })), false);
   assert.equal(seasonPending(base({ previous: previous({ end_window: true }) })), true);
   assert.equal(seasonPending(base({ previous: previous({ end_window: false }) })), false);
+  const anuncio = (seen: boolean) =>
+    previous({
+      announced: true,
+      announcement: {
+        text: null, announced_at: "2027-03-09T00:00:00Z", winners: [], is_winner: false, my_prize_card: null,
+        prize: { configured: true, image_url: null, text: "x", winners_count: 3, seen },
+      },
+    });
+  assert.equal(seasonPending(base({ previous: anuncio(false) })), true);
+  assert.equal(seasonPending(base({ previous: anuncio(true) })), false);
 });
 
 test("la tarjeta de espera: la anterior terminó y no se ha anunciado", () => {
@@ -82,6 +115,7 @@ test("la tarjeta de espera: la anterior terminó y no se ha anunciado", () => {
 });
 
 test("ningún texto de la temporada usa voseo", () => {
-  const todo = [bandReasonText("pocos_jugadores"), bandReasonText("sin_monedas"), bandReasonText("sin_franja"), bandBadgeText(5), nextBandText(5), prizeWinnersText(2)].join(" ");
+  const todo = [bandReasonText("pocos_jugadores"), bandReasonText("sin_monedas"), bandReasonText("sin_franja"), bandBadgeText(5), nextBandText(5), prizeWinnersText(2), CARDS_PRIZE_TEXT,
+    winnerHeadline({ listed: true, prize: false, card: true }), winnerCardNote({ listed: true, prize: true, card: true })].join(" ");
   assert.doesNotMatch(todo, /\b(tenés|querés|podés|hacé|andá|vos)\b/i);
 });
