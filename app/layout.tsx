@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { getAccessState } from "@/lib/access/get-access-state";
 import { UserProvider } from "@/components/providers/user-provider";
+import { SiteFooter } from "@/components/legal/site-footer";
 import { PackOpeningProvider } from "@/components/providers/pack-opening-provider";
 import { PackBaseImageProvider } from "@/components/providers/pack-base-image-provider";
 import { VoteStatusProvider } from "@/components/providers/vote-status-provider";
@@ -96,7 +97,9 @@ export default async function RootLayout({
   // este header. Esa pantalla, y la de entrada sin sesión, no dibujan el menú,
   // el botón de feedback ni el popup de la votación.
   const accessBlocked = requestHeaders.get("x-access-blocked") === "1";
-  const showChrome = !accessBlocked && !(accessState.access_mode === "closed" && !user);
+  // Páginas legales abiertas a quien no puede entrar al juego (lo decide el middleware): sin menú ni avisos.
+  const legalBare = requestHeaders.get("x-legal-bare") === "1";
+  const showChrome = !accessBlocked && !legalBare && !(accessState.access_mode === "closed" && !user);
 
   // Lo que el jugador tiene equipado (skin y dorso). Solo con sesión y con el menú a la vista; si la consulta falla
   // (por ejemplo, una migración que todavía no está en ese proyecto) queda en Base y el resto del sitio no cambia.
@@ -176,6 +179,7 @@ export default async function RootLayout({
                 {showChrome && <GiftNotice />}
                 {showChrome && <MedalDelivery />}
                 {children}
+                <SiteFooter blocked={accessBlocked} closed={accessState.access_mode === "closed"} />
                 {showChrome && <FeedbackButton />}
                 {showChrome && <VotePrompt />}
                 </EquippedCosmeticsProvider>

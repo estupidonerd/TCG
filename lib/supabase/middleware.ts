@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { decideAccess, isAuthPath } from "@/lib/access/decide";
+import { decideAccess, isAuthPath, isLegalPath } from "@/lib/access/decide";
 import { SESSION_EPOCH_COOKIE } from "@/lib/access/constants";
 import { getAccessStateForMiddleware } from "@/lib/access/middleware-state";
 import { ARCADE_BASE } from "@/lib/challenges/routes";
@@ -34,7 +34,7 @@ function isProtectedPath(pathname: string) {
 const BAN_EXEMPT_PATHS = ["/baneado", "/login", "/auth/callback"];
 
 function isBanExempt(pathname: string) {
-  return BAN_EXEMPT_PATHS.some(
+  return isLegalPath(pathname) || BAN_EXEMPT_PATHS.some(
     (path) => pathname === path || pathname.startsWith(`${path}/`),
   );
 }
@@ -146,6 +146,16 @@ export async function updateSession(request: NextRequest) {
       redirectUrl.pathname = "/baneado";
       redirectUrl.search = "";
       return NextResponse.redirect(redirectUrl);
+    }
+  }
+
+  // Páginas legales: a quien no puede entrar al juego (Cerrado o inhabilitado) se le muestran sin menú ni avisos.
+  if (isLegalPath(pathname)) {
+    const banned = bannedUntil !== null && new Date().toISOString().slice(0, 10) < bannedUntil;
+    if (banned || (accessState?.access_mode === "closed" && isAdmin !== true)) {
+      const headers = new Headers(request.headers);
+      headers.set("x-legal-bare", "1");
+      return copyCookies(supabaseResponse, NextResponse.next({ request: { headers } }));
     }
   }
 

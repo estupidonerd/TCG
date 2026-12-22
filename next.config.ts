@@ -9,6 +9,11 @@ const supabaseHostname = process.env.NEXT_PUBLIC_SUPABASE_URL
   : undefined;
 
 const nextConfig: NextConfig = {
+  // Las páginas legales leen su texto de este archivo al pedirlas: va con lo que se despliega.
+  outputFileTracingIncludes: {
+    "/privacidad": ["./docs/paginas-legales.md"],
+    "/terminos": ["./docs/paginas-legales.md"],
+  },
   // La sección Arcade antes vivía en otra ruta: redirección permanente (308) de la ruta vieja y de cada
   // subruta a su equivalente nueva (ver lib/challenges/routes.ts).
   async redirects() {
