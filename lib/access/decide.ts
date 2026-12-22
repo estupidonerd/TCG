@@ -22,6 +22,14 @@ const ACCESS_EXEMPT_PATHS = [
   "/sitemap.xml",
 ];
 
+// Las páginas legales se abren SIEMPRE: en modo Cerrado, con la cuenta inhabilitada y aunque se haya forzado el cierre
+// de sesión.
+export const LEGAL_PATHS = ["/privacidad", "/terminos"];
+
+export function isLegalPath(pathname: string): boolean {
+  return LEGAL_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+}
+
 export function isAccessExempt(pathname: string): boolean {
   return ACCESS_EXEMPT_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
@@ -50,6 +58,7 @@ export function decideAccess(input: {
   epochCookie: string | undefined | null;
 }): AccessDecision {
   const { state, pathname, hasUser, isAdmin, epochCookie } = input;
+  if (isLegalPath(pathname)) return "allow";
   if (!state) return "allow";
   if (hasUser && isAdmin === null) return "allow";
   if (isAdmin === true) return "allow";

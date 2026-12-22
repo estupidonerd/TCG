@@ -69,6 +69,17 @@ export function LoginPanel({
         <TwitchLoginButton next={next} />
       </div>
 
+      <p className={`-mt-4 text-sm ${textColor ? shadow : "text-marca-noche/70"}`} style={colorStyle} inert={preview}>
+        Al entrar aceptas los{" "}
+        <a href="/terminos" className="underline underline-offset-2">
+          Términos
+        </a>{" "}
+        y la{" "}
+        <a href="/privacidad" className="underline underline-offset-2">
+          Política de privacidad
+        </a>
+      </p>
+
       <p
         className={`text-xs font-light ${textColor ? shadow : "text-marca-noche/60"}`}
         style={colorStyle}
