@@ -217,9 +217,9 @@ begin
   begin
     -- ===== Datos conocidos (todo se deshace al final) =====
     insert into auth.users (id, email, raw_user_meta_data) values
-      (v_a, 'juandapo+forja-a-' || v_a || '@gmail.com', '{"full_name":"Prueba A"}'),
-      (v_b, 'juandapo+forja-b-' || v_b || '@gmail.com', '{"full_name":"Prueba B"}'),
-      (v_c, 'juandapo+forja-c-' || v_c || '@gmail.com', '{"full_name":"Prueba C"}');
+      (v_a, 'forja-a-' || v_a || '@example.invalid', '{"full_name":"Prueba A"}'),
+      (v_b, 'forja-b-' || v_b || '@example.invalid', '{"full_name":"Prueba B"}'),
+      (v_c, 'forja-c-' || v_c || '@example.invalid', '{"full_name":"Prueba C"}');
     update public.card_sets set is_active = false where id <> v_set;
     update public.card_sets set is_active = true where id = v_set;
     insert into public.card_sets (id, name, slug, is_active) values (v_set_off, 'Oculta ' || v_s, 'forja-oculta-' || v_s, false);
@@ -580,7 +580,7 @@ begin
   end;
 
   -- No quedó nada.
-  r := r || ('Sin datos: cuentas de prueba que quedaron|0|' || (select count(*) from auth.users where email like 'juandapo+forja-%@gmail.com'));
+  r := r || ('Sin datos: cuentas de prueba que quedaron|0|' || (select count(*) from auth.users where email like 'forja-%@example.invalid'));
   r := r || ('Sin datos: cartas de prueba que quedaron|0|' || (select count(*) from public.cards where slug like 'fj-' || v_s || '%'));
   r := r || ('Sin datos: expansión oculta de prueba que quedó|0|' || (select count(*) from public.card_sets where slug = 'forja-oculta-' || v_s));
   r := r || ('Sin datos: forjas, cartas y monedas de las cuentas de prueba|0|' ||

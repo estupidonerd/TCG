@@ -18,11 +18,17 @@ export type GiftFormInput = {
   audience: GiftAudience;
   // Texto tal como lo pegó el admin; el servidor lo separa en correos.
   emailsText: string;
+  // Jugadores elegidos uno a uno (se pueden combinar con los correos).
+  userIds: string[];
 };
+
+export type GiftError = { error: string };
 
 export type GiftReview = {
   recipients_count: number;
   not_found: string[];
+  // Jugadores elegidos cuya cuenta ya no existe.
+  missing_players?: number;
   cards: { card_id: string; name: string; rarity: Rarity; quantity: number }[];
   total_copies: number;
   packs: { pack_type_id: string; name: string; cards_count: number; quantity: number }[];

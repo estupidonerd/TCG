@@ -186,10 +186,10 @@ begin
   begin
     -- ===== Datos conocidos (todo se deshace al final) =====
     insert into auth.users (id, email, raw_user_meta_data) values
-      (v_a, 'juandapo+tienda-a-' || v_a || '@gmail.com', '{"full_name":"Prueba A"}'),
-      (v_b, 'juandapo+tienda-b-' || v_b || '@gmail.com', '{"full_name":"Prueba B"}'),
-      (v_c, 'juandapo+tienda-c-' || v_c || '@gmail.com', '{"full_name":"Prueba C"}'),
-      (v_p, 'juandapo+tienda-p-' || v_p || '@gmail.com', '{"full_name":"Prueba P"}');
+      (v_a, 'tienda-a-' || v_a || '@example.invalid', '{"full_name":"Prueba A"}'),
+      (v_b, 'tienda-b-' || v_b || '@example.invalid', '{"full_name":"Prueba B"}'),
+      (v_c, 'tienda-c-' || v_c || '@example.invalid', '{"full_name":"Prueba C"}'),
+      (v_p, 'tienda-p-' || v_p || '@example.invalid', '{"full_name":"Prueba P"}');
     update public.card_sets set is_active = false where id <> v_s1;
     update public.card_sets set is_active = true where id = v_s1;
     insert into public.card_sets (id, name, slug, is_active) values
@@ -640,7 +640,7 @@ begin
   end;
 
   -- No quedó nada.
-  r := r || ('Sin datos: cuentas de prueba que quedaron|0|' || (select count(*) from auth.users where email like 'juandapo+tienda-%@gmail.com'));
+  r := r || ('Sin datos: cuentas de prueba que quedaron|0|' || (select count(*) from auth.users where email like 'tienda-%@example.invalid'));
   r := r || ('Sin datos: cartas, expansiones y sobres de prueba que quedaron|0|' ||
     ((select count(*) from public.cards where slug like 'ti-' || v_s || '%') + (select count(*) from public.card_sets where slug like 'tienda-%-' || v_s) +
      (select count(*) from public.pack_types where name like '%' || v_s)));

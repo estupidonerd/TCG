@@ -267,8 +267,8 @@ begin
   begin
     -- ===== Datos conocidos (todo se deshace al final) =====
     insert into auth.users (id, email, raw_user_meta_data) values
-      (v_a, 'juandapo+obj-a-' || v_a || '@gmail.com', '{"full_name":"Prueba A"}'),
-      (v_b, 'juandapo+obj-b-' || v_b || '@gmail.com', '{"full_name":"Prueba B"}');
+      (v_a, 'obj-a-' || v_a || '@example.invalid', '{"full_name":"Prueba A"}'),
+      (v_b, 'obj-b-' || v_b || '@example.invalid', '{"full_name":"Prueba B"}');
     update public.card_sets set is_active = false;
     insert into public.card_sets (id, name, slug, is_active) values
       (sa, 'OBJ A ' || v_s, 'obj-a-' || v_s, true),
@@ -571,7 +571,7 @@ begin
   end;
 
   -- No quedó nada.
-  r := r || ('Sin datos: cuentas de prueba que quedaron|0|' || (select count(*) from auth.users where email like 'juandapo+obj-%@gmail.com'));
+  r := r || ('Sin datos: cuentas de prueba que quedaron|0|' || (select count(*) from auth.users where email like 'obj-%@example.invalid'));
   r := r || ('Sin datos: cartas, expansiones y artículos de prueba|0|' ||
     ((select count(*) from public.cards where slug like 'obj-' || v_s || '%') +
      (select count(*) from public.card_sets where slug like 'obj-_-' || v_s) +

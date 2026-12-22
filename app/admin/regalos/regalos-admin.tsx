@@ -4,13 +4,14 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { FormField, fieldInputClass } from "@/components/admin/form-field";
 import { ErrorMessage } from "@/components/admin/submit-button";
+import { PlayerSearch } from "@/components/admin/player-search";
+import type { PlayerOption } from "@/lib/admin/search-players";
 import { formatColombiaDateTime } from "@/lib/utils/colombia-time";
 import { RARITY_LABELS } from "@/lib/supabase/types";
 import { GiftCardsField, type GiftPickableCard } from "./gift-cards-field";
 import { GiftPacksField } from "./gift-packs-field";
 import { cancelGiftBatch, getGiftBatchDetail, reviewGift, sendGift } from "./actions";
 import type {
-  GiftAudience,
   GiftBatchDetail,
   GiftBatchRow,
   GiftCardInput,
@@ -21,6 +22,8 @@ import type {
 } from "./types";
 
 const MESSAGE_MAX = 300;
+// Tope de destinatarios por regalo, entre jugadores y correos (lo exige la base).
+const RECIPIENTS_MAX = 2000;
 
 type Tab = "nuevo" | "enviados";
 
@@ -86,8 +89,11 @@ function NewGift({
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
-  const [audience, setAudience] = useState<GiftAudience>("emails");
+  // «Por jugador» y «Por correo» se pueden combinar; «Todos» excluye a las otras dos.
+  const [to, setTo] = useState({ players: false, emails: true, all: false });
   const [emailsText, setEmailsText] = useState("");
+  const [players, setPlayers] = useState<PlayerOption[]>([]);
+  const [playerTerm, setPlayerTerm] = useState("");
   const [giftCards, setGiftCards] = useState<GiftCardInput[]>([]);
   const [giftPacks, setGiftPacks] = useState<GiftPackInput[]>([]);
   const [packTypeId, setPackTypeId] = useState("");
@@ -111,17 +117,22 @@ function NewGift({
     packTypeId: packTypeId || null,
     cards: giftCards,
     packs: giftPacks,
-    audience,
-    emailsText,
+    audience: to.all ? "all" : "emails",
+    emailsText: to.emails && !to.all ? emailsText : "",
+    userIds: to.players && !to.all ? players.map((p) => p.id) : [],
   };
+  const uniqueEmails = new Set(input.emailsText.toLowerCase().split(/[\s,;]+/).filter(Boolean)).size;
+  const listed = input.userIds.length + uniqueEmails;
   const snapshot = JSON.stringify(input);
   // Si el admin cambia cualquier cosa después de revisar, hay que revisar de nuevo.
   const reviewIsCurrent = review !== null && reviewedSnapshot === snapshot;
-  const needsAllWord = audience === "all" && confirmWord.trim() !== "TODOS";
+  const needsAllWord = to.all && confirmWord.trim() !== "TODOS";
 
   const reset = () => {
-    setAudience("emails");
+    setTo({ players: false, emails: true, all: false });
     setEmailsText("");
+    setPlayers([]);
+    setPlayerTerm("");
     setGiftCards([]);
     setGiftPacks([]);
     setPackTypeId("");
@@ -142,11 +153,19 @@ function NewGift({
     if (giftCards.length === 0 && giftPacks.length === 0) {
       return setError("Elige al menos una carta o un sobre.");
     }
-    if (audience === "emails" && !emailsText.trim()) return setError("Pega al menos un correo.");
+    if (!to.all && !to.players && !to.emails) return setError("Elige a quién enviar el regalo.");
+    if (!to.all && listed === 0) {
+      return setError(to.players && !to.emails ? "Elige al menos un jugador." : to.players ? "Elige un jugador o pega un correo." : "Pega al menos un correo.");
+    }
 
     startTransition(async () => {
       try {
         const result = await reviewGift(input);
+        if ("error" in result) {
+          setReview(null);
+          setError(result.error);
+          return;
+        }
         setReview(result);
         setReviewedSnapshot(snapshot);
         setConfirmWord("");
@@ -165,6 +184,12 @@ function NewGift({
     startTransition(async () => {
       try {
         const result = await sendGift(input, confirmWord);
+        if ("error" in result) {
+          sendingRef.current = false;
+          setSending(false);
+          setError(result.error);
+          return;
+        }
         setSent(result);
         router.refresh();
       } catch (err) {
@@ -227,23 +252,77 @@ function NewGift({
         <div className="flex flex-wrap gap-4 text-sm">
           {(
             [
+              ["players", "Por jugador"],
               ["emails", "Por correo"],
               ["all", "Todos los jugadores"],
             ] as const
-          ).map(([value, label]) => (
-            <label key={value} className="flex cursor-pointer items-center gap-2 font-semibold">
+          ).map(([key, label]) => (
+            <label key={key} className="flex cursor-pointer items-center gap-2 font-semibold">
               <input
-                type="radio"
-                name="audience"
-                value={value}
-                checked={audience === value}
-                onChange={() => setAudience(value)}
+                type="checkbox"
+                checked={to[key]}
+                onChange={(e) => {
+                  const on = e.target.checked;
+                  setTo((current) =>
+                    key === "all" ? { players: false, emails: false, all: on } : { ...current, all: false, [key]: on },
+                  );
+                }}
               />
               {label}
             </label>
           ))}
         </div>
-        {audience === "emails" ? (
+
+        {to.all ? (
+          <p className="text-sm text-marca-noche/70">
+            Lo recibirán todas las cuentas existentes, menos las baneadas. No se combina con jugadores ni correos.
+          </p>
+        ) : (
+          <p className="text-xs text-marca-noche/60">
+            Puedes combinar jugadores y correos: cada cuenta recibe un solo regalo. Tope: {RECIPIENTS_MAX} entre los dos.
+          </p>
+        )}
+
+        {to.players && (
+          <div className="flex flex-col gap-2">
+            <PlayerSearch
+              term={playerTerm}
+              onTermChange={setPlayerTerm}
+              onPick={(player) => {
+                setPlayers((current) => (current.some((p) => p.id === player.id) ? current : [...current, player]));
+                setPlayerTerm("");
+              }}
+              onError={setError}
+              label="Buscar jugador"
+              hint="Por nombre, código de jugador o correo."
+              showBanned
+              exclude={new Set(players.map((p) => p.id))}
+            />
+            {players.length > 0 && (
+              <ul aria-label="Jugadores elegidos" className="flex flex-wrap gap-2">
+                {players.map((p) => (
+                  <li key={p.id} className="flex items-center gap-2 rounded-full border border-marca-violeta/40 bg-marca-violeta/10 py-1 pl-3 pr-1 text-sm">
+                    <span className="font-semibold">{p.name ?? "Sin nombre"}</span>
+                    <span className="text-xs text-marca-noche/60">{p.code}</span>
+                    {p.banned && (
+                      <span className="rounded bg-marca-rojo px-1.5 py-0.5 text-xs font-bold uppercase text-marca-claro">Suspendida</span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setPlayers((current) => current.filter((x) => x.id !== p.id))}
+                      aria-label={`Quitar a ${p.name ?? p.code}`}
+                      className="flex h-6 w-6 items-center justify-center rounded-full font-bold hover:bg-marca-violeta/20"
+                    >
+                      ×
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+
+        {to.emails && (
           <FormField label="Correos" hint="Uno o varios, separados por espacios, comas, punto y coma o saltos de línea.">
             <textarea
               value={emailsText}
@@ -253,9 +332,11 @@ function NewGift({
               className={fieldInputClass}
             />
           </FormField>
-        ) : (
-          <p className="text-sm text-marca-noche/70">
-            Lo recibirán todas las cuentas existentes, menos las baneadas.
+        )}
+
+        {listed > RECIPIENTS_MAX && (
+          <p role="alert" className="rounded bg-marca-amarillo/30 px-3 py-2 text-sm font-semibold text-marca-noche">
+            Llevas {listed} entre jugadores y correos; el tope es {RECIPIENTS_MAX} por regalo. Quita algunos o haz otro regalo.
           </p>
         )}
       </fieldset>
@@ -355,6 +436,14 @@ function NewGift({
             </div>
           )}
 
+          {Boolean(review.missing_players) && (
+            <p className="rounded bg-marca-amarillo/30 px-3 py-2 text-sm font-semibold text-marca-noche">
+              {review.missing_players === 1
+                ? "1 de los jugadores elegidos ya no tiene cuenta y no recibirá nada."
+                : `${review.missing_players} de los jugadores elegidos ya no tienen cuenta y no recibirán nada.`}
+            </p>
+          )}
+
           {review.cards.length > 0 && (
             <div className="flex flex-col gap-1 text-sm">
               <p className="font-semibold text-marca-noche">
@@ -400,7 +489,7 @@ function NewGift({
 
           {reviewIsCurrent && review.recipients_count > 0 && (
             <div className="flex flex-col gap-3 border-t border-marca-noche/10 pt-3">
-              {audience === "all" && (
+              {to.all && (
                 <FormField label="Para enviar a todos los jugadores, escribe TODOS">
                   <input
                     type="text"
