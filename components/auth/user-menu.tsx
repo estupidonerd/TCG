@@ -90,7 +90,7 @@ export function UserMenu() {
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label="Menú de usuario"
-        className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border-2 border-fg bg-accent text-sm font-bold text-on-primary shadow-sm"
+        className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border-2 border-fg bg-accent text-sm font-bold text-on-primary shadow-sm transition-colors hover:border-accent"
       >
         {avatarUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- avatar remoto (Google), sin necesidad de optimización de next/image
