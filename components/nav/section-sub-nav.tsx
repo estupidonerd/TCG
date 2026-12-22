@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { usePackOpening } from "@/components/providers/pack-opening-provider";
 import { useChallenges } from "@/components/providers/challenges-provider";
 import { SeasonDot } from "@/components/challenges/seasons/season-dot";
+import { DailyTabDot, WeeklyTabDot } from "@/components/challenges/tab-dots";
 import { ARCADE_BASE, arcadePath } from "@/lib/challenges/routes";
 import { enabledTabs, hasAnyTab } from "@/lib/challenges/types";
 import { SubNav, isSubNavItemActive, type SubNavItem } from "./sub-nav";
@@ -18,6 +19,9 @@ type Section = { label: string; parentHref: string; items: SubNavItem[] };
 // de una carta. Para sumar otra sección fija, se agrega aquí con sus pestañas.
 // La de los retos no está aquí porque su nombre y sus pestañas activas vienen de
 // la base: se arma abajo, dentro del componente.
+// Las subpestañas de Arcade que avisan con un puntico cuando tienen algo pendiente.
+const ARCADE_DOTS = { daily: <DailyTabDot />, weekly: <WeeklyTabDot />, season: <SeasonDot /> } as const;
+
 const SECTIONS: Section[] = [
   {
     label: "Secciones de tu colección",
@@ -47,8 +51,8 @@ export function SectionSubNav() {
           items: enabledTabs(challenges.enabled).map((t) => ({
             href: arcadePath(t.path),
             label: t.label,
-            // La subpestaña Temporada lleva su propio puntico cuando hay novedades.
-            dot: t.slot === "season" ? <SeasonDot /> : undefined,
+            // Diario, Semanal y Temporada llevan su propio puntico cuando hay algo pendiente.
+            dot: t.slot === "daily" || t.slot === "weekly" || t.slot === "season" ? ARCADE_DOTS[t.slot] : undefined,
           })),
         },
       ]
