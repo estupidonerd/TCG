@@ -85,18 +85,6 @@ export async function saveRule(ruleId: string, form: RuleForm, dryRun: boolean):
 // Jugadores
 // ---------------------------------------------------------------------------
 
-export type PlayerOption = { id: string; name: string | null; code: string | null; email: string };
-
-export async function searchPlayers(term: string): Promise<Result<{ players: PlayerOption[] }>> {
-  const { admin } = await context();
-  const search = term.trim().slice(0, 200);
-  if (search.length < 2) return { ok: true, players: [] };
-  const { data, error } = await admin.rpc("admin_list_users", { p_search: search, p_limit: 8, p_offset: 0 });
-  if (error) return dbError(error);
-  const rows = (data ?? []) as { id: string; display_name: string | null; player_code: string | null; email: string | null }[];
-  return { ok: true, players: rows.map((u) => ({ id: u.id, name: u.display_name, code: u.player_code, email: u.email ?? "" })) };
-}
-
 export type CustomForm = ScheduleForm & FirstPack & { note: string };
 
 // Una programación personalizada. rowId lo genera el formulario (guardar dos veces no duplica).

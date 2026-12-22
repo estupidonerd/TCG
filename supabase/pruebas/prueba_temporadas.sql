@@ -229,7 +229,7 @@ begin
     for v_i in 1..41 loop
       u := u || gen_random_uuid();
       insert into auth.users (id, email, raw_user_meta_data)
-      values (u[v_i], 'juandapo+temp-' || v_i || '-' || v_tag || '@gmail.com', jsonb_build_object('full_name', 'JugadorTest_' || v_i));
+      values (u[v_i], 'temp-' || v_i || '-' || v_tag || '@example.invalid', jsonb_build_object('full_name', 'JugadorTest_' || v_i));
       update public.profiles set display_name = 'JugadorTest_' || v_i where id = u[v_i];
     end loop;
     update public.card_sets set is_active = false where id <> v_set;
@@ -394,7 +394,7 @@ begin
       (select (x ->> 'position') from jsonb_array_elements(j) x where x ->> 'user_id' = u[1]::text));
     r := r || ('La lista privada del admin trae los 40 con correo, nombre y total|40 · sí · sí|' ||
       jsonb_array_length(j) || ' · ' ||
-      case when (j -> 0 ->> 'email') like 'juandapo+temp-40-%' then 'sí' else 'no' end || ' · ' ||
+      case when (j -> 0 ->> 'email') like 'temp-40-%' then 'sí' else 'no' end || ' · ' ||
       case when (j -> 0 ->> 'display_name') = 'JugadorTest_40' and (j -> 0 ->> 'total') = '500' then 'sí' else 'no' end);
     r := r || ('Pedir 0 filas de la lista se rechaza|Se pueden pedir de 1 a 1000 filas.|' || pg_temp.err_servicio('public.admin_season_leaderboard(''' || v_s1 || '''::uuid, 0)'));
 
@@ -850,12 +850,12 @@ begin
   end;
 
   -- No quedó nada.
-  r := r || ('Sin datos: cuentas de prueba que quedaron|0|' || (select count(*) from auth.users where email like 'juandapo+temp-%@gmail.com'));
+  r := r || ('Sin datos: cuentas de prueba que quedaron|0|' || (select count(*) from auth.users where email like 'temp-%@example.invalid'));
   r := r || ('Sin datos: cartas de prueba que quedaron|0|' || (select count(*) from public.cards where slug like 'tp-' || v_tag || '%'));
   -- Las temporadas reales que ya hubiera en el proyecto (creadas desde el admin) no cuentan: se compara con las de antes.
   r := r || ('Sin datos: las temporadas son las mismas de antes y no quedan totales de prueba|0 · 0|' ||
     ((select count(*) from public.seasons) - v_temporadas_antes) || ' · ' ||
-    (select count(*) from public.season_user_totals where user_id in (select id from auth.users where email like 'juandapo+temp-%@gmail.com')));
+    (select count(*) from public.season_user_totals where user_id in (select id from auth.users where email like 'temp-%@example.invalid')));
   r := r || ('El reloj de pruebas quedó como estaba|' || v_clock_antes || '|' || (select allow_test_clock::text || '/' || test_clock_offset_minutes::text from public.game_settings where id = true));
   r := r || ('Las cartas activas siguen siendo las mismas|' || v_activas_antes || '|' || (select count(*) from public.cards where is_active));
   r := r || ('Los ajustes de temporada quedaron como estaban (franjas por defecto)|[1, 5, 10, 25, 50]|' || (select season_band_thresholds::text from public.game_settings where id = true));

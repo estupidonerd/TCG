@@ -270,17 +270,17 @@ begin
     update public.cards set is_active = false;
     update public.card_sets set is_active = false;
     insert into auth.users (id, email, raw_user_meta_data) values
-      (ua, 'juandapo+med-a-' || ua || '@gmail.com', '{"full_name":"Prueba A"}'),
-      (ub, 'juandapo+med-b-' || ub || '@gmail.com', '{"full_name":"Prueba B"}'),
-      (uc, 'juandapo+med-c-' || uc || '@gmail.com', '{"full_name":"Prueba C"}'),
-      (ud, 'juandapo+med-d-' || ud || '@gmail.com', '{"full_name":"Prueba D"}'),
-      (ue, 'juandapo+med-e-' || ue || '@gmail.com', '{"full_name":"Prueba E"}'),
-      (uf, 'juandapo+med-f-' || uf || '@gmail.com', '{"full_name":"Prueba F"}'),
-      (ug, 'juandapo+med-g-' || ug || '@gmail.com', '{"full_name":"Prueba G"}'),
-      (t1, 'juandapo+med-t1-' || t1 || '@gmail.com', '{}'),
-      (t2, 'juandapo+med-t2-' || t2 || '@gmail.com', '{}'),
-      (t3, 'juandapo+med-t3-' || t3 || '@gmail.com', '{}'),
-      (t4, 'juandapo+med-t4-' || t4 || '@gmail.com', '{}');
+      (ua, 'med-a-' || ua || '@example.invalid', '{"full_name":"Prueba A"}'),
+      (ub, 'med-b-' || ub || '@example.invalid', '{"full_name":"Prueba B"}'),
+      (uc, 'med-c-' || uc || '@example.invalid', '{"full_name":"Prueba C"}'),
+      (ud, 'med-d-' || ud || '@example.invalid', '{"full_name":"Prueba D"}'),
+      (ue, 'med-e-' || ue || '@example.invalid', '{"full_name":"Prueba E"}'),
+      (uf, 'med-f-' || uf || '@example.invalid', '{"full_name":"Prueba F"}'),
+      (ug, 'med-g-' || ug || '@example.invalid', '{"full_name":"Prueba G"}'),
+      (t1, 'med-t1-' || t1 || '@example.invalid', '{}'),
+      (t2, 'med-t2-' || t2 || '@example.invalid', '{}'),
+      (t3, 'med-t3-' || t3 || '@example.invalid', '{}'),
+      (t4, 'med-t4-' || t4 || '@example.invalid', '{}');
     update public.profiles set trade_default = 'publicas' where id in (ua, ub, uc, ud, ue, uf);
     insert into public.card_sets (id, name, slug, is_active, released_at) values
       (s1, 'MED Uno ' || v_s, 'med-1-' || v_s, true, timestamptz '2020-01-01'),
@@ -803,7 +803,7 @@ begin
     -- Las 4 cartas de medalla (rc3 común, r2 rara, e2 épica, l2 legendaria) están ACTIVAS en expansiones activas. Cada vía de
     -- sorteo o entrega al azar se prueba en un universo donde la de medalla sería la única (o una de las únicas) posibles.
     update public.medals set is_active = false;
-    insert into auth.users (id, email, raw_user_meta_data) values (ux, 'juandapo+med-x-' || ux || '@gmail.com', '{"full_name":"Prueba X"}');
+    insert into auth.users (id, email, raw_user_meta_data) values (ux, 'med-x-' || ux || '@example.invalid', '{"full_name":"Prueba X"}');
     perform public.grant_coins(ux, 100000, 'admin_gift', 'prueba', 'med-x', 'med-x-' || ux);
     r := r || ('Premisa: las 4 cartas de medalla de la prueba están activas, en expansión activa y marcadas|4|' ||
                (select count(*) from public.cards c join public.card_sets s on s.id = c.set_id
@@ -960,7 +960,7 @@ begin
   end;
 
   -- ======================== 12. NO QUEDÓ NADA ========================
-  r := r || ('Sin datos: cuentas de prueba que quedaron|0|' || (select count(*) from auth.users where email like 'juandapo+med-%@gmail.com'));
+  r := r || ('Sin datos: cuentas de prueba que quedaron|0|' || (select count(*) from auth.users where email like 'med-%@example.invalid'));
   r := r || ('Sin datos: cartas, expansiones y sobres de prueba que quedaron|0|' ||
              ((select count(*) from public.cards where slug like 'med-%') + (select count(*) from public.card_sets where slug like 'med-%') +
               (select count(*) from public.pack_types where name like 'MED %')));

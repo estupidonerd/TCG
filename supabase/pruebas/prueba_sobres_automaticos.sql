@@ -163,10 +163,10 @@ begin
     update public.medals set is_active = false;
 
     insert into auth.users (id, email, raw_user_meta_data) values
-      (adm, 'juandapo+temp-adm-' || v_tag || '@gmail.com', '{"full_name":"SA Admin"}'),
-      (j1, 'juandapo+temp-j1-' || v_tag || '@gmail.com', '{"full_name":"SA Uno"}'),
-      (j2, 'juandapo+temp-j2-' || v_tag || '@gmail.com', '{"full_name":"SA Dos"}'),
-      (j3, 'juandapo+temp-j3-' || v_tag || '@gmail.com', '{"full_name":"SA Tres"}');
+      (adm, 'temp-adm-' || v_tag || '@example.invalid', '{"full_name":"SA Admin"}'),
+      (j1, 'temp-j1-' || v_tag || '@example.invalid', '{"full_name":"SA Uno"}'),
+      (j2, 'temp-j2-' || v_tag || '@example.invalid', '{"full_name":"SA Dos"}'),
+      (j3, 'temp-j3-' || v_tag || '@example.invalid', '{"full_name":"SA Tres"}');
     update public.profiles set is_admin = true where id = adm;
 
     insert into public.card_sets (id, name, slug, is_active) values
@@ -218,7 +218,7 @@ begin
     v := public.admin_save_pack_rule(adm, r_nuevos, jsonb_build_object('name', 'SA Nuevos ' || v_tag, 'pack_type_id', p2, 'audience', 'everyone',
       'cadence', 'monthly', 'day_of_month', 10, 'quantity', 2, 'first_immediately', true));
     r := r || ('Sin aplicar a existentes: nadie recibe nada al guardar|0 · 0|' || (v ->> 'new_players') || ' · ' || (v ->> 'immediate'));
-    insert into auth.users (id, email, raw_user_meta_data) values (nueva, 'juandapo+temp-nueva-' || v_tag || '@gmail.com', '{"full_name":"SA Nueva"}');
+    insert into auth.users (id, email, raw_user_meta_data) values (nueva, 'temp-nueva-' || v_tag || '@example.invalid', '{"full_name":"SA Nueva"}');
     update public.profiles set created_at = now() + interval '1 second' where id = nueva;
     perform pg_temp.como(nueva, 'public.get_my_pack_schedules()');
     r := r || ('Cuenta nueva: al entrar recibe el primer sobre de la regla de nuevos|2|' || pg_temp.guardados(r_nuevos, nueva));
@@ -297,7 +297,7 @@ begin
     v := pg_temp.como(j1, 'public.get_my_pack_schedules()');
     r := r || ('Regla apagada: no acumula y lo guardado se ve sin fecha|1 · sin fecha|' || pg_temp.guardados(r_todos, j1) || ' · ' || coalesce(v -> 0 ->> 'next_due_day', 'sin fecha'));
     r := r || ('Regla apagada: lo guardado se puede reclamar|1|' || (pg_temp.como(j2, format('public.claim_scheduled_pack(%L)', pg_temp.fila(r_todos, j2))) -> 'cards' is not null)::integer);
-    insert into auth.users (id, email, raw_user_meta_data) values (tarde, 'juandapo+temp-tarde-' || v_tag || '@gmail.com', '{"full_name":"SA Tarde"}');
+    insert into auth.users (id, email, raw_user_meta_data) values (tarde, 'temp-tarde-' || v_tag || '@example.invalid', '{"full_name":"SA Tarde"}');
     update public.profiles set created_at = now() + interval '2 seconds' where id = tarde;
     perform public.admin_save_pack_rule(adm, r_todos, d_todos);
     perform pg_temp.como(j1, 'public.get_my_pack_schedules()');
@@ -365,7 +365,7 @@ begin
       'cadence', 'every_days', 'every_days', 10, 'first_immediately', true, 'is_active', false));
 
     -- ======================== 7. LISTA, PERSONALIZADAS Y MASIVO ========================
-    v := public.admin_lookup_emails(adm, array['  JUANDAPO+TEMP-J1-' || upper(v_tag) || '@gmail.com ', 'juandapo+temp-j1-' || v_tag || '@gmail.com', 'nadie-' || v_tag || '@ejemplo.invalid']);
+    v := public.admin_lookup_emails(adm, array['  TEMP-J1-' || upper(v_tag) || '@example.invalid ', 'temp-j1-' || v_tag || '@example.invalid', 'nadie-' || v_tag || '@ejemplo.invalid']);
     r := r || ('Correos: normaliza, quita repetidos y separa los que no tienen cuenta|1 · 1 · SA Uno|' ||
       jsonb_array_length(v -> 'found') || ' · ' || jsonb_array_length(v -> 'not_found') || ' · ' || (v -> 'found' -> 0 ->> 'name'));
     r := r || ('Correos: más de 500 por operación se rechaza|Máximo 500 correos por operación.|' ||
@@ -373,13 +373,13 @@ begin
 
     v := public.admin_save_pack_rule(adm, r_lista, jsonb_build_object('name', 'SA Lista ' || v_tag, 'pack_type_id', p1, 'audience', 'list',
       'cadence', 'monthly', 'day_of_month', 5),
-      array['juandapo+temp-j1-' || v_tag || '@gmail.com', 'juandapo+temp-j2-' || v_tag || '@gmail.com', 'nadie-' || v_tag || '@ejemplo.invalid']);
+      array['temp-j1-' || v_tag || '@example.invalid', 'temp-j2-' || v_tag || '@example.invalid', 'nadie-' || v_tag || '@ejemplo.invalid']);
     r := r || ('Lista: crea filas solo para los correos con cuenta|2 · 1 · sin fila|' || (v ->> 'new_players') || ' · ' || jsonb_array_length(v -> 'not_found') || ' · ' || pg_temp.guardados(r_lista, j3));
     perform pg_temp.como(j3, 'public.get_my_pack_schedules()');
     r := r || ('Lista: quien no está no la recibe al entrar|sin fila|' || pg_temp.guardados(r_lista, j3));
     perform public.admin_remove_pack_schedules(adm, array[pg_temp.fila(r_lista, j1)]);
     v := public.admin_save_pack_rule(adm, r_lista, jsonb_build_object('name', 'SA Lista ' || v_tag, 'pack_type_id', p1, 'audience', 'list',
-      'cadence', 'monthly', 'day_of_month', 5), array['juandapo+temp-j1-' || v_tag || '@gmail.com']);
+      'cadence', 'monthly', 'day_of_month', 5), array['temp-j1-' || v_tag || '@example.invalid']);
     r := r || ('Lista: volver a pegar el correo de uno quitado lo devuelve|1 · 1|' || (v ->> 'new_players') || ' · ' ||
       (select count(*) from public.pack_rule_players where id = pg_temp.fila(r_lista, j1) and removed_at is null));
 
@@ -400,7 +400,7 @@ begin
     perform public.admin_update_pack_schedules(adm, array[fila_d], '{"max_stored":null}');
     r := r || ('Editar: máximo «sin límite»|sin límite|' || (select coalesce(max_stored::text, 'sin límite') from public.pack_rule_players where id = fila_d));
     r := r || ('La lista del admin trae correo y no trae quitadas|1 · 0|' ||
-      (select (count(*) filter (where x ->> 'id' = fila_p::text and x ->> 'email' like 'juandapo+temp-j3-%'))::text || ' · ' ||
+      (select (count(*) filter (where x ->> 'id' = fila_p::text and x ->> 'email' like 'temp-j3-%'))::text || ' · ' ||
               count(*) filter (where x ->> 'id' = pg_temp.fila(r_todos, j1)::text) from jsonb_array_elements(public.admin_list_pack_schedules(adm)) x));
 
     v := public.admin_apply_pack_schedules(adm, array[j1, j3], jsonb_build_object('pack_type_id', p2, 'cadence', 'every_days', 'every_days', 30, 'quantity', 1, 'first', 'now'), 'skip', true);
@@ -479,7 +479,7 @@ begin
       end if;
   end;
 
-  r := r || ('Sin datos: cuentas de prueba que quedaron|0|' || (select count(*) from auth.users where email like 'juandapo+temp-%' || v_tag || '@gmail.com'));
+  r := r || ('Sin datos: cuentas de prueba que quedaron|0|' || (select count(*) from auth.users where email like 'temp-%' || v_tag || '@example.invalid'));
   r := r || ('Sin datos: las reglas y programaciones son las de antes|' || v_reglas || ' · ' || v_programaciones || '|' ||
     (select count(*) from public.pack_rules) || ' · ' || (select count(*) from public.pack_rule_players));
   r := r || ('El reloj de pruebas quedó como estaba|' || v_reloj || '|' || (select allow_test_clock::text || '/' || test_clock_offset_minutes::text from public.game_settings where id = true));

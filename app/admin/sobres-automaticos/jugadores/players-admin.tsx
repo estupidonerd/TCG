@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition, type FormEvent } from "react";
+import { useMemo, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { FormField, fieldInputClass } from "@/components/admin/form-field";
 import { ErrorMessage, SubmitButton } from "@/components/admin/submit-button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { PlayerSearch } from "@/components/admin/player-search";
+import type { PlayerOption } from "@/lib/admin/search-players";
 import {
   CUSTOM_RULE,
   EMPTY_SCHEDULE,
@@ -27,10 +29,8 @@ import {
 import {
   createSchedule,
   removeSchedules,
-  searchPlayers,
   updateSchedules,
   type CustomForm,
-  type PlayerOption,
   type SchedulePatch,
 } from "../actions";
 import type { PackTypeOption } from "../data";
@@ -521,30 +521,10 @@ function CustomSchedule({ packTypes, onClose }: { packTypes: PackTypeOption[]; o
   const [rowId] = useState(() => crypto.randomUUID());
   const [form, setForm] = useState<CustomForm>(EMPTY_CUSTOM);
   const [term, setTerm] = useState("");
-  const [options, setOptions] = useState<PlayerOption[]>([]);
   const [player, setPlayer] = useState<PlayerOption | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const set = (patch: Partial<CustomForm>) => setForm((f) => ({ ...f, ...patch }));
-
-  // Busca mientras se escribe, con una pausa corta.
-  useEffect(() => {
-    if (player || term.trim().length < 2) {
-      setOptions([]);
-      return;
-    }
-    let cancelled = false;
-    const id = window.setTimeout(async () => {
-      const result = await searchPlayers(term);
-      if (cancelled) return;
-      if (result.ok) setOptions(result.players);
-      else setError(result.error);
-    }, 300);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(id);
-    };
-  }, [term, player]);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -576,25 +556,7 @@ function CustomSchedule({ packTypes, onClose }: { packTypes: PackTypeOption[]; o
           </button>
         </p>
       ) : (
-        <div className="flex flex-col gap-2">
-          <FormField label="Jugador" hint={HELP.player}>
-            <input type="search" value={term} onChange={(e) => setTerm(e.target.value)} className={fieldInputClass} />
-          </FormField>
-          {options.length > 0 && (
-            <ul className="flex flex-col divide-y divide-marca-noche/10 rounded border border-marca-noche/15">
-              {options.map((o) => (
-                <li key={o.id}>
-                  <button type="button" onClick={() => setPlayer(o)} className="w-full px-3 py-2 text-left text-sm hover:bg-marca-violeta/10">
-                    <span className="font-semibold">{o.name ?? "Sin nombre"}</span>{" "}
-                    <span className="text-marca-noche/60">
-                      {o.code} · {o.email}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+        <PlayerSearch term={term} onTermChange={setTerm} onPick={setPlayer} onError={setError} label="Jugador" hint={HELP.player} showEmail />
       )}
       <ScheduleFields value={form} onChange={set} packTypes={packTypes} />
       <FirstPackFields value={form} onChange={set} options={["now", "days"]} />

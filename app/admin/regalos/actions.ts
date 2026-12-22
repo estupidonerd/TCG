@@ -3,9 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/admin/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { UUID_RE } from "@/lib/medals/admin";
 import type {
   GiftBatchDetail,
   GiftBatchRow,
+  GiftError,
   GiftFormInput,
   GiftPendingPlayer,
   GiftReview,
@@ -25,7 +27,10 @@ function parseEmails(text: string): string[] {
 }
 
 function rpcArgs(adminId: string, input: GiftFormInput, dryRun: boolean) {
+  const userIds = input.audience === "emails" ? input.userIds.filter((id) => UUID_RE.test(id)) : [];
   return {
+    // Solo si hay jugadores elegidos: sin ellos la llamada es la de siempre.
+    ...(userIds.length > 0 ? { p_user_ids: userIds } : {}),
     p_admin_id: adminId,
     p_title: input.title,
     p_message: input.message,
@@ -38,12 +43,18 @@ function rpcArgs(adminId: string, input: GiftFormInput, dryRun: boolean) {
   };
 }
 
+// Los mensajes que lanza la base (P0001) se muestran tal cual; se devuelven como dato porque en producción Next oculta
+// el mensaje de lo que se lanza.
+const giftError = (error: { message: string; code?: string }): GiftError => ({
+  error: error.code === "P0001" ? error.message : "No se pudo completar. Intenta de nuevo.",
+});
+
 // "Revisar": simulacro, no escribe nada.
-export async function reviewGift(input: GiftFormInput): Promise<GiftReview> {
+export async function reviewGift(input: GiftFormInput): Promise<GiftReview | GiftError> {
   const { user } = await requireAdmin();
   const admin = createAdminClient();
   const { data, error } = await admin.rpc("create_gift_batch", rpcArgs(user.id, input, true));
-  if (error) throw new Error(error.message);
+  if (error) return giftError(error);
   return data as GiftReview;
 }
 
@@ -52,14 +63,14 @@ export async function reviewGift(input: GiftFormInput): Promise<GiftReview> {
 export async function sendGift(
   input: GiftFormInput,
   confirmWord: string,
-): Promise<GiftSendResult> {
+): Promise<GiftSendResult | GiftError> {
   const { user } = await requireAdmin();
   if (input.audience === "all" && confirmWord.trim() !== "TODOS") {
-    throw new Error("Para enviar a todos los jugadores escribe la palabra TODOS.");
+    return { error: "Para enviar a todos los jugadores escribe la palabra TODOS." };
   }
   const admin = createAdminClient();
   const { data, error } = await admin.rpc("create_gift_batch", rpcArgs(user.id, input, false));
-  if (error) throw new Error(error.message);
+  if (error) return giftError(error);
   revalidatePath("/admin/regalos");
   return data as GiftSendResult;
 }
