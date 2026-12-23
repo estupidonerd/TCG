@@ -61,6 +61,11 @@ export function DeleteAccountView() {
         </p>
       )}
 
+      <p className="text-sm text-fg/70">
+        Tus datos salen del juego al instante, pero pueden quedar en copias de seguridad. Si quieres que también se borren de
+        ahí, escríbenos al correo de privacidad (está en la política).
+      </p>
+
       <div className="flex flex-col gap-2 sm:flex-row">
         <Link
           href="/ajustes"
