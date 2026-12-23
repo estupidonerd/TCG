@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { RULE_TYPES, describeRule, fieldValuesFromRule, ruleEvaluation, ruleFromFields, validateRule } from "./rules.ts";
+import { RULE_TYPES, paramsFromFields, ruleDef, describeRule, fieldValuesFromRule, ruleEvaluation, ruleFromFields, validateRule } from "./rules.ts";
 
 const A = "11111111-1111-4111-8111-111111111111";
 const B = "22222222-2222-4222-8222-222222222222";
 
-test("el registro trae los tres tipos de hoy", () => {
-  assert.deepEqual(RULE_TYPES, ["card_count", "time_window", "specific_cards"]);
+test("el registro trae los tres tipos de 1.3 y los diez de historial", () => {
+  assert.deepEqual(RULE_TYPES, ["card_count", "time_window", "specific_cards", "forge_successes", "forge_failures", "streak_best", "season_rank", "packs_opened", "trade_partners", "gift_recipients", "coins_earned", "shop_purchases", "daily_completed"]);
 });
 
 test("cuándo se revisa cada tipo", () => {
@@ -54,8 +54,8 @@ test("specific_cards: pide al menos una carta, valida los ids y quita repetidas"
 });
 
 test("un tipo que no está en el registro se rechaza", () => {
-  assert.equal(ruleFromFields("forge_successes", { threshold: "3" }).ok, false);
-  assert.equal(validateRule({ type: "forge_successes" }), "Ese tipo de regla no existe.");
+  assert.equal(ruleFromFields("tipo_que_no_existe", { threshold: "3" }).ok, false);
+  assert.equal(validateRule({ type: "tipo_que_no_existe" }), "Ese tipo de regla no existe.");
 });
 
 test("validateRule acepta las reglas bien formadas (las de la semilla) y rechaza las rotas", () => {
@@ -88,4 +88,19 @@ test("los valores del formulario salen de la regla guardada y vuelven a armar la
     const values = fieldValuesFromRule(rule);
     assert.deepEqual(ruleFromFields(rule.type, values), { ok: true, rule });
   }
+});
+
+test("reglas de historial (1.3.B): tipos, campo por nivel y rareza opcional", () => {
+  const history = ["forge_successes", "forge_failures", "streak_best", "season_rank", "packs_opened", "trade_partners", "gift_recipients", "coins_earned", "shop_purchases", "daily_completed"];
+  for (const type of history) {
+    const def = ruleDef(type);
+    assert.equal(def?.evaluation, "history", type);
+    assert.equal(def?.levelField, type === "season_rank" ? "rank" : "threshold", type);
+    assert.ok(describeRule({ type, threshold: 3, rank: 3 }).includes("3"), type);
+  }
+  assert.deepEqual(paramsFromFields("card_count", { rarity: "legendaria" }), { ok: true, params: { rarity: "legendaria" } });
+  assert.deepEqual(paramsFromFields("card_count", { rarity: "" }), { ok: true, params: {} });
+  assert.equal(paramsFromFields("card_count", { rarity: "mitica" }).ok, false);
+  assert.equal(describeRule({ type: "card_count", threshold: 10, rarity: "legendaria" }), "10 cartas legendarias distintas");
+  assert.equal(describeRule({ type: "season_rank", rank: 1 }), "Ganar una temporada");
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { MedalBadge, MedalIconOrGeneric, MedalTile } from "@/components/medals/medal-icon";
 import { useMedals } from "@/components/providers/medal-provider";
 import { createClient } from "@/lib/supabase/client";
@@ -14,8 +14,13 @@ import { formatColombiaDay } from "@/lib/utils/colombia-time";
 // consiguió no se listan ni se nombran: queda un aviso genérico de que hay más por descubrir, sin decir cuántas ni cuáles.
 // Se puede destacar cualquier nivel listado (uno solo a la vez): lo ven los demás junto a tu nombre en Amigos e
 // Intercambios.
-export function MedalsView({ initial }: { initial: MyMedals | null }) {
+export function MedalsView({ initial, awarded = 0 }: { initial: MyMedals | null; awarded?: number }) {
   const { refresh } = useMedals();
+  // Si al abrir la página se ganó algo, se vuelve a leer el estado para que salga la animación.
+  useEffect(() => {
+    if (awarded > 0) refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- refresh cambia en cada estado nuevo
+  }, [awarded]);
   const [data, setData] = useState<MyMedals | null>(initial);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);

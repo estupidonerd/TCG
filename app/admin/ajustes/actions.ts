@@ -7,6 +7,7 @@ import { parseGenreFrame, type GenreFrameUpdate } from "@/lib/cards/frame-admin"
 import { parseCoord } from "@/lib/cards/template";
 import { indexSetFrames } from "@/lib/cards/frame";
 import { parseDrawWeights } from "@/lib/packs/draw-weights";
+import { colombiaLocalToIso } from "@/lib/shop/admin";
 import type { Genre, Trait } from "@/lib/supabase/types";
 import { SAMPLE_CARD_COLUMNS, toSampleCard, type TemplateSampleCard } from "@/lib/admin/sample-cards";
 
@@ -384,4 +385,17 @@ export async function loadSampleCard(
   } catch (err) {
     return { error: err instanceof Error ? err.message : "No se pudo cargar la carta." };
   }
+}
+
+// Desde cuándo cuentan las medallas de historial (game_settings.medals_count_since). Vacío: cuenta todo.
+export async function updateMedalsCountSince(local: string): Promise<{ ok: true } | { error: string }> {
+  await requireAdmin();
+  const text = String(local).trim();
+  const since = text === "" ? null : colombiaLocalToIso(text);
+  if (text !== "" && since === null) return { error: "Elige una fecha y hora válidas." };
+  const admin = createAdminClient();
+  const { error } = await admin.from("game_settings").update({ medals_count_since: since }).eq("id", true);
+  if (error) return { error: "No se pudo guardar la fecha. Intenta de nuevo." };
+  revalidatePath("/admin/ajustes");
+  return { ok: true };
 }

@@ -1,20 +1,22 @@
 // Reglas de las medallas automáticas (1.3). Un registro por tipo: el formulario de /admin/medallas se arma solo a partir
 // de aquí (cada tipo declara sus campos) y la validación sale del mismo lugar. La base tiene su espejo en
 // medal_rule_trigger, medal_rule_valid y medal_rule_met (migración 20261108000000_medals): sumar un tipo nuevo es una
-// entrada aquí y una rama allá. La pieza 1.3.B suma forge_successes, streak_best y season_rank de esta misma forma.
+// entrada aquí y una rama allá. Las de historial (1.3.B) sacan su cifra de medal_metric.
 //
 // Las reglas viajan como jsonb en medals.auto_rule: {"type": "...", ...resto de campos}.
 
 export type MedalRule = { type: string; [field: string]: unknown };
 
 // Cuándo se revisa una regla: 'collection' = sola, cada vez que cambia la colección del jugador; 'on_demand' = solo con
-// el botón «Volver a evaluar ahora» del admin (no depende de nada que pase en el juego).
-export type RuleEvaluation = "collection" | "on_demand";
+// el botón «Volver a evaluar ahora» del admin (no depende de nada que pase en el juego); 'history' = cuando el jugador
+// entra al juego o abre /medallas (evaluate_my_medals, como mucho cada 5 minutos).
+export type RuleEvaluation = "collection" | "on_demand" | "history";
 
 export type RuleField =
   | { key: string; label: string; kind: "integer"; required: boolean; min: number; max: number; help?: string }
   | { key: string; label: string; kind: "date"; required: boolean; help?: string }
-  | { key: string; label: string; kind: "cards"; required: boolean; max: number; help?: string };
+  | { key: string; label: string; kind: "cards"; required: boolean; max: number; help?: string }
+  | { key: string; label: string; kind: "select"; required: boolean; options: { value: string; label: string }[]; help?: string };
 
 // Lo que escribe el formulario, campo por campo, antes de armar la regla.
 export type RuleFieldValues = Record<string, string | string[] | undefined>;
@@ -48,6 +50,27 @@ function formatDate(value: unknown): string {
   return `${d}/${m}/${y}`;
 }
 
+export const RARITY_OPTIONS = [
+  { value: "comun", label: "Comunes" },
+  { value: "rara", label: "Raras" },
+  { value: "epica", label: "Épicas" },
+  { value: "legendaria", label: "Legendarias" },
+];
+
+// Una regla de historial: un número que el jugador alcanza, contado por la base.
+function historyRule(type: string, label: string, fieldLabel: string, describe: (n: number) => string, help: string): RuleDef {
+  return {
+    type,
+    label,
+    evaluation: "history",
+    levelField: "threshold",
+    fields: [{ key: "threshold", label: fieldLabel, kind: "integer", required: true, min: 1, max: 999999, help }],
+    describe: (rule) => describe(Number(rule.threshold)),
+  };
+}
+
+const SINCE = "Cuenta desde la fecha de inicio de los conteos de Ajustes.";
+
 export const RULE_DEFS: RuleDef[] = [
   {
     type: "card_count",
@@ -64,8 +87,12 @@ export const RULE_DEFS: RuleDef[] = [
         max: 100000,
         help: "Cuenta cartas distintas, no copias. Entran también las secretas, las variantes y las inactivas que el jugador tenga.",
       },
+      { key: "rarity", label: "Solo de una rareza", kind: "select", required: false, options: RARITY_OPTIONS },
     ],
-    describe: (rule) => `${rule.threshold} cartas distintas`,
+    describe: (rule) => {
+      const rarity = RARITY_OPTIONS.find((o) => o.value === rule.rarity)?.label.toLowerCase();
+      return rarity ? `${rule.threshold} cartas ${rarity} distintas` : `${rule.threshold} cartas distintas`;
+    },
   },
   {
     type: "time_window",
@@ -107,6 +134,25 @@ export const RULE_DEFS: RuleDef[] = [
       return n === 1 ? "Tener 1 carta específica" : `Tener ${n} cartas específicas`;
     },
   },
+  historyRule("forge_successes", "Forjas exitosas", "Forjas exitosas necesarias", (n) => `${n} forjas exitosas`, SINCE),
+  historyRule("forge_failures", "Forjas fallidas", "Forjas fallidas necesarias", (n) => `${n} forjas fallidas`, `La forja segura no cuenta. ${SINCE}`),
+  historyRule("streak_best", "Mejor racha de retos", "Días de racha necesarios", (n) => `Racha de ${n} días`, "La mejor racha que haya tenido, aunque ya la haya perdido. No depende de la fecha de inicio."),
+  {
+    type: "season_rank",
+    label: "Puesto en una temporada",
+    evaluation: "history",
+    levelField: "rank",
+    fields: [
+      { key: "rank", label: "Puesto (ese o mejor)", kind: "integer", required: true, min: 1, max: 999999, help: `Se entrega cuando la temporada se anuncia. ${SINCE}` },
+    ],
+    describe: (rule) => (Number(rule.rank) === 1 ? "Ganar una temporada" : `Quedar en el puesto ${rule.rank} o mejor`),
+  },
+  historyRule("packs_opened", "Sobres abiertos", "Sobres necesarios", (n) => `${n} sobres abiertos`, "Cuenta desde que existe el contador. No depende de la fecha de inicio."),
+  historyRule("trade_partners", "Jugadores distintos con los que intercambió", "Jugadores distintos necesarios", (n) => `Intercambios con ${n} jugadores distintos`, `Con la misma persona cuenta una sola vez. ${SINCE}`),
+  historyRule("gift_recipients", "Jugadores distintos a los que regaló cartas", "Jugadores distintos necesarios", (n) => `Regalos a ${n} jugadores distintos`, `Intercambios aceptados en los que no recibió ninguna carta. ${SINCE}`),
+  historyRule("coins_earned", "Monedas ganadas", "Monedas necesarias", (n) => `${n} monedas ganadas`, `No cuentan los ajustes ni regalos del equipo, los reembolsos ni los gastos. ${SINCE}`),
+  historyRule("shop_purchases", "Compras en la tienda", "Compras necesarias", (n) => `${n} compras en la tienda`, SINCE),
+  historyRule("daily_completed", "Retos diarios completados", "Retos necesarios", (n) => `${n} retos completados`, `Responder todas las preguntas, acierte o no. Un escudo no cuenta. ${SINCE}`),
 ];
 
 export const RULE_TYPES = RULE_DEFS.map((def) => def.type);
@@ -145,6 +191,14 @@ function parseFields(def: RuleDef, fields: RuleField[], values: RuleFieldValues)
         return { ok: false, error: `${field.label}: tiene que estar entre ${field.min} y ${field.max}.` };
       }
       rule[field.key] = n;
+    } else if (field.kind === "select") {
+      const text = (typeof raw === "string" ? raw : "").trim();
+      if (text === "") {
+        if (field.required) return { ok: false, error: `${field.label}: elige una opción.` };
+        continue;
+      }
+      if (!field.options.some((o) => o.value === text)) return { ok: false, error: `${field.label}: elige una opción de la lista.` };
+      rule[field.key] = text;
     } else if (field.kind === "date") {
       const text = (typeof raw === "string" ? raw : "").trim();
       if (text === "") {
