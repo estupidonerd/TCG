@@ -5,34 +5,75 @@ import { requireAdmin } from "@/lib/admin/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { adminMedalError, UUID_RE } from "@/lib/medals/admin";
 import { removeMedalIcon, uploadMedalIcon } from "@/lib/medals/icon-storage";
-import { ruleDef, ruleFromFields, type RuleFieldValues } from "@/lib/medals/rules";
+import { fixedFields, paramsFromFields, ruleDef, type RuleFieldValues } from "@/lib/medals/rules";
 
-export type SaveMedalResult = { ok: true } | { ok: false; error: string };
+export type SaveResult = { ok: true } | { ok: false; error: string };
 export type ReevaluateResult = { ok: true; checked: number; awarded: number; failed: number } | { ok: false; error: string };
 
 function refresh() {
   revalidatePath("/admin/medallas");
+  revalidatePath("/admin/titulos");
   revalidatePath("/medallas");
 }
 
-// Crea o edita una medalla con todos sus datos (admin_save_medal) y sube su ícono. El ícono vive en
-// card-images/medals/<uuid>.<ext>: al reemplazarlo se borra el anterior DESPUÉS de guardar; si el guardado falla, se
-// borra el nuevo. No existe borrar medallas: se desactivan.
-export async function saveMedal(formData: FormData): Promise<SaveMedalResult> {
+type LevelInput = {
+  id: string | null;
+  value: string;
+  starts_title_id: string;
+  manual_name: string;
+  description: string;
+  reward_card_id: string;
+  is_active: boolean;
+};
+
+// Los niveles como vienen del formulario, ya revisados de forma. Las reglas de negocio las valida la base.
+function parseLevels(raw: string): Record<string, unknown>[] | string {
+  let list: unknown;
+  try {
+    list = JSON.parse(raw);
+  } catch {
+    return "Faltan los datos de un nivel.";
+  }
+  if (!Array.isArray(list) || list.length === 0) return "Agrega al menos un nivel.";
+  const out: Record<string, unknown>[] = [];
+  for (const item of list) {
+    if (!item || typeof item !== "object") return "Faltan los datos de un nivel.";
+    const level = item as LevelInput;
+    for (const id of [level.id, level.starts_title_id, level.reward_card_id]) {
+      if (id && !UUID_RE.test(String(id))) return "Faltan los datos de un nivel.";
+    }
+    const value = String(level.value ?? "").trim();
+    if (value !== "" && !/^\d{1,6}$/.test(value)) return "Cada nivel necesita un número entero mayor que cero.";
+    out.push({
+      id: level.id || null,
+      value: value === "" ? null : Number(value),
+      starts_title_id: level.starts_title_id || null,
+      manual_name: String(level.manual_name ?? ""),
+      description: String(level.description ?? ""),
+      reward_card_id: level.reward_card_id || null,
+      is_active: level.is_active !== false,
+    });
+  }
+  return out;
+}
+
+// Crea o edita una familia con todos sus niveles (admin_save_medal_family) y sube su ícono. Al reemplazar el ícono se
+// borra el anterior DESPUÉS de guardar, salvo que sea el que tenía alguna medalla antes de las familias (lo necesita el
+// rollback). Los niveles no se borran: se desactivan.
+export async function saveFamily(formData: FormData): Promise<SaveResult> {
   await requireAdmin();
 
   const idRaw = String(formData.get("id") ?? "").trim();
-  if (idRaw !== "" && !UUID_RE.test(idRaw)) return { ok: false, error: "Esa medalla no existe." };
+  if (idRaw !== "" && !UUID_RE.test(idRaw)) return { ok: false, error: "Esa familia no existe." };
   const id = idRaw === "" ? null : idRaw;
 
-  const isAutomatic = formData.get("is_automatic") === "on";
-  let rule: Record<string, unknown> | null = null;
-  if (isAutomatic) {
-    const type = String(formData.get("rule_type") ?? "");
-    const def = ruleDef(type);
-    if (!def) return { ok: false, error: "Elige el tipo de regla." };
+  const ruleType = String(formData.get("rule_type") ?? "");
+  let params: Record<string, unknown> = {};
+  if (ruleType !== "") {
+    const def = ruleDef(ruleType);
+    if (!def) return { ok: false, error: "Ese tipo de regla no existe." };
     const values: RuleFieldValues = {};
-    for (const field of def.fields) {
+    for (const field of fixedFields(def)) {
       if (field.kind === "cards") {
         let ids: unknown = [];
         try {
@@ -45,13 +86,13 @@ export async function saveMedal(formData: FormData): Promise<SaveMedalResult> {
         values[field.key] = String(formData.get(`rule_${field.key}`) ?? "");
       }
     }
-    const parsed = ruleFromFields(type, values);
+    const parsed = paramsFromFields(ruleType, values);
     if (!parsed.ok) return { ok: false, error: parsed.error };
-    rule = parsed.rule;
+    params = parsed.params;
   }
 
-  const rewardRaw = String(formData.get("reward_card_id") ?? "").trim();
-  if (rewardRaw !== "" && !UUID_RE.test(rewardRaw)) return { ok: false, error: "La carta de recompensa no es válida." };
+  const levels = parseLevels(String(formData.get("levels") ?? "[]"));
+  if (typeof levels === "string") return { ok: false, error: levels };
   const sortRaw = String(formData.get("sort_order") ?? "").trim();
   const sortOrder = sortRaw === "" ? 0 : Number(sortRaw);
   if (!Number.isInteger(sortOrder) || sortOrder < 0 || sortOrder > 10000) {
@@ -61,7 +102,7 @@ export async function saveMedal(formData: FormData): Promise<SaveMedalResult> {
   const admin = createAdminClient();
   let oldUrl: string | null = null;
   if (id) {
-    const { data: before } = await admin.from("medals").select("icon_url").eq("id", id).maybeSingle();
+    const { data: before } = await admin.from("medal_families").select("icon_url").eq("id", id).maybeSingle();
     oldUrl = (before as { icon_url: string | null } | null)?.icon_url ?? null;
   }
 
@@ -75,35 +116,43 @@ export async function saveMedal(formData: FormData): Promise<SaveMedalResult> {
   }
   const iconUrl = newUrl ?? (removeRequested ? null : oldUrl);
 
-  const { error } = await admin.rpc("admin_save_medal", {
+  const { error } = await admin.rpc("admin_save_medal_family", {
     p_id: id,
     p_data: {
       name: String(formData.get("name") ?? ""),
-      description: String(formData.get("description") ?? ""),
       icon_url: iconUrl,
-      is_automatic: isAutomatic,
-      auto_rule: rule,
-      reward_card_id: rewardRaw === "" ? null : rewardRaw,
+      rule_type: ruleType === "" ? null : ruleType,
+      rule_params: params,
       is_active: formData.get("is_active") === "on",
       sort_order: sortOrder,
+      levels,
     },
   });
   if (error) {
     await removeMedalIcon(admin, newUrl);
     return { ok: false, error: adminMedalError(error.message) };
   }
-  if (oldUrl && oldUrl !== iconUrl) await removeMedalIcon(admin, oldUrl);
+  if (oldUrl && oldUrl !== iconUrl) await removeIconIfUnused(admin, oldUrl);
   refresh();
   return { ok: true };
 }
 
-// «Volver a evaluar ahora»: revisa a TODOS los jugadores contra una regla que no se revisa sola (hoy, el evento por
-// tiempo limitado) y otorga la medalla a quien la cumple y todavía no la tiene.
-export async function reevaluateMedal(medalId: string): Promise<ReevaluateResult> {
+async function removeIconIfUnused(admin: ReturnType<typeof createAdminClient>, url: string) {
+  const [kept, shared] = await Promise.all([
+    admin.from("medals").select("id", { count: "exact", head: true }).eq("before_icon_url", url),
+    admin.from("medal_families").select("id", { count: "exact", head: true }).eq("icon_url", url),
+  ]);
+  // Si no se pudo comprobar, se deja: un archivo de más no estorba.
+  if (kept.error || shared.error || (kept.count ?? 0) > 0 || (shared.count ?? 0) > 0) return;
+  await removeMedalIcon(admin, url);
+}
+
+// «Volver a evaluar ahora» de una familia: revisa a todos contra cada nivel activo y otorga lo que ya cumplen.
+export async function reevaluateFamily(familyId: string): Promise<ReevaluateResult> {
   await requireAdmin();
-  if (!UUID_RE.test(String(medalId))) return { ok: false, error: "Esa medalla no existe." };
+  if (!UUID_RE.test(String(familyId))) return { ok: false, error: "Esa familia no existe." };
   const admin = createAdminClient();
-  const { data, error } = await admin.rpc("admin_reevaluate_medal", { p_medal_id: medalId });
+  const { data, error } = await admin.rpc("admin_reevaluate_medal_family", { p_family_id: familyId });
   if (error) return { ok: false, error: adminMedalError(error.message, "No se pudo revisar a los jugadores. Intenta de nuevo.") };
   const result = (data ?? {}) as { checked?: number; awarded?: number; failed?: number };
   refresh();

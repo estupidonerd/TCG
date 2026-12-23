@@ -141,7 +141,8 @@ modo oscuro están en el mismo archivo, apagados hasta que se active.
 - Ningún componente nuevo escribe colores a mano; se usan los tokens.
 - Única excepción a la paleta, con permiso expreso de Juan: el token `acierto`
   (verde #00D664) con `on-acierto` (texto azul casi negro), solo para el feedback de acierto del reto diario
-  (`components/challenges/daily/`); el fallo usa el `danger` de la marca.
+  (`components/challenges/daily/`; el fallo usa el `danger` de la marca) y para el color «Verde de acierto» de los
+  títulos de las medallas (por defecto, «Gran»).
 - Las cartas, sus marcos, los íconos de género y rasgo, los colores de rareza,
   el foil, la apertura del sobre y el detalle oscuro siguen con sus colores
   propios (`--marca-*` o los que ya tienen); /admin también, por ahora.

@@ -1,21 +1,44 @@
 import type { RedeemedCard } from "@/lib/supabase/types";
-import type { MedalRule } from "./rules";
 
-// Una fila del catálogo para el admin (medals + cuántos jugadores la tienen + el nombre de su carta).
-export type AdminMedal = {
+// Un nivel de una familia para el admin (una fila de medals).
+export type AdminLevel = {
   id: string;
-  slug: string;
   name: string;
+  value: number | null;
+  level_order: number;
+  starts_title_id: string | null;
+  manual_name: string | null;
   description: string | null;
-  icon_url: string | null;
-  is_automatic: boolean;
-  auto_rule: MedalRule | null;
   reward_card_id: string | null;
-  reward_card_name: string | null;
   is_active: boolean;
-  sort_order: number;
   holders: number;
 };
+
+export type AdminFamily = {
+  id: string;
+  name: string;
+  icon_url: string | null;
+  rule_type: string | null;
+  rule_params: Record<string, unknown>;
+  is_active: boolean;
+  sort_order: number;
+  levels: AdminLevel[];
+};
+
+export type AdminTitle = {
+  id: string;
+  name: string;
+  is_base: boolean;
+  mark_url: string | null;
+  color_token: string;
+  color_hex: string | null;
+  intensity: number;
+  sort_order: number;
+};
+
+// El título que le toca a un nivel: el color del tinte y, en /medallas y la animación, la marca y el número del grupo.
+export type MedalColor = { color_token: string; color_hex: string | null; intensity: number };
+export type MedalStyle = MedalColor & { group_number: number; mark_url: string | null };
 
 // Una medalla que el jugador tiene (get_my_medals). Nunca trae reglas, cartas ni notas.
 export type PlayerMedal = {
@@ -26,7 +49,11 @@ export type PlayerMedal = {
   icon_url: string | null;
   awarded_at: string;
   is_featured: boolean;
-};
+  // Familia y nivel (1.3.C). Nulo en una medalla sin familia.
+  family_id: string | null;
+  family_name: string | null;
+  level_order: number;
+} & MedalStyle;
 
 export type MyMedals = {
   medals: PlayerMedal[];
@@ -36,7 +63,7 @@ export type MyMedals = {
 };
 
 // Lo que muestra el chip del encabezado (get_my_medal_status().header).
-export type HeaderMedal = { id: string; name: string; icon_url: string | null; is_featured: boolean };
+export type HeaderMedal = { id: string; name: string; icon_url: string | null; is_featured: boolean } & MedalColor;
 
 // Una medalla pendiente de mostrar (get_my_medal_status().unseen).
 export type UnseenMedal = {
@@ -45,12 +72,12 @@ export type UnseenMedal = {
   description: string | null;
   icon_url: string | null;
   reward_card: RedeemedCard | null;
-};
+} & MedalStyle;
 
 export type MedalStatus = { header: HeaderMedal | null; unseen: UnseenMedal[] };
 
 // La medalla destacada de otro jugador (get_featured_medals).
-export type FeaturedMedal = { user_id: string; medal_id: string; name: string; icon_url: string | null };
+export type FeaturedMedal = { user_id: string; medal_id: string; name: string; icon_url: string | null } & MedalColor;
 
 // Una medalla de un jugador vista desde el admin (/admin/usuarios).
 export type AdminUserMedal = {

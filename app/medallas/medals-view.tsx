@@ -1,20 +1,25 @@
 "use client";
 
 import { useState } from "react";
-import { MedalIconOrGeneric } from "@/components/medals/medal-icon";
+import { MedalBadge, MedalIconOrGeneric, MedalTile } from "@/components/medals/medal-icon";
 import { useMedals } from "@/components/providers/medal-provider";
 import { createClient } from "@/lib/supabase/client";
-import type { MyMedals } from "@/lib/medals/types";
+import { groupByFamily, type MedalGroup } from "@/lib/medals/families";
+import type { MyMedals, PlayerMedal } from "@/lib/medals/types";
+import { medalNameText } from "@/lib/medals/tint";
 import { formatColombiaDay } from "@/lib/utils/colombia-time";
 
-// La pantalla de Medallas: SOLO las que el jugador ya tiene (con su ícono y nombre). Las que todavía no consiguió no se
-// listan ni se nombran: queda un aviso genérico de que hay más por descubrir, sin decir cuántas ni cuáles. Cada medalla
-// tiene su botón «Destacar» (una sola a la vez): la destacada la ven los demás junto a tu nombre en Amigos e Intercambios.
+// La pantalla de Medallas: SOLO las que el jugador ya tiene. Cada familia es una ficha con el nivel más alto ganado; al
+// tocarla se ve su historial: el nivel más alto de cada título anterior (ver lib/medals/families.ts). Las que todavía no
+// consiguió no se listan ni se nombran: queda un aviso genérico de que hay más por descubrir, sin decir cuántas ni cuáles.
+// Se puede destacar cualquier nivel listado (uno solo a la vez): lo ven los demás junto a tu nombre en Amigos e
+// Intercambios.
 export function MedalsView({ initial }: { initial: MyMedals | null }) {
   const { refresh } = useMedals();
   const [data, setData] = useState<MyMedals | null>(initial);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [openKey, setOpenKey] = useState<string | null>(null);
 
   const setFeatured = async (medalId: string | null) => {
     if (!data) return;
@@ -39,6 +44,74 @@ export function MedalsView({ initial }: { initial: MyMedals | null }) {
     } finally {
       setPendingId(null);
     }
+  };
+
+  const featureButton = (medal: PlayerMedal, className: string) => (
+    <button
+      type="button"
+      onClick={() => void setFeatured(medal.is_featured ? null : medal.id)}
+      disabled={pendingId !== null}
+      aria-pressed={medal.is_featured}
+      aria-label={medal.is_featured ? `Quitar ${medal.name} de destacada` : `Destacar ${medal.name}`}
+      className={`touch-manipulation rounded-full px-3 py-2 text-xs font-bold transition-opacity disabled:opacity-60 ${
+        medal.is_featured ? "bg-highlight text-fg" : "border border-line-strong bg-surface text-fg hover:border-accent hover:text-accent"
+      } ${className}`}
+    >
+      {pendingId === medal.id ? "Guardando…" : medal.is_featured ? "Destacada · Quitar" : "Destacar"}
+    </button>
+  );
+
+  const card = ({ key, top, earlier }: MedalGroup) => {
+    const open = openKey === key && earlier.length > 0;
+    const featuredEarlier = earlier.find((m) => m.is_featured);
+    const toggle = earlier.length > 0 ? () => setOpenKey(open ? null : key) : undefined;
+    return (
+      <li
+        key={key}
+        className={`flex flex-col items-center gap-2 rounded-xl border-2 bg-surface p-3 text-center ${
+          top.is_featured || featuredEarlier ? "border-highlight" : "border-line"
+        } ${open ? "col-span-full" : ""}`}
+      >
+        {/* Tocar la ficha abre lo mismo que el botón de abajo (que es el camino con teclado y lector de pantalla). */}
+        <div onClick={toggle} className={`flex flex-col items-center gap-2 ${toggle ? "cursor-pointer" : ""}`}>
+          {/* El ícono se muestra entero, sin recorte, sobre un círculo (del color del título, o blanco sin título). */}
+          <MedalTile src={top.icon_url} tint={top} label={top.name} className="h-28 w-28" />
+          <MedalBadge markUrl={top.mark_url} group={top.group_number} tint={top} />
+          <p className="text-sm font-black uppercase leading-tight text-fg">{medalNameText(top.name)}</p>
+        </div>
+        {top.description && <p className="text-xs text-fg/60">{top.description}</p>}
+        <p className="text-[11px] text-fg/40">Conseguida el {formatColombiaDay(top.awarded_at)}</p>
+        <div className="mt-auto flex w-full flex-col items-center gap-2">
+          {featureButton(top, "w-full max-w-xs")}
+          {featuredEarlier && !open && <p className="text-xs font-semibold text-fg/70">Destacas: {medalNameText(featuredEarlier.name)}</p>}
+          {toggle && (
+            <button
+              type="button"
+              onClick={toggle}
+              aria-expanded={open}
+              className="touch-manipulation py-1 text-xs font-bold text-accent underline underline-offset-4"
+            >
+              {open ? "Ocultar niveles anteriores" : "Ver niveles anteriores"}
+            </button>
+          )}
+        </div>
+        {open && (
+          <ul className="flex w-full flex-col gap-2 border-t border-line pt-3 text-left">
+            {earlier.map((medal) => (
+              <li key={medal.id} className="flex items-center gap-3">
+                <MedalTile src={medal.icon_url} tint={medal} label={medal.name} className="h-12 w-12" />
+                <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
+                  <p className="text-xs font-black uppercase leading-tight text-fg">{medalNameText(medal.name)}</p>
+                  <MedalBadge markUrl={medal.mark_url} group={medal.group_number} tint={medal} />
+                  <p className="text-[11px] text-fg/40">Conseguida el {formatColombiaDay(medal.awarded_at)}</p>
+                </div>
+                {featureButton(medal, "shrink-0")}
+              </li>
+            ))}
+          </ul>
+        )}
+      </li>
+    );
   };
 
   return (
@@ -75,38 +148,7 @@ export function MedalsView({ initial }: { initial: MyMedals | null }) {
           </p>
         </div>
       ) : (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {data.medals.map((medal) => {
-            const busy = pendingId === medal.id;
-            return (
-              <li
-                key={medal.id}
-                className={`flex flex-col items-center gap-2 rounded-xl border-2 bg-surface p-3 text-center ${
-                  medal.is_featured ? "border-highlight" : "border-line"
-                }`}
-              >
-                {/* El ícono se muestra tal cual es: sin recorte circular ni bordes redondeados. */}
-                <MedalIconOrGeneric src={medal.icon_url} className="h-24 w-24" />
-                <p className="text-sm font-black uppercase leading-tight text-fg">{medal.name}</p>
-                {medal.description && <p className="text-xs text-fg/60">{medal.description}</p>}
-                <p className="text-[11px] text-fg/40">Conseguida el {formatColombiaDay(medal.awarded_at)}</p>
-                <button
-                  type="button"
-                  onClick={() => void setFeatured(medal.is_featured ? null : medal.id)}
-                  disabled={pendingId !== null}
-                  aria-pressed={medal.is_featured}
-                  className={`mt-auto w-full touch-manipulation rounded-full px-3 py-2 text-xs font-bold transition-opacity disabled:opacity-60 ${
-                    medal.is_featured
-                      ? "bg-highlight text-fg"
-                      : "border border-line-strong bg-surface text-fg hover:border-accent hover:text-accent"
-                  }`}
-                >
-                  {busy ? "Guardando…" : medal.is_featured ? "Destacada · Quitar" : "Destacar"}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <ul className="grid grid-flow-row-dense grid-cols-2 gap-3 sm:grid-cols-3">{groupByFamily(data.medals).map(card)}</ul>
       )}
     </div>
   );

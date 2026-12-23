@@ -348,7 +348,7 @@ export type PublicProfile = {
   player_code: string;
   avatar_url: string | null;
   // La medalla destacada del jugador (get_featured_medals), si eligió una. La suman las pantallas que la muestran.
-  featured_medal?: { name: string; icon_url: string | null } | null;
+  featured_medal?: { name: string; icon_url: string | null; color_token?: string; color_hex?: string | null; intensity?: number } | null;
 };
 
 export type Contact = {

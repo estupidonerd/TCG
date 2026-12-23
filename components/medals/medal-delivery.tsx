@@ -7,7 +7,8 @@ import { useUser } from "@/components/providers/user-provider";
 import { useMedals } from "@/components/providers/medal-provider";
 import { usePackOpening } from "@/components/providers/pack-opening-provider";
 import { FlipCard } from "@/components/canjear/flip-card";
-import { MedalIconOrGeneric } from "./medal-icon";
+import { MedalBadge, MedalTile } from "./medal-icon";
+import { medalNameText } from "@/lib/medals/tint";
 import { createClient } from "@/lib/supabase/client";
 import { indexSetFrames, type SetFrames } from "@/lib/cards/frame";
 import { useCardSetFrames } from "@/lib/hooks/use-card-set-frames";
@@ -151,19 +152,21 @@ function MedalScene({ medal, onDone }: { medal: UnseenMedal; onDone: () => void 
 
         {showMedalBlock && (
           <div className="flex flex-col items-center gap-4 text-center">
-            <MedalIconOrGeneric
+            <MedalTile
               src={medal.icon_url}
-              tone="text-marca-claro/60"
-              className="h-44 w-44 max-h-[34svh] max-w-[70vw]"
+              tint={medal}
+              label={medal.name}
+              className="h-[min(13rem,38svh,75vw)] w-[min(13rem,38svh,75vw)]"
             />
-            <h2 className="text-3xl font-black uppercase leading-tight">{medal.name}</h2>
+            <MedalBadge markUrl={medal.mark_url} group={medal.group_number} tint={medal} large />
+            <h2 className="text-3xl font-black uppercase leading-tight">{medalNameText(medal.name)}</h2>
             {medal.description && <p className="text-base font-light text-marca-claro/80">{medal.description}</p>}
           </div>
         )}
 
         {showCardBlock && (
           <div className="flex w-full flex-col items-center gap-3">
-            {!showMedalBlock && <h2 className="text-center text-xl font-black uppercase">{medal.name}</h2>}
+            {!showMedalBlock && <h2 className="text-center text-xl font-black uppercase">{medalNameText(medal.name)}</h2>}
             <p className="text-sm font-light text-marca-claro/80">Esta carta viene con tu medalla</p>
             <div className="w-48">
               {cardReady && medal.reward_card ? (

@@ -20,10 +20,39 @@ const KNOWN = [
   "Ese jugador no tiene esa medalla.",
   "No se pudo otorgar la medalla.",
   "Esa medalla se revisa sola: no hace falta volver a evaluarla.",
+  "Esa medalla es un nivel de una familia: edítala desde su familia.",
+  "Faltan los datos de la familia.",
+  "Esa familia no existe.",
+  "Ese tipo de regla no existe.",
+  "Agrega al menos un nivel.",
+  "Una familia puede tener hasta 100 niveles.",
+  "Con ese tipo de regla la familia tiene un solo nivel.",
+  "Faltan los datos de un nivel.",
+  "Ese nivel no es de esta familia.",
+  "Cada nivel necesita un número entero mayor que cero.",
+  "Hay dos niveles con el mismo valor.",
+  "Ese título no existe.",
+  "Un título solo puede empezar una vez en la familia.",
+  "Los niveles no se borran: desactívalos.",
+  "Esa familia está desactivada.",
+  "Las medallas manuales no se revisan: se otorgan a mano.",
+  "Faltan los datos del título.",
+  "El nombre del título es obligatorio y puede tener hasta 30 letras.",
+  "Ya hay un título con ese nombre.",
+  "La marca tiene que ser un archivo subido a la carpeta de medallas.",
+  "Elige un color de la lista.",
+  "El color personalizado va como #RRGGBB.",
+  "La intensidad va de 0 a 100.",
+  "Ese título lo usa una familia: quítalo de sus niveles primero.",
+  "«Sin título» no se puede borrar.",
 ];
+
+// Este mensaje dice cuáles nombres se pasan: se muestra entero.
+const WITH_DETAIL = "Hay un nombre de medalla que pasa de 60 letras";
 
 export function adminMedalError(message: string | null | undefined, fallback = "No se pudo guardar. Intenta de nuevo."): string {
   const t = message ?? "";
+  if (t.startsWith(WITH_DETAIL)) return t;
   return KNOWN.find((k) => t.includes(k)) ?? fallback;
 }
 
