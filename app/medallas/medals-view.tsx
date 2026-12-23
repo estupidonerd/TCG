@@ -4,17 +4,30 @@ import { useEffect, useState } from "react";
 import { MedalBadge, MedalIconOrGeneric, MedalTile } from "@/components/medals/medal-icon";
 import { useMedals } from "@/components/providers/medal-provider";
 import { createClient } from "@/lib/supabase/client";
+import { NextLevel, PendingSection } from "./pending-section";
 import { groupByFamily, type MedalGroup } from "@/lib/medals/families";
-import type { MyMedals, PlayerMedal } from "@/lib/medals/types";
+import type { MedalCatalog, MyMedals, PlayerMedal } from "@/lib/medals/types";
+import { splitPending } from "@/lib/medals/progress";
 import { medalNameText } from "@/lib/medals/tint";
 import { formatColombiaDay } from "@/lib/utils/colombia-time";
 
-// La pantalla de Medallas: SOLO las que el jugador ya tiene. Cada familia es una ficha con el nivel más alto ganado; al
-// tocarla se ve su historial: el nivel más alto de cada título anterior (ver lib/medals/families.ts). Las que todavía no
-// consiguió no se listan ni se nombran: queda un aviso genérico de que hay más por descubrir, sin decir cuántas ni cuáles.
+// La pantalla de Medallas: arriba las que el jugador ya tiene. Cada familia es una ficha con el nivel más alto ganado, con
+// lo que le falta para el siguiente; al tocarla se ve su historial: el nivel más alto de cada título anterior (ver
+// lib/medals/families.ts). Debajo, en gris (pending-section.tsx), las familias en las que todavía no ganó nada, según lo
+// que la base deja ver de cada una; de las ocultas solo queda el aviso genérico de que hay más por descubrir.
 // Se puede destacar cualquier nivel listado (uno solo a la vez): lo ven los demás junto a tu nombre en Amigos e
 // Intercambios.
-export function MedalsView({ initial, awarded = 0 }: { initial: MyMedals | null; awarded?: number }) {
+export function MedalsView({
+  initial,
+  catalog = null,
+  awarded = 0,
+}: {
+  initial: MyMedals | null;
+  catalog?: MedalCatalog | null;
+  awarded?: number;
+}) {
+  // El ícono genérico del admin reemplaza al dibujo fijo solo en esta pantalla.
+  const generic = catalog?.generic_icon_url ?? null;
   const { refresh } = useMedals();
   // Si al abrir la página se ganó algo, se vuelve a leer el estado para que salga la animación.
   useEffect(() => {
@@ -25,6 +38,9 @@ export function MedalsView({ initial, awarded = 0 }: { initial: MyMedals | null;
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [openKey, setOpenKey] = useState<string | null>(null);
+  const { next, missing } = splitPending(catalog?.families ?? [], data?.medals ?? []);
+  const secrets = catalog?.secrets ?? [];
+  const hasPending = missing.length > 0 || secrets.length > 0;
 
   const setFeatured = async (medalId: string | null) => {
     if (!data) return;
@@ -69,6 +85,7 @@ export function MedalsView({ initial, awarded = 0 }: { initial: MyMedals | null;
   const card = ({ key, top, earlier }: MedalGroup) => {
     const open = openKey === key && earlier.length > 0;
     const featuredEarlier = earlier.find((m) => m.is_featured);
+    const following = top.family_name ? next.get(top.family_name) : undefined;
     const toggle = earlier.length > 0 ? () => setOpenKey(open ? null : key) : undefined;
     return (
       <li
@@ -80,13 +97,14 @@ export function MedalsView({ initial, awarded = 0 }: { initial: MyMedals | null;
         {/* Tocar la ficha abre lo mismo que el botón de abajo (que es el camino con teclado y lector de pantalla). */}
         <div onClick={toggle} className={`flex flex-col items-center gap-2 ${toggle ? "cursor-pointer" : ""}`}>
           {/* El ícono se muestra entero, sin recorte, sobre un círculo (del color del título, o blanco sin título). */}
-          <MedalTile src={top.icon_url} tint={top} label={top.name} className="h-28 w-28" />
+          <MedalTile src={top.icon_url ?? generic} tint={top} label={top.name} className="h-28 w-28" />
           <MedalBadge markUrl={top.mark_url} group={top.group_number} tint={top} />
           <p className="text-sm font-black uppercase leading-tight text-fg">{medalNameText(top.name)}</p>
         </div>
         {top.description && <p className="text-xs text-fg/60">{top.description}</p>}
         <p className="text-[11px] text-fg/40">Conseguida el {formatColombiaDay(top.awarded_at)}</p>
         <div className="mt-auto flex w-full flex-col items-center gap-2">
+          {following && <NextLevel medal={following} />}
           {featureButton(top, "w-full max-w-xs")}
           {featuredEarlier && !open && <p className="text-xs font-semibold text-fg/70">Destacas: {medalNameText(featuredEarlier.name)}</p>}
           {toggle && (
@@ -104,7 +122,7 @@ export function MedalsView({ initial, awarded = 0 }: { initial: MyMedals | null;
           <ul className="flex w-full flex-col gap-2 border-t border-line pt-3 text-left">
             {earlier.map((medal) => (
               <li key={medal.id} className="flex items-center gap-3">
-                <MedalTile src={medal.icon_url} tint={medal} label={medal.name} className="h-12 w-12" />
+                <MedalTile src={medal.icon_url ?? generic} tint={medal} label={medal.name} className="h-12 w-12" />
                 <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
                   <p className="text-xs font-black uppercase leading-tight text-fg">{medalNameText(medal.name)}</p>
                   <MedalBadge markUrl={medal.mark_url} group={medal.group_number} tint={medal} />
@@ -125,7 +143,8 @@ export function MedalsView({ initial, awarded = 0 }: { initial: MyMedals | null;
       <div className="mat-header flex flex-col gap-3">
         <h1 className="text-3xl sm:text-4xl">Medallas</h1>
         <p className="text-sm text-fg/70">
-          Estas son las medallas que ya conseguiste. Elige una para destacarla: los demás jugadores la verán junto a tu nombre.
+          Elige una medalla que ya tengas para destacarla: los demás jugadores la verán junto a tu nombre. Las que están en gris
+          todavía te faltan.
         </p>
         {data?.has_more && (
           <p className="inline-flex items-center gap-2 text-xs font-semibold text-muted">
@@ -147,14 +166,18 @@ export function MedalsView({ initial, awarded = 0 }: { initial: MyMedals | null;
         </div>
       ) : data.medals.length === 0 ? (
         <div className="mat-card flex flex-col items-center gap-3 py-12 text-center">
-          <MedalIconOrGeneric src={null} className="h-14 w-14" />
+          <MedalIconOrGeneric src={generic} className="h-14 w-14" />
           <p className="max-w-xs text-sm text-fg/60">
-            Todavía no tienes ninguna medalla. Sigue jugando: aparecerán aquí cuando las consigas.
+            {hasPending
+              ? "Todavía no tienes ninguna medalla. Abajo ves las que puedes conseguir."
+              : "Todavía no tienes ninguna medalla. Sigue jugando: aparecerán aquí cuando las consigas."}
           </p>
         </div>
       ) : (
         <ul className="grid grid-flow-row-dense grid-cols-2 gap-3 sm:grid-cols-3">{groupByFamily(data.medals).map(card)}</ul>
       )}
+
+      <PendingSection families={missing} secrets={secrets} generic={generic} />
     </div>
   );
 }

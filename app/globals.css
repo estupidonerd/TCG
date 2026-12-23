@@ -31,6 +31,10 @@
      en components/challenges/daily/ y en las medallas. */
   --acierto: #00d664;
   --on-acierto: var(--marca-noche); /* texto oscuro: el blanco no se lee sobre este verde */
+  /* Los grises de las medallas que faltan: el claro del ícono, la marca y el número, y el de la barra de progreso (más
+     oscuro para que se lea). Salen de la paleta y no dependen del modo: son los mismos en claro y en oscuro. */
+  --medalla-gris: color-mix(in srgb, var(--marca-noche) 26%, #ffffff);
+  --medalla-barra: color-mix(in srgb, var(--marca-noche) 45%, #ffffff);
 }
 
 /* Modo oscuro: DEFINIDO PERO APAGADO. Nada en la app pone data-theme="dark"
@@ -88,6 +92,8 @@
   --color-highlight: var(--highlight);
   --color-acierto: var(--acierto);
   --color-on-acierto: var(--on-acierto);
+  --color-medalla-gris: var(--medalla-gris);
+  --color-medalla-barra: var(--medalla-barra);
 }
 
 body {

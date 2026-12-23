@@ -122,6 +122,8 @@ export type GameSettings = {
   weekly_featured_multiplier?: number;
   // Desde cuándo cuenta el historial para las medallas (1.3.B). Nulo: cuenta todo.
   medals_count_since?: string | null;
+  // Ícono de reserva de /medallas (1.3.E). Nulo: el dibujo de la app.
+  medal_generic_icon_url?: string | null;
   // Botón externo de la Tienda: van juntos (los dos nulos = sin botón).
   shop_link_label?: string | null;
   shop_link_url?: string | null;

@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { fetchAllPages } from "@/lib/utils/paginate";
 import type { AdminFamily, AdminLevel, AdminTitle } from "@/lib/medals/types";
 import { FamiliesAdmin, type CardOption } from "./families-admin";
+import { GenericIconForm } from "./generic-icon-form";
 
 export const metadata = { title: "Medallas" };
 
@@ -18,18 +19,19 @@ export default async function AdminMedallasPage() {
   await requireAdminOrRedirect();
 
   const admin = createAdminClient();
-  const [families, levels, titles] = await Promise.all([
-    admin.from("medal_families").select("id, name, icon_url, rule_type, rule_params, is_active, sort_order").order("sort_order").order("created_at"),
+  const [families, levels, titles, settings] = await Promise.all([
+    admin.from("medal_families").select("id, name, icon_url, rule_type, rule_params, is_active, sort_order, visibility").order("sort_order").order("created_at"),
     admin
       .from("medals")
       .select("id, family_id, name, level_value, level_order, starts_title_id, manual_name, description, reward_card_id, level_active")
       .order("level_order"),
     admin.from("medal_titles").select("id, name, is_base, mark_url, color_token, color_hex, intensity, sort_order").order("sort_order"),
+    admin.from("game_settings").select("medal_generic_icon_url").eq("id", true).maybeSingle(),
   ]);
-  if (families.error || levels.error || titles.error) {
+  if (families.error || levels.error || titles.error || settings.error) {
     return (
       <p className="rounded border border-marca-rojo/40 bg-marca-rojo/10 px-3 py-2 text-sm text-marca-rojo">
-        No se pudo leer el catálogo de medallas. ¿Ya corriste la migración 20261115000000 en este proyecto?
+        No se pudo leer el catálogo de medallas. ¿Ya corriste la migración 20261118000000 en este proyecto?
       </p>
     );
   }
@@ -81,6 +83,7 @@ export default async function AdminMedallasPage() {
           Editar los títulos (nombres, marcas y colores)
         </Link>
       </section>
+      <GenericIconForm iconUrl={(settings.data as { medal_generic_icon_url: string | null } | null)?.medal_generic_icon_url ?? null} />
       <FamiliesAdmin families={list} titles={(titles.data ?? []) as AdminTitle[]} cards={cardOptions} />
     </div>
   );

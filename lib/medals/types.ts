@@ -18,6 +18,7 @@ export type AdminFamily = {
   id: string;
   name: string;
   icon_url: string | null;
+  visibility: MedalVisibility;
   rule_type: string | null;
   rule_params: Record<string, unknown>;
   is_active: boolean;
@@ -92,3 +93,26 @@ export type AdminUserMedal = {
 
 // Una medalla manual y activa que se puede otorgar desde /admin/usuarios.
 export type GivableMedal = { id: string; name: string; has_reward_card: boolean };
+
+// En /medallas, para quien no la ha ganado: visible (con su progreso), secreta (solo el ícono) u oculta (no sale).
+export type MedalVisibility = "visible" | "secreta" | "oculta";
+
+// El siguiente nivel sin ganar de una familia (get_my_medal_catalog). Sin contador: value y target nulos.
+export type PendingMedal = {
+  family_name: string;
+  name: string;
+  description: string | null;
+  icon_url: string | null;
+  mark_url: string | null;
+  group_number: number;
+  value: number | null;
+  target: number | null;
+};
+
+export type MedalCatalog = {
+  awarded: number;
+  families: PendingMedal[];
+  // De una secreta sin ganar solo llegan el ícono y su posición.
+  secrets: { order: number; icon_url: string | null }[];
+  generic_icon_url: string | null;
+};
