@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { medalIconExt, medalIconFileError } from "./icon-rules";
+import { checkMark, MARK_MAX_BYTES } from "./mark-rules";
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 
@@ -20,6 +21,22 @@ export async function uploadMedalIcon(admin: AdminClient, file: File): Promise<s
     upsert: false,
   });
   if (error) throw new Error(`Error subiendo el ícono: ${error.message}`);
+  return admin.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
+// La marca de un título va en la misma carpeta. La extensión y el tipo salen de lo que se LEYÓ del archivo.
+export async function uploadMedalMark(admin: AdminClient, file: File): Promise<string> {
+  if (file.size > MARK_MAX_BYTES) throw new Error(`La marca supera el tamaño máximo (${MARK_MAX_BYTES / 1024} KB).`);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const check = checkMark(bytes);
+  if (!check.ok) throw new Error(check.error);
+  const path = `${MEDAL_ICON_FOLDER}/${randomUUID()}.${medalIconExt(check.info.type)}`;
+  const { error } = await admin.storage.from(BUCKET).upload(path, bytes, {
+    contentType: check.info.type,
+    cacheControl: "31536000",
+    upsert: false,
+  });
+  if (error) throw new Error(`Error subiendo la marca: ${error.message}`);
   return admin.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
 }
 

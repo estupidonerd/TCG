@@ -24,6 +24,11 @@ export async function withFeaturedMedals(supabase: RpcClient, profiles: PublicPr
   }
   return profiles.map((p) => {
     const m = byUser.get(p.id);
-    return m ? { ...p, featured_medal: { name: m.name, icon_url: m.icon_url } } : p;
+    return m
+      ? {
+          ...p,
+          featured_medal: { name: m.name, icon_url: m.icon_url, color_token: m.color_token, color_hex: m.color_hex, intensity: m.intensity },
+        }
+      : p;
   });
 }

@@ -24,6 +24,9 @@ export type RuleDef = {
   label: string;
   evaluation: RuleEvaluation;
   fields: RuleField[];
+  // El campo que cambia de un nivel a otro de una familia. Sin él, la familia tiene un solo nivel. Su espejo en la base
+  // es medal_rule_level_field.
+  levelField?: string;
   // Validación entre campos (por ejemplo, que el inicio no sea después del fin). Devuelve el error o null.
   crossCheck?: (rule: MedalRule) => string | null;
   // Frase corta para el listado del admin («25 cartas distintas»).
@@ -50,6 +53,7 @@ export const RULE_DEFS: RuleDef[] = [
     type: "card_count",
     label: "Cartas distintas conseguidas",
     evaluation: "collection",
+    levelField: "threshold",
     fields: [
       {
         key: "threshold",
@@ -122,13 +126,12 @@ export function describeRule(rule: MedalRule | null | undefined): string {
   return def ? def.describe(rule) : "Regla desconocida";
 }
 
-// Arma la regla desde lo que escribió el formulario. Devuelve la regla o el error en español.
-export function ruleFromFields(type: string, values: RuleFieldValues): { ok: true; rule: MedalRule } | { ok: false; error: string } {
-  const def = ruleDef(type);
-  if (!def) return { ok: false, error: "Elige el tipo de regla." };
+type Parsed = { ok: true; rule: MedalRule } | { ok: false; error: string };
+
+function parseFields(def: RuleDef, fields: RuleField[], values: RuleFieldValues): Parsed {
   const rule: MedalRule = { type: def.type };
 
-  for (const field of def.fields) {
+  for (const field of fields) {
     const raw = values[field.key];
     if (field.kind === "integer") {
       const text = (typeof raw === "string" ? raw : "").trim();
@@ -167,6 +170,29 @@ export function ruleFromFields(type: string, values: RuleFieldValues): { ok: tru
   const cross = def.crossCheck?.(rule) ?? null;
   if (cross) return { ok: false, error: cross };
   return { ok: true, rule };
+}
+
+// Arma la regla desde lo que escribió el formulario. Devuelve la regla o el error en español.
+export function ruleFromFields(type: string, values: RuleFieldValues): Parsed {
+  const def = ruleDef(type);
+  if (!def) return { ok: false, error: "Elige el tipo de regla." };
+  return parseFields(def, def.fields, values);
+}
+
+// Los campos fijos de una familia: todos menos el que cambia por nivel.
+export function fixedFields(def: RuleDef): RuleField[] {
+  return def.fields.filter((field) => field.key !== def.levelField);
+}
+
+// Los parámetros fijos de la regla de una familia (sin «type» y sin el campo del nivel).
+export function paramsFromFields(type: string, values: RuleFieldValues): { ok: true; params: Record<string, unknown> } | { ok: false; error: string } {
+  const def = ruleDef(type);
+  if (!def) return { ok: false, error: "Elige el tipo de regla." };
+  const parsed = parseFields(def, fixedFields(def), values);
+  if (!parsed.ok) return parsed;
+  const params: Record<string, unknown> = { ...parsed.rule };
+  delete params.type;
+  return { ok: true, params };
 }
 
 // Valida una regla ya armada (por ejemplo, la que viene guardada). Devuelve el error o null.

@@ -252,17 +252,19 @@ begin
 
   begin
     -- ======================== 0. LA SEMILLA ========================
-    r := r || ('Semilla: las 7 medallas, en su orden|Coleccionista I, Coleccionista II, Coleccionista III, Beta, Artista, Gran artista, Patreon|' ||
-               (select string_agg(name, ', ' order by sort_order) from public.medals));
+    -- Solo las siete de fábrica: en un proyecto donde ya se editó el catálogo hay medallas propias además de estas.
+    r := r || ('Semilla: las 7 medallas, en su orden|Coleccionista, Coleccionista II, Coleccionista III, Beta, Artista, Gran artista, Patreon|' ||
+               (select string_agg(name, ', ' order by sort_order) from public.medals where slug = any (array['coleccionista-i', 'coleccionista-ii', 'coleccionista-iii', 'beta', 'artista', 'gran-artista', 'patreon'])));
     r := r || ('Semilla: las 4 automáticas y las 3 manuales|4 · 3|' ||
-               (select count(*) from public.medals where is_automatic) || ' · ' || (select count(*) from public.medals where not is_automatic));
+               (select count(*) from public.medals where is_automatic and slug = any (array['coleccionista-i', 'coleccionista-ii', 'coleccionista-iii', 'beta', 'artista', 'gran-artista', 'patreon'])) || ' · ' || (select count(*) from public.medals where not is_automatic and slug = any (array['coleccionista-i', 'coleccionista-ii', 'coleccionista-iii', 'beta', 'artista', 'gran-artista', 'patreon'])));
     r := r || ('Semilla: Coleccionista I, II y III piden 25, 50 y 100 cartas distintas|25 · 50 · 100|' ||
-               (select string_agg(auto_rule ->> 'threshold', ' · ' order by sort_order) from public.medals where auto_rule ->> 'type' = 'card_count'));
+               (select string_agg(auto_rule ->> 'threshold', ' · ' order by sort_order) from public.medals where auto_rule ->> 'type' = 'card_count' and slug = any (array['coleccionista-i', 'coleccionista-ii', 'coleccionista-iii', 'beta', 'artista', 'gran-artista', 'patreon'])));
     r := r || ('Semilla: Beta es un evento por tiempo limitado del 22 de octubre al 30 de noviembre de 2026|{"end": "2026-11-30", "type": "time_window", "start": "2026-10-22"}|' ||
                (select auto_rule::text from public.medals where slug = 'beta'));
     r := r || ('Semilla: todas activas y sin carta de recompensa|7 · 0|' ||
-               (select count(*) from public.medals where is_active) || ' · ' || (select count(*) from public.medals where reward_card_id is not null));
-    r := r || ('Semilla: ninguna carta marcada como carta de medalla|0|' || (select count(*) from public.cards where is_medal_reward));
+               (select count(*) from public.medals where is_active and slug = any (array['coleccionista-i', 'coleccionista-ii', 'coleccionista-iii', 'beta', 'artista', 'gran-artista', 'patreon'])) || ' · ' || (select count(*) from public.medals where reward_card_id is not null and slug = any (array['coleccionista-i', 'coleccionista-ii', 'coleccionista-iii', 'beta', 'artista', 'gran-artista', 'patreon'])));
+    r := r || ('Semilla: ninguna carta marcada por una medalla de fábrica|0|' || (select count(*) from public.cards c where c.is_medal_reward
+               and exists (select 1 from public.medals m where m.reward_card_id = c.id and m.slug = any (array['coleccionista-i', 'coleccionista-ii', 'coleccionista-iii', 'beta', 'artista', 'gran-artista', 'patreon']))));
 
     -- ===== Datos de mentira (todo se deshace al final) =====
     select array_agg(id) into v_seed_ids from public.medals;
@@ -582,7 +584,7 @@ begin
     r := r || ('get_featured_medals: de dos jugadores solo devuelve al que eligió una (con su nombre)|1 · ' || ub || '|' ||
                (select count(*) from jsonb_array_elements(pg_temp.destacadas(uc, array[ub, ua])))
                || ' · ' || (pg_temp.destacadas(uc, array[ub, ua]) -> 0 ->> 'user_id'));
-    r := r || ('…solo trae user_id, medal_id, name e icon_url|icon_url,medal_id,name,user_id|' ||
+    r := r || ('…trae lo de 1.3 más familia, nivel, número, marca y color; ni regla ni nota|color_hex,color_token,family_id,group_number,icon_url,intensity,level_order,mark_url,medal_id,name,user_id|' ||
                (select string_agg(k2, ',' order by k2) from jsonb_object_keys(pg_temp.destacadas(uc, array[ub]) -> 0) k2));
     r := r || ('get_featured_medals: más de 300 jugadores se rechaza|Son demasiados jugadores en una sola consulta.|' ||
                (pg_temp.como(uc, '(select coalesce(jsonb_agg(to_jsonb(f)), ''[]''::jsonb) from public.get_featured_medals((select array_agg(gen_random_uuid()) from generate_series(1, 301))) f)') ->> '__error'));
@@ -647,7 +649,7 @@ begin
     -- ======================== 10. LO QUE VE CADA JUGADOR ========================
     j := pg_temp.como(ua, 'public.get_my_medals()');
     r := r || ('get_my_medals: solo las del propio jugador (A tiene 5: 1 carta, cadena, 3 cartas, dos específicas, la inactiva reactivada y la manual con carta; se cuentan las suyas)|' || pg_temp.n_medallas(ua) || '|' || jsonb_array_length(j -> 'medals'));
-    r := r || ('…cada medalla trae solo id, slug, nombre, descripción, ícono, fecha y si es la destacada|awarded_at,description,icon_url,id,is_featured,name,slug|' ||
+    r := r || ('…cada medalla trae lo de 1.3 más familia, nivel, número, marca y color; ni regla ni nota|awarded_at,color_hex,color_token,description,family_id,family_name,group_number,icon_url,id,intensity,is_featured,level_order,mark_url,name,slug|' ||
                (select string_agg(k2, ',' order by k2) from jsonb_object_keys(j -> 'medals' -> 0) k2));
     r := r || ('…y lo de arriba solo medals, featured_medal_id y has_more (ni reglas, ni cartas, ni notas)|featured_medal_id,has_more,medals|' ||
                (select string_agg(k2, ',' order by k2) from jsonb_object_keys(j) k2));
@@ -671,7 +673,7 @@ begin
     perform pg_temp.exec_as(ub, format('public.set_featured_medal(%L::uuid)', m_rew));
     j := pg_temp.como(ub, 'public.get_my_medal_status()');
     r := r || ('Estado: con una destacada, el encabezado muestra esa aunque no sea la última|' || m_rew || ' · true|' || (j -> 'header' ->> 'id') || ' · ' || (j -> 'header' ->> 'is_featured'));
-    r := r || ('…el encabezado trae solo id, nombre, ícono y si es destacada|icon_url,id,is_featured,name|' ||
+    r := r || ('…el encabezado trae lo de 1.3 más el color y la intensidad del tinte|color_hex,color_token,icon_url,id,intensity,is_featured,name|' ||
                (select string_agg(k2, ',' order by k2) from jsonb_object_keys(j -> 'header') k2));
     update public.user_medals set awarded_at = timestamptz '2020-01-03 10:00:00-05' where user_id = ub and medal_id = m_man;
     j := pg_temp.como(ub, 'public.get_my_medal_status()');
@@ -680,7 +682,7 @@ begin
                (j -> 'unseen' -> 0 ->> 'id') || ' · ' || (j -> 'unseen' -> 1 ->> 'id') || ' · ' || (j -> 'unseen' -> 2 ->> 'id'));
     r := r || ('Pendientes: la que tiene carta de recompensa la trae completa (con su arte); las demás, nula|' || rc1 || ' · null|' ||
                (j -> 'unseen' -> 0 -> 'reward_card' ->> 'card_id') || ' · ' || coalesce((j -> 'unseen' -> 1 -> 'reward_card')::text, 'null'));
-    r := r || ('Pendientes: cada una trae solo id, nombre, descripción, ícono y carta|description,icon_url,id,name,reward_card|' ||
+    r := r || ('Pendientes: cada una trae lo de 1.3 más número, marca y color|color_hex,color_token,description,group_number,icon_url,id,intensity,mark_url,name,reward_card|' ||
                (select string_agg(k2, ',' order by k2) from jsonb_object_keys(j -> 'unseen' -> 0) k2));
     -- Marcar como vista
     txt := pg_temp.exec_as(uc, format('public.mark_medal_seen(%L::uuid)', m_rew));
@@ -768,7 +770,7 @@ begin
                   'public.set_featured_medal(uuid)', 'public.get_featured_medals(uuid[])']) f where has_function_privilege('authenticated', f, 'execute')) || ' · ' ||
                (select count(*) from unnest(array['public.get_my_medals()', 'public.get_my_medal_status()', 'public.mark_medal_seen(uuid)',
                   'public.set_featured_medal(uuid)', 'public.get_featured_medals(uuid[])']) f where has_function_privilege('anon', f, 'execute')));
-    r := r || ('Funciones nuevas: ninguna con EXECUTE para PUBLIC y todas SECURITY DEFINER con search_path fijo|0 · 15|' ||
+    r := r || ('Funciones nuevas: ninguna con EXECUTE para PUBLIC y todas SECURITY DEFINER con search_path fijo|0 · 18|' ||
                (select count(*) from pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) x
                 where p.pronamespace = 'public'::regnamespace and (p.proname like 'medal\_%' or p.proname in ('award_medal', 'evaluate_collection_medals', 'admin_save_medal',
                   'admin_give_medal', 'admin_revoke_medal', 'admin_reevaluate_medal', 'get_my_medals', 'get_my_medal_status', 'mark_medal_seen',

@@ -161,9 +161,11 @@ begin
     update public.pack_rules set is_active = false;
     -- Las medallas que ya haya pueden regalar cartas al reclamar y descuadrar los conteos: se apagan aquí dentro.
     update public.medals set is_active = false;
+    -- Las cuentas que ya sean Patreons entrarían en los conteos de «Reemplazar»: se desmarcan aquí dentro.
+    update public.profiles set is_patron = false where is_patron;
 
     insert into auth.users (id, email, raw_user_meta_data) values
-      (adm, 'temp-adm-' || v_tag || '@example.invalid', '{"full_name":"SA Admin"}'),
+      (adm,'temp-adm-' || v_tag || '@example.invalid', '{"full_name":"SA Admin"}'),
       (j1, 'temp-j1-' || v_tag || '@example.invalid', '{"full_name":"SA Uno"}'),
       (j2, 'temp-j2-' || v_tag || '@example.invalid', '{"full_name":"SA Dos"}'),
       (j3, 'temp-j3-' || v_tag || '@example.invalid', '{"full_name":"SA Tres"}');
