@@ -28,6 +28,21 @@ export function MedalIcon({
   return <Tinted src={src} color={color} intensity={tintIntensity(tint)} label={label} className={className} imageClass="h-full w-full object-contain" />;
 }
 
+// La imagen recortada con su propia transparencia.
+function maskStyle(src: string): CSSProperties {
+  const url = `url("${src.replace(/["\\\n]/g, encodeURIComponent)}")`;
+  return {
+    WebkitMaskImage: url,
+    maskImage: url,
+    WebkitMaskSize: "contain",
+    maskSize: "contain",
+    WebkitMaskRepeat: "no-repeat",
+    maskRepeat: "no-repeat",
+    WebkitMaskPosition: "center",
+    maskPosition: "center",
+  };
+}
+
 function Tinted({
   src,
   color,
@@ -43,18 +58,7 @@ function Tinted({
   className: string;
   imageClass: string;
 }) {
-  const url = `url("${src.replace(/["\\\n]/g, encodeURIComponent)}")`;
-  const mask: CSSProperties = {
-    WebkitMaskImage: url,
-    maskImage: url,
-    WebkitMaskSize: "contain",
-    maskSize: "contain",
-    WebkitMaskRepeat: "no-repeat",
-    maskRepeat: "no-repeat",
-    WebkitMaskPosition: "center",
-    maskPosition: "center",
-    isolation: "isolate",
-  };
+  const mask: CSSProperties = { ...maskStyle(src), isolation: "isolate" };
   return (
     <span
       role={label ? "img" : undefined}
@@ -157,6 +161,49 @@ export function MedalTile({ src, tint, label, className }: { src: string | null 
       style={frame ?? undefined}
     >
       <MedalIconOrGeneric src={src} tint={tint} label={label} className="h-[70%] w-[70%]" />
+    </span>
+  );
+}
+
+// Las que faltan (1.3.E): el MISMO dibujo en un gris claro, igual en claro y en oscuro. Debajo va el gris (token
+// --medalla-gris) y encima el ícono en grises, casi transparente: el tono sale parecido con un ícono oscuro o claro y el
+// dibujo se sigue viendo. Todo recortado con la transparencia del propio ícono.
+function Grayed({ src, className, imageClass, label }: { src: string; className: string; imageClass: string; label?: string }) {
+  return (
+    <span
+      role={label ? "img" : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+      className={`relative inline-block shrink-0 bg-medalla-gris ${className}`}
+      style={maskStyle(src)}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element -- ícono que sube el admin, de tamaño y forma libres */}
+      <img src={src} alt="" aria-hidden="true" draggable={false} className={`block opacity-[0.12] grayscale ${imageClass}`} />
+    </span>
+  );
+}
+
+// El círculo de una medalla por conseguir: sin color de título ni fondo de color.
+export function GrayMedalTile({ src, label, className }: { src: string | null | undefined; label?: string; className: string }) {
+  return (
+    <span className={`inline-flex shrink-0 items-center justify-center rounded-full border-2 border-line-strong bg-surface ${className}`}>
+      {src ? (
+        <Grayed src={src} label={label} className="h-[70%] w-[70%]" imageClass="h-full w-full object-contain" />
+      ) : (
+        <GenericMedalIcon className="h-[70%] w-[70%]" tone="text-medalla-gris" label={label} />
+      )}
+    </span>
+  );
+}
+
+// La marca del título y el número, también en gris. Decorativa: el nombre ya está escrito.
+export function GrayMedalBadge({ markUrl, group }: { markUrl: string | null | undefined; group: number | null | undefined }) {
+  const number = levelNumber(group);
+  if (!markUrl && !number) return null;
+  return (
+    <span aria-hidden="true" className="inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-surface px-2 py-1">
+      {markUrl && <Grayed src={markUrl} className="h-3.5" imageClass="h-full w-auto" />}
+      {number && <span className="text-xs font-bold leading-none tracking-widest text-medalla-gris">{number}</span>}
     </span>
   );
 }

@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/admin/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { adminMedalError, UUID_RE } from "@/lib/medals/admin";
 import { removeMedalIcon, uploadMedalIcon } from "@/lib/medals/icon-storage";
+import { isVisibility } from "@/lib/medals/progress";
 import { fixedFields, paramsFromFields, ruleDef, type RuleFieldValues } from "@/lib/medals/rules";
 
 export type SaveResult = { ok: true } | { ok: false; error: string };
@@ -67,6 +68,9 @@ export async function saveFamily(formData: FormData): Promise<SaveResult> {
   if (idRaw !== "" && !UUID_RE.test(idRaw)) return { ok: false, error: "Esa familia no existe." };
   const id = idRaw === "" ? null : idRaw;
 
+  const visibility = String(formData.get("visibility") ?? "");
+  if (!isVisibility(visibility)) return { ok: false, error: "Elige cómo se ve en Medallas." };
+
   const ruleType = String(formData.get("rule_type") ?? "");
   let params: Record<string, unknown> = {};
   if (ruleType !== "") {
@@ -123,6 +127,7 @@ export async function saveFamily(formData: FormData): Promise<SaveResult> {
       icon_url: iconUrl,
       rule_type: ruleType === "" ? null : ruleType,
       rule_params: params,
+      visibility,
       is_active: formData.get("is_active") === "on",
       sort_order: sortOrder,
       levels,
@@ -133,6 +138,38 @@ export async function saveFamily(formData: FormData): Promise<SaveResult> {
     return { ok: false, error: adminMedalError(error.message) };
   }
   if (oldUrl && oldUrl !== iconUrl) await removeIconIfUnused(admin, oldUrl);
+  refresh();
+  return { ok: true };
+}
+
+// El ícono genérico de /medallas (para las que no tienen uno propio): mismas reglas de archivo que los de familia. Al
+// reemplazarlo o quitarlo se borra el anterior.
+export async function saveGenericIcon(formData: FormData): Promise<SaveResult> {
+  await requireAdmin();
+  const file = formData.get("icon");
+  const remove = formData.get("remove") === "on";
+  const hasFile = file instanceof File && file.size > 0;
+  if (!remove && !hasFile) return { ok: false, error: "Elige un archivo." };
+
+  const admin = createAdminClient();
+  const { data: before, error: readError } = await admin.from("game_settings").select("medal_generic_icon_url").eq("id", true).maybeSingle();
+  if (readError) return { ok: false, error: "No se pudo guardar. Intenta de nuevo." };
+  const oldUrl = (before as { medal_generic_icon_url: string | null } | null)?.medal_generic_icon_url ?? null;
+
+  let newUrl: string | null = null;
+  if (!remove && hasFile) {
+    try {
+      newUrl = await uploadMedalIcon(admin, file as File);
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : "No se pudo subir el ícono." };
+    }
+  }
+  const { error } = await admin.from("game_settings").update({ medal_generic_icon_url: newUrl }).eq("id", true);
+  if (error) {
+    await removeMedalIcon(admin, newUrl);
+    return { ok: false, error: "No se pudo guardar. Intenta de nuevo." };
+  }
+  if (oldUrl && oldUrl !== newUrl) await removeMedalIcon(admin, oldUrl);
   refresh();
   return { ok: true };
 }

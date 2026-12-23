@@ -9,8 +9,9 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { TitlePreview } from "@/components/admin/medal-preview";
 import { MEDAL_ICON_RECOMMENDED } from "@/lib/medals/icon-rules";
 import { namesAfterDelete, previewNames } from "@/lib/medals/naming";
+import { VISIBILITY_OPTIONS, defaultVisibility } from "@/lib/medals/progress";
 import { RULE_DEFS, describeRule, fieldValuesFromRule, fixedFields, ruleDef, type RuleField } from "@/lib/medals/rules";
-import type { AdminFamily, AdminLevel, AdminTitle } from "@/lib/medals/types";
+import type { AdminFamily, AdminLevel, AdminTitle, MedalVisibility } from "@/lib/medals/types";
 import { deleteMedalLevel, reevaluateFamily, saveFamily } from "./actions";
 
 export type CardOption = { id: string; name: string };
@@ -109,6 +110,7 @@ function FamilyRow({ family, cards, onEdit }: { family: AdminFamily; cards: Card
           {!family.is_active && <span className="rounded bg-marca-rojo px-2 py-0.5 text-xs font-bold uppercase text-marca-claro">Desactivada</span>}
         </div>
         <p className="text-xs text-marca-noche/60">{ruleSummary(family)}</p>
+        <p className="text-xs text-marca-noche/60">En Medallas: {VISIBILITY_OPTIONS.find((o) => o.value === family.visibility)?.label.toLowerCase()}.</p>
         <ul className="flex flex-col gap-0.5">
           {family.levels.map((level) => (
             <li key={level.id} className={`text-sm ${level.is_active ? "text-marca-noche" : "text-marca-noche/40 line-through"}`}>
@@ -209,6 +211,9 @@ function FamilyForm({
   const [levels, setLevels] = useState<Draft[]>(() => (family ? family.levels.map(draftOf) : [emptyDraft()]));
   const [iconPreview, setIconPreview] = useState<string | null>(family?.icon_url ?? null);
   const [removeIcon, setRemoveIcon] = useState(false);
+  // Sin elegir nada (familia nueva) sigue al tipo de regla.
+  const [chosenVisibility, setChosenVisibility] = useState<MedalVisibility | null>(family?.visibility ?? null);
+  const visibility = chosenVisibility ?? defaultVisibility(ruleType || null);
   const def = ruleDef(ruleType);
   const levelField = def?.levelField ? def.fields.find((f) => f.key === def.levelField) : undefined;
   const icon = removeIcon ? null : iconPreview;
@@ -260,6 +265,7 @@ function FamilyForm({
     const file = event.currentTarget.elements.namedItem("icon") as HTMLInputElement | null;
     if (family) formData.set("id", family.id);
     formData.set("rule_type", ruleType);
+    formData.set("visibility", visibility);
     if (def) {
       for (const field of fixedFields(def)) {
         const v = ruleValues[field.key];
@@ -446,6 +452,19 @@ function FamilyForm({
           </ol>
         </div>
       )}
+
+      <FormField
+        label="En Medallas, para quien no la tiene"
+        hint="Con algún nivel ganado, el jugador la ve como visible. Una secreta que alguien destaque muestra su nombre y su ícono a los demás."
+      >
+        <select value={visibility} onChange={(e) => setChosenVisibility(e.target.value as MedalVisibility)} className={`${fieldInputClass} max-w-80`}>
+          {VISIBILITY_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </FormField>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <FormField label="Orden" hint="De menor a mayor en el listado.">
