@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 // Reemplazo de window.confirm(): su apariencia la define el navegador/SO,
@@ -37,6 +38,8 @@ export function ConfirmDialog({
   confirmLabel = "Confirmar",
   cancelLabel = "Cancelar",
   destructive = false,
+  confirmDisabled = false,
+  children,
   onConfirm,
   onCancel,
 }: {
@@ -44,6 +47,9 @@ export function ConfirmDialog({
   confirmLabel?: string;
   cancelLabel?: string;
   destructive?: boolean;
+  confirmDisabled?: boolean;
+  // Detalle o campos debajo del mensaje; con ellos la caja puede desplazarse en pantallas bajas.
+  children?: ReactNode;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
@@ -75,11 +81,13 @@ export function ConfirmDialog({
           backgroundColor: "var(--surface-raised)",
           padding: "24px",
           boxShadow: "0 20px 25px rgba(0, 0, 0, 0.25)",
+          ...(children ? { maxHeight: "calc(100vh - 32px)", overflowY: "auto" as const } : {}),
         }}
       >
         <p style={{ margin: 0, fontSize: "14px", lineHeight: 1.6, color: COLOR.noche }}>
           {message}
         </p>
+        {children}
         <div style={{ marginTop: "20px", display: "flex", justifyContent: "flex-end", gap: "12px" }}>
           <button
             type="button"
@@ -100,7 +108,9 @@ export function ConfirmDialog({
           <button
             type="button"
             onClick={onConfirm}
+            disabled={confirmDisabled}
             style={{
+              opacity: confirmDisabled ? 0.5 : 1,
               background: destructive ? COLOR.rojo : COLOR.violeta,
               border: "none",
               borderRadius: "999px",
@@ -108,7 +118,7 @@ export function ConfirmDialog({
               fontSize: "14px",
               fontWeight: 700,
               color: "var(--on-primary)",
-              cursor: "pointer",
+              cursor: confirmDisabled ? "not-allowed" : "pointer",
             }}
           >
             {confirmLabel}

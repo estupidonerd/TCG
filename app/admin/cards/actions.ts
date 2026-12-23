@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/admin/require-admin";
+import { adminMedalError } from "@/lib/medals/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PRINT_MAX_BYTES, SCREEN_MAX_BYTES, parseCardFields } from "@/lib/cards/card-fields";
 import {
@@ -232,4 +233,16 @@ export async function bulkUpdateCards(
 
   revalidatePath("/admin/cards");
   return { updated: (updated ?? []).length };
+}
+
+// Quita la marca «carta de medalla» (admin_release_medal_card): la base solo lo permite si ninguna medalla la usa.
+export async function releaseMedalCard(cardId: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  await requireAdmin();
+  if (!UUID_RE.test(String(cardId))) return { ok: false, error: "Esa carta no existe." };
+  const admin = createAdminClient();
+  const { error } = await admin.rpc("admin_release_medal_card", { p_card_id: cardId });
+  if (error) return { ok: false, error: adminMedalError(error.message, "No se pudo quitar la marca. Intenta de nuevo.") };
+  revalidatePath("/admin/cards");
+  revalidatePath(`/admin/cards/${cardId}`);
+  return { ok: true };
 }

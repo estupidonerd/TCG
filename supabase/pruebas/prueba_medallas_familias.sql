@@ -214,14 +214,14 @@ begin
                pg_temp.err(format('pg_temp.agregar(%L::uuid, %L::jsonb)', f_forja, jsonb_build_object('value', 300, 'starts_title_id', t_base)::text)));
     r := r || ('Un nivel sin valor se rechaza|Cada nivel necesita un número entero mayor que cero.|' ||
                pg_temp.err(format('pg_temp.agregar(%L::uuid, ''{}''::jsonb)', f_forja)));
-    r := r || ('Los niveles no se borran|Los niveles no se borran: desactívalos.|' ||
+    r := r || ('Guardar no borra niveles|Guardar no borra niveles: usa «Borrar nivel».|' ||
                pg_temp.err(format('pg_temp.guardar(%L::uuid, ''{}'', (select jsonb_agg(x) from jsonb_array_elements(pg_temp.niveles(%L::uuid)) x where (x ->> ''value'')::int <> 20))', f_forja, f_forja)));
     r := r || ('Un nombre de más de 60 letras se rechaza|sí|' ||
                case when pg_temp.err(format('pg_temp.guardar(%L::uuid, jsonb_build_object(''name'', repeat(''x'', 58)))', f_forja))
                     like 'Hay un nombre de medalla que pasa de 60 letras:%' then 'sí' else 'no' end);
     r := r || ('…y no deja nada a medias|Herrero|' || (select name from public.medal_families where id = f_forja));
     r := r || ('Una regla sin campo que varíe admite un solo nivel|Con ese tipo de regla la familia tiene un solo nivel.|' ||
-               pg_temp.err('public.admin_save_medal_family(null, ''{"name":"X","levels":[{},{}]}''::jsonb)'));
+               pg_temp.err('public.admin_save_medal_family(null, ''{"name":"X","rule_type":"time_window","rule_params":{"start":null,"end":null},"levels":[{},{}]}''::jsonb)'));
     r := r || ('Una familia sin niveles se rechaza|Agrega al menos un nivel.|' ||
                pg_temp.err('public.admin_save_medal_family(null, ''{"name":"X","levels":[]}''::jsonb)'));
     r := r || ('Un tipo de regla desconocido se rechaza|Ese tipo de regla no existe.|' ||

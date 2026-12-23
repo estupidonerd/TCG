@@ -27,3 +27,20 @@ export function previewNames(familyName: string, hasValues: boolean, levels: Dra
     return { key: level.key, name: level.manual_name.trim() || auto, group, title_id: title?.id ?? null };
   });
 }
+
+export type SavedLevel = DraftLevel & { name: string };
+export type NameChange = { key: string; before: string; after: string };
+
+// Espejo de admin_delete_medal_level (migración 20261116000000): los niveles que quedan al borrar uno y cómo cambian sus
+// nombres. levels viene en el orden de la familia. Si el que se borra empezaba un título y el siguiente no empieza otro,
+// el siguiente lo hereda. Devuelve solo los que cambian de nombre.
+export function namesAfterDelete(familyName: string, levels: SavedLevel[], deletedKey: string, titles: NamingTitle[]): NameChange[] {
+  const index = levels.findIndex((l) => l.key === deletedKey);
+  if (index < 0) return [];
+  const starts = levels[index].starts_title_id;
+  const rest = levels
+    .filter((l) => l.key !== deletedKey)
+    .map((l, i) => (starts && i === index && !l.starts_title_id ? { ...l, starts_title_id: starts } : l));
+  const after = previewNames(familyName, false, rest, titles);
+  return rest.map((level, i) => ({ key: level.key, before: level.name, after: after[i].name })).filter((c) => c.before !== c.after);
+}

@@ -128,6 +128,8 @@ export async function getUserMedals(userId: string): Promise<{ ok: true; info: U
       .eq("is_automatic", false)
       .eq("is_active", true)
       .order("sort_order")
+      .order("family_id")
+      .order("level_order")
       .order("created_at"),
   ]);
   if (mine.error || catalog.error) return { ok: false, error: "No se pudieron leer las medallas de este jugador." };

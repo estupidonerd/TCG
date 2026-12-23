@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { previewNames, type DraftLevel, type NamingTitle } from "./naming.ts";
+import { namesAfterDelete, previewNames, type DraftLevel, type NamingTitle } from "./naming.ts";
 import { checkMark } from "./mark-rules.ts";
 import { imageInfo } from "./image-info.ts";
 import { fixedFields, paramsFromFields, ruleDef } from "./rules.ts";
@@ -81,4 +81,30 @@ describe("parámetros fijos de una familia", () => {
     assert.deepEqual(paramsFromFields("time_window", { start: "2026-10-22", end: "" }), { ok: true, params: { start: "2026-10-22", end: null } });
     assert.equal(paramsFromFields("time_window", { start: "2026-12-01", end: "2026-11-01" }).ok, false);
   });
+});
+
+it("borrar un nivel: números que se corren y título que pasa al siguiente", () => {
+  const nivel = (key: string, value: number, starts: string | null, name: string) => ({ key, value, starts_title_id: starts, manual_name: "", name });
+  const levels = [
+    nivel("a", 1, null, "Forjador"),
+    nivel("b", 10, null, "Forjador II"),
+    nivel("c", 20, null, "Forjador III"),
+    nivel("d", 100, "g", "Gran Forjador"),
+    nivel("e", 150, null, "Gran Forjador II"),
+    nivel("f", 200, "x", "Experto Forjador"),
+  ];
+  const titles = [
+    { id: "base", name: "Sin título", is_base: true },
+    { id: "g", name: "Gran", is_base: false },
+    { id: "x", name: "Experto", is_base: false },
+  ];
+  const cambios = (key: string) => namesAfterDelete("Forjador", levels, key, titles).map((c) => `${c.before} > ${c.after}`);
+
+  assert.deepEqual(cambios("b"), ["Forjador III > Forjador II"]);
+  assert.deepEqual(cambios("d"), ["Gran Forjador II > Gran Forjador"]);
+  // El siguiente ya empieza otro título: no hereda el que se borra.
+  assert.deepEqual(cambios("e"), []);
+  assert.deepEqual(namesAfterDelete("Forjador", levels.slice(3), "e", titles), []);
+  assert.deepEqual(cambios("f"), []);
+  assert.deepEqual(cambios("no-esta"), []);
 });

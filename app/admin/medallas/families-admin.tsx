@@ -8,21 +8,26 @@ import { ErrorMessage, SubmitButton } from "@/components/admin/submit-button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { TitlePreview } from "@/components/admin/medal-preview";
 import { MEDAL_ICON_RECOMMENDED } from "@/lib/medals/icon-rules";
-import { previewNames } from "@/lib/medals/naming";
+import { namesAfterDelete, previewNames } from "@/lib/medals/naming";
 import { RULE_DEFS, describeRule, fieldValuesFromRule, fixedFields, ruleDef, type RuleField } from "@/lib/medals/rules";
 import type { AdminFamily, AdminLevel, AdminTitle } from "@/lib/medals/types";
-import { reevaluateFamily, saveFamily } from "./actions";
+import { deleteMedalLevel, reevaluateFamily, saveFamily } from "./actions";
 
 export type CardOption = { id: string; name: string };
 
 export function FamiliesAdmin({ families, titles, cards }: { families: AdminFamily[]; titles: AdminTitle[]; cards: CardOption[] }) {
   // "new" = formulario de una familia nueva; un id = editando esa; null = solo el listado.
   const [editing, setEditing] = useState<string | "new" | null>(null);
+  // Cuántos niveles, de cualquier familia, usan cada carta de recompensa.
+  const rewardUses = new Map<string, number>();
+  for (const level of families.flatMap((f) => f.levels)) {
+    if (level.reward_card_id) rewardUses.set(level.reward_card_id, (rewardUses.get(level.reward_card_id) ?? 0) + 1);
+  }
 
   return (
     <div className="flex flex-col gap-6">
       {editing === "new" ? (
-        <FamilyForm family={null} titles={titles} cards={cards} onClose={() => setEditing(null)} />
+        <FamilyForm family={null} titles={titles} cards={cards} rewardUses={rewardUses} onClose={() => setEditing(null)} />
       ) : (
         <button
           type="button"
@@ -40,7 +45,7 @@ export function FamiliesAdmin({ families, titles, cards }: { families: AdminFami
             // Editar abre el formulario en el lugar de la fila (no arriba del todo, fuera de la vista).
             editing === family.id ? (
               <li key={family.id}>
-                <FamilyForm family={family} titles={titles} cards={cards} onClose={() => setEditing(null)} />
+                <FamilyForm family={family} titles={titles} cards={cards} rewardUses={rewardUses} onClose={() => setEditing(null)} />
               </li>
             ) : (
               <FamilyRow key={family.id} family={family} cards={cards} onEdit={() => setEditing(family.id)} />
@@ -170,7 +175,19 @@ const draftOf = (level: AdminLevel): Draft => ({
   holders: level.holders,
 });
 
-function FamilyForm({ family, titles, cards, onClose }: { family: AdminFamily | null; titles: AdminTitle[]; cards: CardOption[]; onClose: () => void }) {
+function FamilyForm({
+  family,
+  titles,
+  cards,
+  rewardUses,
+  onClose,
+}: {
+  family: AdminFamily | null;
+  titles: AdminTitle[];
+  cards: CardOption[];
+  rewardUses: Map<string, number>;
+  onClose: () => void;
+}) {
   const nextKey = useRef(0);
   const emptyDraft = (): Draft => {
     nextKey.current += 1;
@@ -222,6 +239,12 @@ function FamilyForm({ family, titles, cards, onClose }: { family: AdminFamily | 
   );
   const nameOf = new Map(named.map((n) => [n.key, n.name]));
   const startingTitles = titles.filter((t) => !t.is_base);
+  const isManual = ruleType === "";
+  const manyLevels = isManual || Boolean(levelField);
+  const savedOf = new Map((family?.levels ?? []).map((l) => [l.id, l]));
+  // Borrar recarga los niveles desde la base, así que solo se puede sin cambios pendientes en ellos.
+  const unsaved = Boolean(family) && levelsSignature(levels, Boolean(levelField)) !== levelsSignature(family!.levels.map(draftOf), Boolean(levelField));
+  const [deleting, setDeleting] = useState<AdminLevel | null>(null);
 
   const change = (key: string, patch: Partial<Draft>) => setLevels((prev) => prev.map((l) => (l.key === key ? { ...l, ...patch } : l)));
 
@@ -331,8 +354,8 @@ function FamilyForm({ family, titles, cards, onClose }: { family: AdminFamily | 
       )}
 
       <fieldset className="flex flex-col gap-3">
-        <legend className="mb-2 text-sm font-bold uppercase text-marca-noche/60">{levelField ? "Niveles" : "La medalla"}</legend>
-        {!levelField && levels.length > 1 && (
+        <legend className="mb-2 text-sm font-bold uppercase text-marca-noche/60">{manyLevels ? "Niveles" : "La medalla"}</legend>
+        {!manyLevels && levels.length > 1 && (
           <p className="rounded border border-marca-rojo/40 bg-marca-rojo/10 px-3 py-2 text-sm text-marca-rojo">
             Con ese tipo de regla la familia tiene un solo nivel, y esta ya tiene {levels.length}. Vuelve a la regla anterior.
           </p>
@@ -342,7 +365,7 @@ function FamilyForm({ family, titles, cards, onClose }: { family: AdminFamily | 
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <p className="text-base font-black uppercase text-marca-noche">{nameOf.get(level.key) || "Sin nombre todavía"}</p>
               <p className="text-xs text-marca-noche/60">
-                {level.id ? `${level.holders} ${level.holders === 1 ? "jugador la tiene" : "jugadores la tienen"}` : "Nivel nuevo"}
+                {level.id ? holdersText(savedOf.get(level.id)?.holders ?? level.holders) : "Nivel nuevo"}
               </p>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -374,6 +397,16 @@ function FamilyForm({ family, titles, cards, onClose }: { family: AdminFamily | 
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <CheckboxField label="Nivel activo" name={`activo-${index}`} checked={level.is_active} onChange={(v) => change(level.key, { is_active: v })} />
+              {level.id && savedOf.has(level.id) && (
+                <button
+                  type="button"
+                  onClick={() => setDeleting(savedOf.get(level.id!)!)}
+                  disabled={unsaved}
+                  className="text-sm font-semibold text-marca-rojo underline underline-offset-4 disabled:opacity-40"
+                >
+                  {family!.levels.length === 1 ? "Borrar medalla" : "Borrar nivel"}
+                </button>
+              )}
               {!level.id && levels.length > 1 && (
                 <button type="button" onClick={() => setLevels((prev) => prev.filter((l) => l.key !== level.key))} className="text-sm font-semibold text-marca-rojo underline underline-offset-4">
                   Quitar este nivel nuevo
@@ -382,13 +415,16 @@ function FamilyForm({ family, titles, cards, onClose }: { family: AdminFamily | 
             </div>
           </div>
         ))}
-        {levelField && (
+        {manyLevels && (
           <button type="button" onClick={() => setLevels((prev) => [...prev, emptyDraft()])} className="self-start rounded border border-marca-violeta px-3 py-1.5 text-sm font-semibold text-marca-violeta">
             Agregar nivel
           </button>
         )}
         <p className="text-xs text-marca-noche/60">
-          Los niveles guardados no se borran: se desactivan, y conservan su número. Insertar uno corre los números de los siguientes.
+          {isManual ? "Los niveles se numeran en el orden en que los agregas y cada uno se da por separado desde Usuarios. " : "Insertar un nivel corre los números de los siguientes. "}
+          Desactivar un nivel conserva su número; borrarlo se lo quita a quien lo tenga y corre los siguientes.
+          {unsaved && family ? " Para borrar, primero guarda o cancela los cambios de los niveles." : ""}
+          {" "}
           La carta de recompensa queda marcada como carta de medalla (no sale en sobres ni de premio por defecto).
         </p>
       </fieldset>
@@ -411,6 +447,22 @@ function FamilyForm({ family, titles, cards, onClose }: { family: AdminFamily | 
         <CheckboxField label="Familia activa" name="is_active" defaultChecked={family?.is_active ?? true} hint="Apagada, no se otorga ningún nivel." />
       </div>
 
+      {deleting && family && (
+        <DeleteLevelDialog
+          family={family}
+          level={deleting}
+          titles={titles}
+          cards={cards}
+          rewardUses={rewardUses}
+          onClose={() => setDeleting(null)}
+          onError={setError}
+          onDeleted={(familyDeleted) => {
+            setSaved(false);
+            if (familyDeleted) onClose();
+          }}
+        />
+      )}
+
       <ErrorMessage message={error} />
       {saved && <p className="rounded border border-marca-violeta/40 bg-marca-violeta/10 px-3 py-2 text-sm text-marca-violeta">Familia guardada.</p>}
       <div className="flex gap-2">
@@ -420,6 +472,107 @@ function FamilyForm({ family, titles, cards, onClose }: { family: AdminFamily | 
         </button>
       </div>
     </form>
+  );
+}
+
+const holdersText = (n: number) => `${n} ${n === 1 ? "jugador la tiene" : "jugadores la tienen"}`;
+
+// Lo que se compara para saber si hay cambios sin guardar en los niveles. En una manual el número lo pone la base.
+const levelsSignature = (levels: Draft[], withValue: boolean) =>
+  JSON.stringify(
+    levels.map((l) => [l.id, withValue ? l.value : "", l.starts_title_id, l.manual_name.trim(), l.description.trim(), l.reward_card_id, l.is_active]),
+  );
+
+// La confirmación de borrar un nivel: quién lo pierde, qué pasa con su carta y cómo quedan los nombres. Si alguien lo
+// tiene, hay que escribir su nombre (la base lo vuelve a exigir).
+function DeleteLevelDialog({
+  family,
+  level,
+  titles,
+  cards,
+  rewardUses,
+  onClose,
+  onError,
+  onDeleted,
+}: {
+  family: AdminFamily;
+  level: AdminLevel;
+  titles: AdminTitle[];
+  cards: CardOption[];
+  rewardUses: Map<string, number>;
+  onClose: () => void;
+  onError: (message: string | null) => void;
+  onDeleted: (familyDeleted: boolean) => void;
+}) {
+  const [typed, setTyped] = useState("");
+  const [pending, startTransition] = useTransition();
+  const only = family.levels.length === 1;
+  const changes = namesAfterDelete(
+    family.name,
+    family.levels.map((l) => ({ key: l.id, name: l.name, value: l.value, starts_title_id: l.starts_title_id, manual_name: l.manual_name ?? "" })),
+    level.id,
+    titles,
+  );
+  const reward = level.reward_card_id ? (cards.find((c) => c.id === level.reward_card_id)?.name ?? "una carta que ya no existe") : null;
+  const lastUse = level.reward_card_id ? (rewardUses.get(level.reward_card_id) ?? 0) <= 1 : false;
+
+  const confirm = () => {
+    onError(null);
+    startTransition(async () => {
+      const result = await deleteMedalLevel(level.id, typed);
+      onClose();
+      if (result.ok) onDeleted(result.familyDeleted);
+      else onError(result.error);
+    });
+  };
+
+  return (
+    <ConfirmDialog
+      message={`¿Borrar «${level.name}»? No se puede deshacer.`}
+      confirmLabel={pending ? "Borrando…" : only ? "Borrar medalla" : "Borrar nivel"}
+      destructive
+      confirmDisabled={pending || (level.holders > 0 && typed.trim() !== level.name)}
+      onConfirm={confirm}
+      onCancel={pending ? () => {} : onClose}
+    >
+      <div className="mt-3 flex flex-col gap-2 text-sm text-marca-noche">
+        {only && <p>Es el único nivel: se borra la medalla completa.</p>}
+        <p>
+          {level.holders === 0
+            ? "Nadie la tiene."
+            : `${holdersText(level.holders)} y ${level.holders === 1 ? "la va" : "la van"} a perder, también como medalla destacada.`}
+        </p>
+        {reward ? (
+          <p>
+            Carta de recompensa: «{reward}». Las copias entregadas se quedan y sigue marcada como carta de medalla: no sale en sobres.
+            {lastUse ? " Ninguna otra medalla la usará; si quieres liberarla, quítale la marca desde la carta." : ""}
+          </p>
+        ) : (
+          <p>No tiene carta de recompensa.</p>
+        )}
+        {!only &&
+          (changes.length === 0 ? (
+            <p>Los demás nombres no cambian.</p>
+          ) : (
+            <div>
+              <p>Así cambian los nombres:</p>
+              <ul className="list-disc pl-5">
+                {changes.map((c) => (
+                  <li key={c.key}>
+                    «{c.before}» pasa a «{c.after}»
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        {level.holders > 0 && (
+          <label className="flex flex-col gap-1">
+            <span className="font-semibold">Para borrarla, escribe «{level.name}»</span>
+            <input type="text" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" className={fieldInputClass} />
+          </label>
+        )}
+      </div>
+    </ConfirmDialog>
   );
 }
 
