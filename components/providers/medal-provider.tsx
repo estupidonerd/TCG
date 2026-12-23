@@ -56,6 +56,20 @@ export function MedalProvider({ children }: { children: ReactNode }) {
     }
   }, [userId]);
 
+  // Al entrar se pide la revisión de las medallas de historial (la base la deja pasar como mucho cada 5 minutos). Si
+  // otorgó algo, se vuelve a leer el estado. Si falla, no pasa nada.
+  useEffect(() => {
+    if (!userId || !active) return;
+    void (async () => {
+      try {
+        const { data } = await createClient().rpc("evaluate_my_medals");
+        if (typeof data === "number" && data > 0) void load();
+      } catch {
+        // Sin conexión o sin la migración: las medallas llegan en la siguiente visita.
+      }
+    })();
+  }, [userId, active, load]);
+
   useEffect(() => {
     if (!active) return;
     void load();

@@ -338,7 +338,7 @@ begin
                public.medal_rule_valid(jsonb_build_object('type', 'specific_cards', 'card_ids', jsonb_build_array(a1, a1))) || ' · ' ||
                public.medal_rule_valid('{"type":"specific_cards","card_ids":[1,2]}'));
     r := r || ('Regla inválida: tipo desconocido, sin tipo, no es un objeto o nulo|false · false · false · false|' ||
-               public.medal_rule_valid('{"type":"forge_successes","threshold":3}') || ' · ' ||
+               public.medal_rule_valid('{"type":"tipo_que_no_existe","threshold":3}') || ' · ' ||
                public.medal_rule_valid('{"threshold":3}') || ' · ' ||
                public.medal_rule_valid('[1,2]') || ' · ' ||
                coalesce(public.medal_rule_valid(null)::text, 'nulo'));
@@ -770,7 +770,7 @@ begin
                   'public.set_featured_medal(uuid)', 'public.get_featured_medals(uuid[])']) f where has_function_privilege('authenticated', f, 'execute')) || ' · ' ||
                (select count(*) from unnest(array['public.get_my_medals()', 'public.get_my_medal_status()', 'public.mark_medal_seen(uuid)',
                   'public.set_featured_medal(uuid)', 'public.get_featured_medals(uuid[])']) f where has_function_privilege('anon', f, 'execute')));
-    r := r || ('Funciones nuevas: ninguna con EXECUTE para PUBLIC y todas SECURITY DEFINER con search_path fijo|0 · 18|' ||
+    r := r || ('Funciones nuevas: ninguna con EXECUTE para PUBLIC y todas SECURITY DEFINER con search_path fijo|0 · 20|' ||
                (select count(*) from pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) x
                 where p.pronamespace = 'public'::regnamespace and (p.proname like 'medal\_%' or p.proname in ('award_medal', 'evaluate_collection_medals', 'admin_save_medal',
                   'admin_give_medal', 'admin_revoke_medal', 'admin_reevaluate_medal', 'get_my_medals', 'get_my_medal_status', 'mark_medal_seen',

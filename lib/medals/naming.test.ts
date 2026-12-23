@@ -73,7 +73,7 @@ describe("marcas", () => {
 
 describe("parámetros fijos de una familia", () => {
   it("el campo del nivel no es un parámetro fijo", () => {
-    assert.deepEqual(fixedFields(ruleDef("card_count")!), []);
+    assert.deepEqual(fixedFields(ruleDef("card_count")!).map((f) => f.key), ["rarity"]);
     assert.deepEqual(paramsFromFields("card_count", {}), { ok: true, params: {} });
   });
 

@@ -9,6 +9,8 @@ import { SAMPLE_CARD_COLUMNS, toSampleCard } from "@/lib/admin/sample-cards";
 import { TestClockSection } from "./test-clock-section";
 import { DeckLimitForm } from "./deck-limit-form";
 import { PackDrawWeightsForm } from "./pack-draw-weights-form";
+import { MedalsSinceForm } from "./medals-since-form";
+import { isoToColombiaLocal } from "@/lib/shop/admin";
 import { isTestEnv } from "@/lib/config/app-env";
 import { indexSetFrames } from "@/lib/cards/frame";
 import { normalizeCardTemplate } from "@/lib/cards/template";
@@ -30,7 +32,7 @@ export default async function AdminAjustesPage() {
       supabase
         .from("game_settings")
         .select(
-          "id, card_back_screen_url, card_back_print_url, postal_back_print_url, pack_image_url, card_template, card_name_font_url, max_decks_per_user, variant_draw_weight, weekly_featured_multiplier",
+          "id, card_back_screen_url, card_back_print_url, postal_back_print_url, pack_image_url, card_template, card_name_font_url, max_decks_per_user, variant_draw_weight, weekly_featured_multiplier, medals_count_since",
         )
         .eq("id", true)
         .single(),
@@ -107,6 +109,8 @@ export default async function AdminAjustesPage() {
         initialVariantWeight={typedSettings?.variant_draw_weight ?? 0.2}
         initialWeeklyMultiplier={typedSettings?.weekly_featured_multiplier ?? 3}
       />
+
+      <MedalsSinceForm initialValue={isoToColombiaLocal(typedSettings?.medals_count_since ?? null)} />
 
       <GenresForm genres={typedGenres} marcoUrl={typedSettings?.card_template?.marco_url ?? null} />
       <TraitsForm traits={typedTraits} />

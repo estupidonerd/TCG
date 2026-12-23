@@ -61,7 +61,11 @@ function ruleSummary(family: AdminFamily): string {
   if (!family.rule_type) return "Manual: se otorga a mano desde Usuarios.";
   const def = ruleDef(family.rule_type);
   if (!def) return "Regla desconocida.";
-  if (def.levelField) return `Regla: ${def.label.toLowerCase()}.`;
+  if (def.levelField) {
+    const select = def.fields.find((f) => f.kind === "select");
+    const chosen = select?.kind === "select" ? select.options.find((o) => o.value === family.rule_params[select.key]) : undefined;
+    return `Regla: ${def.label.toLowerCase()}${chosen ? ` (solo ${chosen.label.toLowerCase()})` : ""}.`;
+  }
   return `Regla: ${describeRule({ type: def.type, ...family.rule_params })}.`;
 }
 
@@ -352,6 +356,9 @@ function FamilyForm({
       {def?.evaluation === "on_demand" && (
         <p className="text-xs text-marca-noche/70">Esta regla no se revisa sola: solo cuando tocas «Volver a evaluar ahora» en el listado.</p>
       )}
+      {def?.evaluation === "history" && (
+        <p className="text-xs text-marca-noche/70">Se revisa cuando el jugador entra al juego o abre Medallas, como mucho cada 5 minutos.</p>
+      )}
 
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-2 text-sm font-bold uppercase text-marca-noche/60">{manyLevels ? "Niveles" : "La medalla"}</legend>
@@ -584,6 +591,20 @@ function RuleFieldInput({ field, value, cards, onChange }: { field: RuleField; v
         <MultiCardPickerField cards={cards} value={Array.isArray(value) ? value : []} onChange={onChange} max={field.max} />
         {field.help && <span className="text-xs text-marca-noche/60">{field.help}</span>}
       </div>
+    );
+  }
+  if (field.kind === "select") {
+    return (
+      <FormField label={field.label} hint={field.help}>
+        <select value={typeof value === "string" ? value : ""} onChange={(e) => onChange(e.target.value)} className={`${fieldInputClass} max-w-48`}>
+          <option value="">Cualquiera</option>
+          {field.options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </FormField>
     );
   }
   return (
