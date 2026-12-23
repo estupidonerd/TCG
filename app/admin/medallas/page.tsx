@@ -75,7 +75,7 @@ export default async function AdminMedallasPage() {
         <p className="max-w-3xl text-sm text-marca-noche/70">
           Cada familia tiene un ícono y una regla; sus niveles son las medallas que se ganan. El nombre de cada nivel se arma solo
           con el título que le toque y su número. Las automáticas se otorgan solas cuando el jugador cumple la regla; las manuales
-          las das tú desde Usuarios. Nada se borra: se desactiva, y quien ya lo tiene lo conserva con su carta.
+          las das tú desde Usuarios. Desactivar un nivel lo deja en quien ya lo tiene; borrarlo se lo quita.
         </p>
         <Link href="/admin/titulos" className="self-start text-sm font-semibold text-marca-violeta underline underline-offset-4">
           Editar los títulos (nombres, marcas y colores)

@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CardForm } from "../card-form";
+import { MedalMark } from "./medal-mark";
 import { loadBaseCardOptions } from "@/lib/supabase/base-cards";
 import type {
   Card,
@@ -33,7 +34,7 @@ export default async function EditCardPage({
       supabase
         .from("cards")
         .select(
-          "id, set_id, slug, name, description, rarity, image_front_url, print_front_url, artist, is_active, released_at, sort_order, genre_id, trait_id, power, score, is_fandom, use_card_name_as_display, display_line_1, display_line_2, display_line_3, chapter_info, apply_art_template, name_shadow_intensity, name_font_size, name_line_height, variant_of, is_secret",
+          "id, set_id, slug, name, description, rarity, image_front_url, print_front_url, artist, is_active, released_at, sort_order, genre_id, trait_id, power, score, is_fandom, use_card_name_as_display, display_line_1, display_line_2, display_line_3, chapter_info, apply_art_template, name_shadow_intensity, name_font_size, name_line_height, variant_of, is_secret, is_medal_reward",
         )
         .eq("id", id)
         .single(),
@@ -72,9 +73,15 @@ export default async function EditCardPage({
         .createSignedUrl(typedCard.print_front_url, SIGNED_URL_TTL_SECONDS)
     : null;
 
+  // Carta de medalla: qué medallas la tienen de recompensa (medals solo la lee service_role).
+  const medalNames = typedCard.is_medal_reward
+    ? (((await admin.from("medals").select("name").eq("reward_card_id", id).order("name")).data ?? []) as { name: string }[]).map((m) => m.name)
+    : [];
+
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl">Editar carta</h1>
+      {typedCard.is_medal_reward && <MedalMark cardId={id} medals={medalNames} isActive={typedCard.is_active} />}
       <CardForm
         initialCard={typedCard}
         sets={(sets as CardSet[] | null) ?? []}

@@ -59,7 +59,7 @@ function parseLevels(raw: string): Record<string, unknown>[] | string {
 
 // Crea o edita una familia con todos sus niveles (admin_save_medal_family) y sube su ícono. Al reemplazar el ícono se
 // borra el anterior DESPUÉS de guardar, salvo que sea el que tenía alguna medalla antes de las familias (lo necesita el
-// rollback). Los niveles no se borran: se desactivan.
+// rollback). Guardar no borra niveles: para eso está deleteMedalLevel.
 export async function saveFamily(formData: FormData): Promise<SaveResult> {
   await requireAdmin();
 
@@ -157,4 +157,18 @@ export async function reevaluateFamily(familyId: string): Promise<ReevaluateResu
   const result = (data ?? {}) as { checked?: number; awarded?: number; failed?: number };
   refresh();
   return { ok: true, checked: result.checked ?? 0, awarded: result.awarded ?? 0, failed: result.failed ?? 0 };
+}
+
+export type DeleteLevelResult = { ok: true; familyDeleted: boolean } | { ok: false; error: string };
+
+// Borra un nivel (admin_delete_medal_level): lo pierde quien lo tenga. Si alguien lo tiene, la base exige su nombre.
+export async function deleteMedalLevel(medalId: string, confirmName: string): Promise<DeleteLevelResult> {
+  await requireAdmin();
+  if (!UUID_RE.test(String(medalId))) return { ok: false, error: "Ese nivel no existe." };
+  const admin = createAdminClient();
+  const { data, error } = await admin.rpc("admin_delete_medal_level", { p_medal_id: medalId, p_confirm_name: String(confirmName) });
+  // También si falla: la cuenta de jugadores que se ve en la pantalla puede estar vieja.
+  refresh();
+  if (error) return { ok: false, error: adminMedalError(error.message, "No se pudo borrar. Intenta de nuevo.") };
+  return { ok: true, familyDeleted: (data as { family_deleted?: boolean } | null)?.family_deleted === true };
 }
