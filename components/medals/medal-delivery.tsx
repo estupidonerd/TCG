@@ -20,6 +20,8 @@ import type { CardTemplate, Genre, Trait } from "@/lib/supabase/types";
 const MEDAL_MS = 4000;
 const FADE_MS = 450;
 const FLIP_DELAY_MS = 700;
+// Los toques de este primer instante se ignoran: un toque que venía de antes no debe saltar la medalla sin verla.
+const TAP_GUARD_MS = 500;
 
 // La animación de entrega de una medalla, en cualquier pantalla de la app. Si hay varias pendientes (seen_at vacío), se
 // muestran de a una, nunca todas juntas: al terminar una, se marca como vista y entra la siguiente. No interrumpe la
@@ -122,8 +124,13 @@ function MedalScene({ medal, onDone }: { medal: UnseenMedal; onDone: () => void 
     return () => window.clearTimeout(timer);
   }, [reducedMotion, phase, cardReady]);
 
-  // Mientras está la animación no se desplaza la pantalla de atrás.
+  // Mientras está la animación no se desplaza la pantalla de atrás. El foco pasa al diálogo (para Esc y Enter) y empieza
+  // a contar la guarda de los toques.
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const tapsFromRef = useRef(Number.POSITIVE_INFINITY);
   useEffect(() => {
+    tapsFromRef.current = performance.now() + TAP_GUARD_MS;
+    dialogRef.current?.focus({ preventScroll: true });
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
@@ -131,16 +138,37 @@ function MedalScene({ medal, onDone }: { medal: UnseenMedal; onDone: () => void 
     };
   }, []);
 
+  // Tocar en cualquier parte (o Esc, o Enter): sin carta, cierra esta medalla y entra la siguiente; con carta, el primer
+  // toque salta a la carta, que se cierra con «Continuar».
+  const skippable = reducedMotion ? !hasCard : !leaving && (!showCard || phase === "medal");
+  const skip = () => {
+    if (!skippable || performance.now() < tapsFromRef.current) return;
+    if (showCard) setPhase("card");
+    else if (reducedMotion) finish();
+    else setLeaving(true);
+  };
+
   const showMedalBlock = reducedMotion || phase === "medal";
   const showCardBlock = showCard && (reducedMotion || phase === "card");
   const continueVisible = reducedMotion ? (!hasCard || cardReady || art === "error") : phase === "card" && flipped;
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-label={`Nueva medalla: ${medal.name}`}
-      className="fixed inset-0 z-[70] flex flex-col items-center justify-center gap-6 overflow-y-auto bg-marca-noche px-6 py-10 text-marca-claro"
+      tabIndex={-1}
+      onClick={skip}
+      onKeyDown={(e) => {
+        // En un botón (Continuar, la carta) Enter ya hace lo suyo.
+        if (e.key !== "Escape" && (e.key !== "Enter" || (e.target as HTMLElement).closest("button, [role=button]"))) return;
+        e.preventDefault();
+        skip();
+      }}
+      className={`fixed inset-0 z-[70] flex touch-manipulation flex-col items-center justify-center gap-6 overflow-y-auto bg-marca-noche px-6 py-10 text-marca-claro outline-none ${
+        skippable ? "cursor-pointer" : ""
+      }`}
     >
       <motion.div
         className="flex w-full max-w-sm flex-col items-center gap-6"
