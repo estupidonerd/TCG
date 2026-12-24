@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type CSSProperties, type ReactNode } from "react";
+import { createClient } from "@/lib/supabase/client";
 import { createPortal } from "react-dom";
 import { PATREON_TEXTS } from "@/lib/patreon/texts";
 
@@ -80,8 +81,16 @@ export function Actions({ children }: { children: ReactNode }) {
 // window.open), así ningún navegador lo bloquea; si no se puede copiar, el mensaje queda a la vista.
 export function WriteToUs({ url, message }: { url: string | null; message: string }) {
   const [result, setResult] = useState<"copied" | "manual" | null>(null);
+  const [email, setEmail] = useState<string | null>(null);
 
   const copy = () => {
+    // El correo de contacto (el mismo de Ayuda). Si no se puede leer o no hay, esa línea no sale.
+    void createClient()
+      .from("game_settings")
+      .select("contact_email")
+      .eq("id", true)
+      .maybeSingle()
+      .then(({ data }) => setEmail((data as { contact_email: string | null } | null)?.contact_email ?? null));
     if (!navigator.clipboard) return setResult("manual");
     navigator.clipboard.writeText(message).then(
       () => setResult("copied"),
@@ -106,6 +115,15 @@ export function WriteToUs({ url, message }: { url: string | null; message: strin
           {T.write.manual}
           <textarea readOnly value={message} rows={4} onFocus={(e) => e.currentTarget.select()} style={inputStyle} />
         </label>
+      )}
+      {result && email && (
+        <p style={mutedStyle}>
+          {T.write.otherwise}{" "}
+          <a href={`mailto:${email}`} style={{ color: "var(--accent)", textDecoration: "underline", wordBreak: "break-all" }}>
+            {email}
+          </a>
+          .
+        </p>
       )}
     </div>
   );

@@ -45,7 +45,9 @@ export const PATREON_TEXTS = {
   },
   write: {
     button: "Copiar mensaje y escribirnos",
-    copied: "Mensaje copiado. Pégalo en Patreon.",
+    copied: "Mensaje copiado. En nuestra página de Patreon toca «Mensaje» y pégalo.",
+    // Para quien no pueda escribir allí: el correo de contacto de Ayuda.
+    otherwise: "Si no puedes, escríbenos a",
     manual: "No se pudo copiar solo. Copia este mensaje:",
     newTab: " (se abre en una pestaña nueva)",
   },
