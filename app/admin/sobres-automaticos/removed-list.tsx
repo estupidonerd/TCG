@@ -109,7 +109,7 @@ export function RemovedList({
                 </span>
               )}
             </span>
-            {!item.canRestore && <span className="text-xs font-semibold text-marca-rojo">Ya no es Patreon</span>}
+            {!item.canRestore && <span className="text-xs font-semibold text-marca-rojo">Ya no tiene ese nivel</span>}
             <button type="button" onClick={() => restore(item)} disabled={pending || !item.canRestore} className={secondaryButton}>
               Devolver
             </button>

@@ -8,6 +8,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   AUDIENCE_LABELS,
   EMPTY_RULE,
+  describeAudience,
   describeCadence,
   ruleData,
   ruleWarning,
@@ -16,7 +17,8 @@ import {
   type Cadence,
   type RuleForm,
 } from "@/lib/packs/auto-admin";
-import { saveRule } from "../actions";
+import { PATRON_TIERS, TIER_LABELS, type PatronTier } from "@/lib/patreon/shared";
+import { saveRule, setExtra } from "../actions";
 import type { PackTypeOption } from "../data";
 import { ScheduleFields, primaryButton, secondaryButton } from "../fields";
 import { HELP } from "../help";
@@ -27,6 +29,7 @@ export type RuleRow = {
   name: string;
   pack_type_id: string;
   audience: Audience;
+  patron_tier: PatronTier | null;
   cadence: Cadence;
   day_of_month: number | null;
   every_days: number | null;
@@ -38,12 +41,15 @@ export type RuleRow = {
   is_active: boolean;
   sort_order: number;
   players: number;
+  // Solo en las reglas mensuales de un nivel: la próxima fecha de reparto y su extra.
+  extra: { due_day: string; quantity: number } | null;
 };
 
 const formFromRule = (r: RuleRow): RuleForm => ({
   name: r.name,
   packTypeId: r.pack_type_id,
   audience: r.audience,
+  patronTier: r.patron_tier ?? "",
   emailsText: "",
   cadence: r.cadence,
   day: String(r.day_of_month ?? 1),
@@ -111,7 +117,7 @@ export function RulesAdmin({ rules, packTypes }: { rules: RuleRow[]; packTypes: 
                     )}
                   </div>
                   <p className="text-sm text-marca-noche/70">
-                    {AUDIENCE_LABELS[rule.audience]}. {rule.quantity} × {packName(rule.pack_type_id)}.{" "}
+                    {describeAudience(rule.audience, rule.patron_tier)}. {rule.quantity} × {packName(rule.pack_type_id)}.{" "}
                     {describeCadence(rule.cadence, rule.day_of_month, rule.every_days)}.
                   </p>
                   <p className="text-xs text-marca-noche/60">
@@ -121,6 +127,7 @@ export function RulesAdmin({ rules, packTypes }: { rules: RuleRow[]; packTypes: 
                     {rule.starts_on && ` Rige desde el ${shortDay(rule.starts_on)}.`} Tiene {rule.players}{" "}
                     {rule.players === 1 ? "jugador" : "jugadores"}.
                   </p>
+                  {rule.extra && <ExtraField ruleId={rule.id} extra={rule.extra} />}
                 </div>
                 <button type="button" onClick={() => open(rule.id)} className={`${secondaryButton} self-start`}>
                   Editar
@@ -201,7 +208,25 @@ function RuleEditor({
             <textarea value={form.emailsText} onChange={(e) => set({ emailsText: e.target.value })} rows={5} className={fieldInputClass} />
           </FormField>
         )}
-        <ScheduleFields value={form} onChange={set} packTypes={packTypes} keep={rule?.pack_type_id} />
+        {form.audience === "patrons" && (
+          <FormField label="Nivel de Patreon" hint={HELP.patronTier}>
+            <select value={form.patronTier} onChange={(e) => set({ patronTier: e.target.value as PatronTier | "" })} className={fieldInputClass}>
+              <option value="">Elige un nivel</option>
+              {PATRON_TIERS.map((t) => (
+                <option key={t} value={t}>
+                  {TIER_LABELS[t]}
+                </option>
+              ))}
+            </select>
+          </FormField>
+        )}
+        <ScheduleFields
+          value={form}
+          onChange={set}
+          packTypes={packTypes}
+          keep={rule?.pack_type_id}
+          minQuantity={form.audience === "patrons" ? 0 : 1}
+        />
         {form.audience !== "list" && (
           <CheckboxField
             label="El primer sobre llega al registrarse"
@@ -240,5 +265,42 @@ function RuleEditor({
       </form>
     {rule && <RemovedList embedded ruleId={rule.id} title="Quitados de esta regla" ruleOff={!rule.is_active} />}
     </div>
+  );
+}
+
+// «Extra este mes»: sobres de más para UNA fecha de reparto. Al pasar la fecha, la siguiente vuelve a 0.
+function ExtraField({ ruleId, extra }: { ruleId: string; extra: { due_day: string; quantity: number } }) {
+  const router = useRouter();
+  const [value, setValue] = useState(String(extra.quantity));
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const changed = value.trim() !== String(extra.quantity);
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    setError(null);
+    startTransition(async () => {
+      const result = await setExtra(ruleId, value);
+      if (!result.ok) return setError(result.error);
+      router.refresh();
+    });
+  };
+
+  return (
+    <form onSubmit={submit} noValidate className="flex flex-col gap-1">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <label className="flex items-center gap-2 font-semibold">
+          Extra para el {shortDay(extra.due_day)}
+          <span className="block w-24">
+            <input type="number" min={0} max={1000} value={value} onChange={(e) => setValue(e.target.value)} className={fieldInputClass} />
+          </span>
+        </label>
+        <button type="submit" disabled={pending || !changed} className={secondaryButton}>
+          {pending ? "Guardando…" : "Guardar extra"}
+        </button>
+      </div>
+      <p className="text-xs text-marca-noche/60">{HELP.extra}</p>
+      <ErrorMessage message={error} />
+    </form>
   );
 }

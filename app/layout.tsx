@@ -18,6 +18,7 @@ import { PlayerMat } from "@/components/cosmetics/player-mat";
 import { getChallengesConfig } from "@/lib/challenges/get-config";
 import { GiftNotice } from "@/components/gifts/gift-notice";
 import { MedalDelivery } from "@/components/medals/medal-delivery";
+import { PatreonNotice } from "@/components/patreon/patreon-notice";
 import { VotePrompt } from "@/components/votes/vote-prompt";
 import { isVoteOpen } from "@/lib/config/vote";
 import { SiteHeader } from "@/components/nav/site-header";
@@ -178,6 +179,7 @@ export default async function RootLayout({
                 {showChrome && <SiteHeader />}
                 {showChrome && <GiftNotice />}
                 {showChrome && <MedalDelivery />}
+                {showChrome && <PatreonNotice />}
                 {children}
                 <SiteFooter blocked={accessBlocked} closed={accessState.access_mode === "closed"} />
                 {showChrome && <FeedbackButton />}

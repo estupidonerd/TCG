@@ -6,7 +6,8 @@ import { usePathname } from "next/navigation";
 const TABS = [
   { href: "/admin/sobres-automaticos/reglas", label: "Reglas" },
   { href: "/admin/sobres-automaticos/jugadores", label: "Jugadores" },
-  { href: "/admin/sobres-automaticos/patrons", label: "Patreons" },
+  // Los Patreons se manejan en su propia pantalla (grupo Comunidad).
+  { href: "/admin/patreon", label: "Patreons ↗" },
   { href: "/admin/sobres-automaticos/masivo", label: "Masivo por correos" },
 ];
 

@@ -1,0 +1,15 @@
+﻿Name,Email,Discord,Patron Status,Follows You,Free Member,Free Trial,Lifetime Amount,Pledge Amount,Charge Frequency,Tier,Addressee,Street,City,State,Zip,Country,Phone,Patronage Since Date,Last Charge Date,Last Charge Status,Additional Details,User ID,Last Updated,Currency
+Paga Acólito,paga.acolito@example.invalid,paga.acolito,Active patron,No,No,No,20.00,10.00,monthly,Heraldo,Paga Acólito,"Calle Inventada 123, Apto 4 ""B""",Ciudad Falsa,NA,000000,CO,+00 000 000 0000,,,Paid,,0,,USD
+Llega Después,pendiente@example.invalid,,Active patron,No,No,No,20.00,3.00,monthly,Iniciado,Llega Después,"Calle Inventada 123, Apto 4 ""B""",Ciudad Falsa,NA,000000,CO,+00 000 000 0000,,,Paid,,0,,USD
+Gratis Activo,gratis@example.invalid,,Active patron,No,No,No,20.00,0.00,monthly,Free,Gratis Activo,"Calle Inventada 123, Apto 4 ""B""",Ciudad Falsa,NA,000000,CO,+00 000 000 0000,,,Paid,,0,,USD
+Prueba Gratis,prueba.gratis@example.invalid,,Active patron,No,No,Yes,20.00,5.00,monthly,Acólito,Prueba Gratis,"Calle Inventada 123, Apto 4 ""B""",Ciudad Falsa,NA,000000,CO,+00 000 000 0000,,,,,0,,USD
+Gratis Sin Correo,,,,No,Yes,No,20.00,0.00,monthly,Free,Gratis Sin Correo,"Calle Inventada 123, Apto 4 ""B""",Ciudad Falsa,NA,000000,CO,+00 000 000 0000,,,,,0,,USD
+"Apple, Iniciado",apple@example.invalid,apple_user,Active patron,No,No,No,20.00,5.05,monthly,Iniciado,"Apple, Iniciado","Calle Inventada 123, Apto 4 ""B""",Ciudad Falsa,NA,000000,CO,+00 000 000 0000,,,Paid,,0,,USD
+Super Antiguo,oldsuper@example.invalid,old_super#1234,Active patron,No,No,No,20.00,10.00,monthly,OLD Super,Super Antiguo,"Calle Inventada 123, Apto 4 ""B""",Ciudad Falsa,NA,000000,CO,+00 000 000 0000,,,Paid,,0,,USD
+Paga Euros,euros@example.invalid,,Active patron,No,No,No,20.00,5.00,monthly,Acólito,Paga Euros,"Calle Inventada 123, Apto 4 ""B""",Ciudad Falsa,NA,000000,CO,+00 000 000 0000,,,Paid,,0,,EUR
+Nivel Raro Con Monto,raro@example.invalid,,Active patron,No,No,No,20.00,9.00,monthly,Nivel Secreto,Nivel Raro Con Monto,"Calle Inventada 123, Apto 4 ""B""",Ciudad Falsa,NA,000000,CO,+00 000 000 0000,,,Paid,,0,,USD
+Nivel Raro Sin Monto,sinmonto@example.invalid,,Active patron,No,No,No,20.00,,monthly,Nivel Secreto,Nivel Raro Sin Monto,"Calle Inventada 123, Apto 4 ""B""",Ciudad Falsa,NA,000000,CO,+00 000 000 0000,,,Paid,,0,,USD
+Cobro Rechazado,declined@example.invalid,,Declined patron,No,No,No,20.00,5.00,monthly,Acólito,Cobro Rechazado,"Calle Inventada 123, Apto 4 ""B""",Ciudad Falsa,NA,000000,CO,+00 000 000 0000,,,Declined,,0,,USD
+Con Fraude,fraude@example.invalid,,Declined patron,No,No,No,20.00,5.00,monthly,Acólito,Con Fraude,"Calle Inventada 123, Apto 4 ""B""",Ciudad Falsa,NA,000000,CO,+00 000 000 0000,,,Fraud,,0,,USD
+Anterior,anterior@example.invalid,,Former patron,No,No,No,20.00,5.00,monthly,Acólito,Anterior,"Calle Inventada 123, Apto 4 ""B""",Ciudad Falsa,NA,000000,CO,+00 000 000 0000,,,,,0,,USD
+Anterior Que Hoy Es Gratis,exgratis@example.invalid,,Former patron,No,Yes,No,20.00,0.00,monthly,Free,Anterior,"Calle Inventada 123, Apto 4 ""B""",Ciudad Falsa,NA,000000,CO,+00 000 000 0000,,,,,0,,USD

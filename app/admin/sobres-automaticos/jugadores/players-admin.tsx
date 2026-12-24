@@ -379,7 +379,8 @@ function EditRow({
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const parsed = scheduleData(form);
+    // Una fila de nivel de Patreon puede tener 0 sobres: editar otra cosa no debe obligar a cambiarlo.
+    const parsed = scheduleData(form, row.quantity === 0 ? 0 : 1);
     if (!parsed.ok) return onInvalid(parsed.error);
     const d = parsed.data;
     const patch: SchedulePatch = {};

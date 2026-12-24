@@ -63,8 +63,9 @@ export const HELP_TEXTS = {
     },
     {
       question: "¿Cómo activo mis ventajas de Patreon?",
-      answer: "El equipo activa tus ventajas en tu cuenta. Si apoyas y no las ves, escríbenos.",
-      withContact: true,
+      answer:
+        "En la Tienda, toca «Soy Patreon», escribe tu nombre y el correo que usas en Patreon y toca «Verificar». Si tu correo está en nuestra lista, se activa al instante; si no, queda pendiente y lo revisamos. Usa solo tu propio correo: si usas el de otra persona, las ventajas de ambas cuentas se suspenden hasta revisarlo.",
+      link: { href: "/arcade/tienda", label: "Ir a la Tienda" },
     },
   ] satisfies HelpQuestion[],
   report: {

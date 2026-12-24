@@ -81,6 +81,18 @@ export async function saveRule(ruleId: string, form: RuleForm, dryRun: boolean):
   return { ok: true, newPlayers: r.new_players, immediate: r.immediate, totalPlayers: r.total_players, notFound: r.not_found };
 }
 
+// «Extra» de la próxima fecha de reparto de una regla de nivel. 0 lo quita.
+export async function setExtra(ruleId: string, quantity: string): Promise<Result> {
+  const { adminId, admin } = await context();
+  if (!UUID_RE.test(ruleId)) return fail("Esa regla no existe.");
+  const n = intIn(quantity, 0, 1000);
+  if (n === null) return fail("El extra va de 0 a 1000.");
+  const { error } = await admin.rpc("admin_set_pack_extra", { p_admin_id: adminId, p_rule_id: ruleId, p_quantity: n });
+  if (error) return dbError(error);
+  refresh();
+  return { ok: true };
+}
+
 // ---------------------------------------------------------------------------
 // Jugadores
 // ---------------------------------------------------------------------------
@@ -126,7 +138,7 @@ function patchError(patch: SchedulePatch): string | null {
     const c = cadenceData({ cadence: patch.cadence, day: String(patch.day_of_month), every: String(patch.every_days) });
     if (!c.ok) return c.error;
   }
-  if (patch.quantity !== undefined && intIn(String(patch.quantity), 1, 1000) === null) return "La cantidad de sobres va de 1 a 1000.";
+  if (patch.quantity !== undefined && intIn(String(patch.quantity), 0, 1000) === null) return "La cantidad de sobres va de 1 a 1000.";
   if (patch.max_stored != null && intIn(String(patch.max_stored), 1, 100000) === null) return "El máximo va de 1 a 100000.";
   return null;
 }
@@ -155,7 +167,7 @@ export async function removeSchedules(rowIds: string[], dryRun: boolean): Promis
 }
 
 // ---------------------------------------------------------------------------
-// Correos (masivo y patrons). Siempre se resuelven en el servidor.
+// Correos (masivo). Siempre se resuelven en el servidor.
 // ---------------------------------------------------------------------------
 
 export type FoundPlayer = { userId: string; email: string; name: string | null; code: string | null; isPatron: boolean };
@@ -230,50 +242,6 @@ export async function applySchedules(text: string, form: BulkForm, existing: "up
   return { ok: true, created: r.created, updated: r.updated, skipped: r.skipped, immediate: r.immediate };
 }
 
-export type PatronMode = "add" | "remove" | "replace";
-export type PatronReview = { entering: number; leaving: number; unchanged: number; notFound: string[]; activeRules: number };
-
-// La revisión antes de cambiar patrons: cuántos entran, cuántos salen y los correos sin cuenta.
-export async function reviewPatrons(mode: PatronMode, text: string): Promise<Result<PatronReview>> {
-  const { adminId, admin } = await context();
-  const found = await lookup(admin, adminId, text);
-  if (!found.ok) return found;
-  if (found.found.length === 0) return fail("Ninguno de esos correos tiene cuenta.");
-  const { count } = await admin.from("pack_rules").select("id", { count: "exact", head: true }).eq("audience", "patrons").eq("is_active", true);
-  const activeRules = count ?? 0;
-  const patrons = found.found.filter((f) => f.isPatron).length;
-  const others = found.found.length - patrons;
-  const base = { ok: true as const, notFound: found.notFound, activeRules };
-
-  if (mode === "add") return { ...base, entering: others, leaving: 0, unchanged: patrons };
-  if (mode === "remove") return { ...base, entering: 0, leaving: patrons, unchanged: others };
-  if (mode !== "replace") return fail("Elige qué hacer con los correos.");
-  const { data, error } = await admin.rpc("admin_replace_patrons", {
-    p_admin_id: adminId,
-    p_user_ids: found.found.map((f) => f.userId),
-    p_dry_run: true,
-  });
-  if (error) return dbError(error);
-  const r = data as { entering: number; leaving: number; staying: number };
-  return { ...base, entering: r.entering, leaving: r.leaving, unchanged: r.staying };
-}
-
-export async function applyPatrons(mode: PatronMode, text: string): Promise<Result> {
-  const { adminId, admin } = await context();
-  const found = await lookup(admin, adminId, text);
-  if (!found.ok) return found;
-  if (found.found.length === 0) return fail("Ninguno de esos correos tiene cuenta.");
-  const ids = found.found.map((f) => f.userId);
-  if (mode !== "add" && mode !== "remove" && mode !== "replace") return fail("Elige qué hacer con los correos.");
-  const { error } =
-    mode === "replace"
-      ? await admin.rpc("admin_replace_patrons", { p_admin_id: adminId, p_user_ids: ids, p_dry_run: false })
-      : await admin.rpc("set_patron", { p_admin_id: adminId, p_user_ids: ids, p_es_patron: mode === "add" });
-  if (error) return dbError(error);
-  refresh();
-  return { ok: true };
-}
-
 // ---------------------------------------------------------------------------
 // Quitadas y «Devolver»
 // ---------------------------------------------------------------------------
@@ -319,18 +287,18 @@ export async function listRemoved(
       .range(from, to);
   });
 
-  let patronsOnly = false;
+  let ruleTier: { audience: string; patron_tier: string | null } | null = null;
   if (ruleId) {
-    const { data } = await admin.from("pack_rules").select("audience").eq("id", ruleId).maybeSingle();
-    patronsOnly = (data as { audience: string } | null)?.audience === "patrons";
+    const { data } = await admin.from("pack_rules").select("audience, patron_tier").eq("id", ruleId).maybeSingle();
+    ruleTier = (data as { audience: string; patron_tier: string | null } | null) ?? null;
   }
 
   const ids = [...new Set(rows.map((r) => r.user_id))];
-  const profiles = new Map<string, { display_name: string | null; player_code: string | null; is_patron: boolean }>();
+  const profiles = new Map<string, { display_name: string | null; player_code: string | null; patron_tier: string | null }>();
   for (let i = 0; i < ids.length; i += 100) {
-    const { data, error } = await admin.from("profiles").select("id, display_name, player_code, is_patron").in("id", ids.slice(i, i + 100));
+    const { data, error } = await admin.from("profiles").select("id, display_name, player_code, patron_tier").in("id", ids.slice(i, i + 100));
     if (error) return dbError(error);
-    for (const p of (data ?? []) as { id: string; display_name: string | null; player_code: string | null; is_patron: boolean }[]) {
+    for (const p of (data ?? []) as { id: string; display_name: string | null; player_code: string | null; patron_tier: string | null }[]) {
       profiles.set(p.id, p);
     }
   }
@@ -345,7 +313,8 @@ export async function listRemoved(
     cadence: r.cadence,
     day: r.day_of_month,
     every: r.every_days,
-    canRestore: !patronsOnly || Boolean(profiles.get(r.user_id)?.is_patron),
+    canRestore:
+      ruleTier?.audience !== "patrons" || (ruleTier.patron_tier !== null && profiles.get(r.user_id)?.patron_tier === ruleTier.patron_tier),
   }));
   return { ok: true, ...pageOfRemoved(items, search.slice(0, 200), page), all: items.length };
 }
@@ -353,6 +322,7 @@ export async function listRemoved(
 type RuleValues = {
   pack_type_id: string;
   audience: string;
+  patron_tier: string | null;
   cadence: Cadence;
   day_of_month: number | null;
   every_days: number | null;
@@ -361,11 +331,12 @@ type RuleValues = {
   starts_on: string | null;
 };
 
-const NOT_PATRON = "Ya no es Patreon: márcalo primero en la pestaña Patreons.";
+const NOT_PATRON = "Ya no tiene ese nivel de Patreon: ponlo primero en la pantalla Patreon.";
 
-async function isPatron(admin: Admin, userId: string): Promise<boolean> {
-  const { data } = await admin.from("profiles").select("is_patron").eq("id", userId).maybeSingle();
-  return Boolean((data as { is_patron: boolean } | null)?.is_patron);
+async function hasTier(admin: Admin, userId: string, tier: string | null): Promise<boolean> {
+  if (!tier) return false;
+  const { data } = await admin.from("profiles").select("patron_tier").eq("id", userId).maybeSingle();
+  return (data as { patron_tier: string | null } | null)?.patron_tier === tier;
 }
 
 // Devuelve una programación quitada: sin sobres guardados y con el primero en la siguiente fecha (nunca de inmediato),
@@ -389,13 +360,13 @@ export async function restoreSchedule(rowId: string): Promise<Result<{ restored:
   if (row.rule_id) {
     const res = await admin
       .from("pack_rules")
-      .select("pack_type_id, audience, cadence, day_of_month, every_days, quantity, max_stored, starts_on")
+      .select("pack_type_id, audience, patron_tier, cadence, day_of_month, every_days, quantity, max_stored, starts_on")
       .eq("id", row.rule_id)
       .maybeSingle();
     if (res.error) return dbError(res.error);
     rule = res.data as RuleValues | null;
     if (!rule) return fail("Esa regla no existe.");
-    if (rule.audience === "patrons" && !(await isPatron(admin, row.user_id))) return fail(NOT_PATRON);
+    if (rule.audience === "patrons" && !(await hasTier(admin, row.user_id, rule.patron_tier))) return fail(NOT_PATRON);
   }
 
   // La hora del juego y las fechas salen de la base, nunca del servidor de la app.
@@ -428,7 +399,7 @@ export async function restoreSchedule(rowId: string): Promise<Result<{ restored:
   const restored = (updated.data ?? []).length > 0;
 
   // Si justo lo quitaron de Patreon mientras tanto, queda pausada como las demás.
-  if (restored && rule?.audience === "patrons" && !(await isPatron(admin, row.user_id))) {
+  if (restored && rule?.audience === "patrons" && !(await hasTier(admin, row.user_id, rule.patron_tier))) {
     await admin.from("pack_rule_players").update({ is_active: false, paused_by_patron: true }).eq("id", rowId);
   }
   refresh();

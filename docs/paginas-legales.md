@@ -16,7 +16,7 @@ El responsable del tratamiento de tus datos es Estúpido Nerd Podcast, con domic
 
 **Datos técnicos.** Registros normales del servidor (dirección IP, fecha y página visitada) para mantener la seguridad y detectar fallos. Si nos envías feedback desde el juego, guardamos el tipo, tu mensaje, la pantalla desde la que lo enviaste, tu navegador y el tipo de dispositivo, la fecha y, si tenías la sesión iniciada, tu cuenta.
 
-**Patreon.** Si apoyas el proyecto en Patreon, usamos el correo con el que apoyas para marcar tu cuenta y activarte las ventajas. Ese correo lo tomamos de nuestra lista de personas que apoyan en Patreon.
+**Patreon.** Si apoyas el proyecto en Patreon, usamos el correo con el que apoyas para verificar tu cuenta y activarte las ventajas. Lo comparamos con la lista de miembros que Patreon nos permite exportar, de la que tomamos nombre, correo, nivel, estado de pago y usuario de Discord. No guardamos direcciones ni teléfonos. Si pides activar tus ventajas desde la Tienda, guardamos tu solicitud, el nombre y el correo de Patreon que nos indiques y, al revisarla, los datos con los que apoyas en Patreon: nombre, correo, nivel, estado de pago y usuario de Discord, que comparamos con la lista de miembros que Patreon nos permite exportar.
 
 **Qué no hacemos.** No te enviamos correos promocionales desde el juego, no mostramos publicidad, no vendemos tus datos y no te pedimos datos sensibles (salud, origen racial o étnico, orientación política o sexual, datos biométricos ni similares).
 
@@ -31,7 +31,7 @@ Para que el juego funcione usamos proveedores que tratan datos en nuestro nombre
 - **Supabase**, para la base de datos y el acceso. Región: Estados Unidos (us-west-2).
 - **Vercel**, para publicar el sitio. Región: Estados Unidos (iad1).
 - **Google, Discord y Twitch**, solo si eliges entrar con ellos. Se rigen por sus propias políticas.
-- **Patreon**, la plataforma donde nos apoyas. De ahí tomamos el correo de quienes apoyan para activar las ventajas, y no le enviamos datos tuyos.
+- **Patreon**, la plataforma donde nos apoyas. De ahí tomamos nombre, correo, nivel, estado de pago y usuario de Discord de quienes apoyan para activar las ventajas, y no le enviamos datos tuyos.
 
 Tu foto de perfil se carga desde el servidor del proveedor con el que entraste (Google, Discord o Twitch).
 

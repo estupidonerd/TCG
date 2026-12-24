@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { ShopLink } from "@/lib/shop/link";
 
 // Ícono de enlace externo (una flecha que sale de un cuadro). Decorativo: el aviso para lectores de
@@ -48,16 +49,16 @@ export function ShopLinkButton({ link, preview = false }: { link: ShopLink; prev
   );
 }
 
-// La zona de botones externos de la Tienda: en la fila del título, alineada a la derecha. Los botones se
-// apilan (uno debajo del otro); hoy solo hay uno y la próxima parte suma otro en esta misma zona. Sin
-// botones no dibuja nada: no deja ningún espacio vacío.
-export function ShopLinks({ links }: { links: ShopLink[] }) {
-  if (links.length === 0) return null;
+// La zona de botones de la Tienda: en la fila del título, alineada a la derecha. Los botones se apilan: los enlaces
+// externos y debajo lo que se pase como children («Soy Patreon»). Sin botones no dibuja nada: no deja espacio vacío.
+export function ShopLinks({ links, children }: { links: ShopLink[]; children?: ReactNode }) {
+  if (links.length === 0 && !children) return null;
   return (
     <div className="flex flex-col items-end gap-2">
       {links.map((link) => (
         <ShopLinkButton key={link.url} link={link} />
       ))}
+      {children}
     </div>
   );
 }

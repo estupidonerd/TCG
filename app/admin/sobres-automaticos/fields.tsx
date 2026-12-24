@@ -59,12 +59,16 @@ export function ScheduleFields({
   onChange,
   packTypes,
   keep,
+  minQuantity = 1,
 }: {
   value: ScheduleForm;
   onChange: (patch: Partial<ScheduleForm>) => void;
   packTypes: PackTypeOption[];
   keep?: string;
+  // 0 solo en las reglas de un nivel de Patreon.
+  minQuantity?: number;
 }) {
+  const lastDay = value.day === "0";
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <FormField label="Tipo de sobre" hint={HELP.packType}>
@@ -74,16 +78,33 @@ export function ScheduleFields({
         <CadenceSelect value={value.cadence} onChange={(cadence) => onChange({ cadence })} />
       </FormField>
       {value.cadence === "monthly" ? (
-        <FormField label="Día del mes" hint={HELP.day}>
-          <input type="number" min={1} max={28} value={value.day} onChange={(e) => onChange({ day: e.target.value })} className={fieldInputClass} />
-        </FormField>
+        <div className="flex flex-col gap-1">
+          <span className="text-sm font-semibold text-marca-noche">Día del mes</span>
+          <div className="flex items-center gap-3">
+            <label className="flex shrink-0 items-center gap-2 text-sm">
+              <input type="checkbox" checked={lastDay} onChange={(e) => onChange({ day: e.target.checked ? "0" : "1" })} className="h-4 w-4" />
+              Último día
+            </label>
+            <input
+              type="number"
+              min={1}
+              max={28}
+              value={lastDay ? "" : value.day}
+              disabled={lastDay}
+              onChange={(e) => onChange({ day: e.target.value })}
+              aria-label="Día del mes"
+              className={`${fieldInputClass} disabled:opacity-50`}
+            />
+          </div>
+          <span className="text-xs text-marca-noche/60">{HELP.day}</span>
+        </div>
       ) : (
         <FormField label="Cada cuántos días" hint={HELP.every}>
           <input type="number" min={1} max={3650} value={value.every} onChange={(e) => onChange({ every: e.target.value })} className={fieldInputClass} />
         </FormField>
       )}
       <FormField label="Sobres por vez" hint={HELP.quantity}>
-        <input type="number" min={1} max={1000} value={value.quantity} onChange={(e) => onChange({ quantity: e.target.value })} className={fieldInputClass} />
+        <input type="number" min={minQuantity} max={1000} value={value.quantity} onChange={(e) => onChange({ quantity: e.target.value })} className={fieldInputClass} />
       </FormField>
       <div className="flex flex-col gap-1">
         <span className="text-sm font-semibold text-marca-noche">Máximo acumulado</span>
