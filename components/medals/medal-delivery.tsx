@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { useUser } from "@/components/providers/user-provider";
 import { useMedals } from "@/components/providers/medal-provider";
 import { usePackOpening } from "@/components/providers/pack-opening-provider";
+import { useTour } from "@/components/tour/tour-provider";
 import { FlipCard } from "@/components/canjear/flip-card";
 import { MedalBadge, MedalTile } from "./medal-icon";
 import { medalNameText } from "@/lib/medals/tint";
@@ -30,10 +31,12 @@ export function MedalDelivery() {
   const { user } = useUser();
   const { unseen, markSeen } = useMedals();
   const { isOpeningPack } = usePackOpening();
+  const { busy: tourBusy } = useTour();
   const pathname = usePathname();
   const current = unseen[0] ?? null;
 
-  if (!user || !current || isOpeningPack || pathname.startsWith("/admin") || pathname === "/baneado") return null;
+  // Espera al recorrido de bienvenida.
+  if (!user || !current || isOpeningPack || tourBusy || pathname.startsWith("/admin") || pathname === "/baneado") return null;
   return <MedalScene key={current.id} medal={current} onDone={() => void markSeen(current.id)} />;
 }
 

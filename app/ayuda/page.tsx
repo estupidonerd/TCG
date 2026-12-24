@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { FeedbackForm } from "@/components/feedback/feedback-form";
+import { TourButton } from "@/components/tour/tour-button";
 import { HELP_TEXTS } from "@/lib/help/texts";
 import { createClient } from "@/lib/supabase/server";
 
@@ -41,6 +42,7 @@ export default async function AyudaPage() {
               {text}
             </p>
           ))}
+          <TourButton />
           {pdf && (
             // ?download fuerza la descarga (el enlace va a otro dominio y el atributo download no bastaría).
             <a

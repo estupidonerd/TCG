@@ -19,6 +19,9 @@ import { getChallengesConfig } from "@/lib/challenges/get-config";
 import { GiftNotice } from "@/components/gifts/gift-notice";
 import { MedalDelivery } from "@/components/medals/medal-delivery";
 import { PatreonNotice } from "@/components/patreon/patreon-notice";
+import { TourProvider } from "@/components/tour/tour-provider";
+import { isNewAccount, shouldShowTour } from "@/lib/tour/rules";
+import { TOUR_KEY } from "@/lib/tour/texts";
 import { VotePrompt } from "@/components/votes/vote-prompt";
 import { isVoteOpen } from "@/lib/config/vote";
 import { SiteHeader } from "@/components/nav/site-header";
@@ -116,6 +119,19 @@ export default async function RootLayout({
   // --font-card-name (definida en globals.css) ya cae a Titillium Web.
   const cardNameFontUrl = (settings as GameSettings | null)?.card_name_font_url ?? null;
 
+  // Recorrido de bienvenida: solo con el juego en «Abierto», a cuentas creadas después de la beta que no lo han visto.
+  // Las cuentas de antes no hacen ni la consulta del aviso.
+  let tourPending = false;
+  if (user && showChrome && accessState.access_mode === "open") {
+    const { data: me } = await supabase.from("profiles").select("created_at").eq("id", user.id).single();
+    const createdAt = (me as { created_at: string } | null)?.created_at;
+    if (isNewAccount(createdAt)) {
+      // Si la consulta falla (la migración no está), no se muestra.
+      const { data: seen, error } = await supabase.rpc("has_seen_notice", { p_key: TOUR_KEY });
+      tourPending = shouldShowTour({ accessMode: accessState.access_mode, createdAt, seen: error ? null : Boolean(seen) });
+    }
+  }
+
   // Votación "Próximas actualizaciones": fuera de la ventana de fechas (o
   // sin sesión) no se hace ninguna consulta y todo queda apagado. Dentro,
   // se leen solo dos cosas del propio jugador (RLS ya lo limita a él).
@@ -124,10 +140,7 @@ export default async function RootLayout({
   // popup que después no podría guardar nada.
   let voteStatus = { isOpen: false, hasVoted: true, welcomePending: false };
   if (user && showChrome && isVoteOpen()) {
-    const [{ data: profileRow }, { data: voteRow, error: voteError }] = await Promise.all([
-      supabase.from("profiles").select("has_seen_welcome").eq("id", user.id).single(),
-      supabase.from("vote_responses").select("user_id").eq("user_id", user.id).maybeSingle(),
-    ]);
+    const { data: voteRow, error: voteError } = await supabase.from("vote_responses").select("user_id").eq("user_id", user.id).maybeSingle();
     if (voteError) {
       // Silencioso para el jugador, pero visible en la consola del servidor:
       // sin esto, una migración sin correr (o sin recargar el caché de
@@ -137,7 +150,8 @@ export default async function RootLayout({
       voteStatus = {
         isOpen: true,
         hasVoted: Boolean(voteRow),
-        welcomePending: !profileRow?.has_seen_welcome,
+        // El popup de la votación espera al recorrido.
+        welcomePending: tourPending,
       };
     }
   }
@@ -168,6 +182,7 @@ export default async function RootLayout({
                 <MedalProvider>
                 <ChallengesProvider value={challenges}>
                 <EquippedCosmeticsProvider initial={myCosmetics}>
+                <TourProvider auto={tourPending}>
                 <PlayerMat />
                 {showChrome && user && accessState.access_mode === "notice" && (
                   <PlayerNoticeBar
@@ -184,6 +199,7 @@ export default async function RootLayout({
                 <SiteFooter blocked={accessBlocked} closed={accessState.access_mode === "closed"} />
                 {showChrome && <FeedbackButton />}
                 {showChrome && <VotePrompt />}
+                </TourProvider>
                 </EquippedCosmeticsProvider>
                 </ChallengesProvider>
                 </MedalProvider>
