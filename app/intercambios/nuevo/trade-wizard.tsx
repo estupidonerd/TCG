@@ -192,7 +192,7 @@ export function TradeWizard({
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-on-primary">
                       {(contact.nickname || profileLabel(contact.profile)).charAt(0).toUpperCase()}
                     </div>
-                    <span className="font-semibold text-fg">
+                    <span className="min-w-0 truncate font-semibold text-fg">
                       {contact.nickname || profileLabel(contact.profile)}
                     </span>
                   </button>
@@ -233,8 +233,8 @@ export function TradeWizard({
                 }}
                 className="mt-3 flex w-full touch-manipulation items-center justify-between gap-2 rounded-lg border border-accent bg-accent/5 px-3 py-2.5 text-left"
               >
-                <span className="font-semibold text-fg">{profileLabel(codeResult)}</span>
-                <span className="text-xs font-bold text-accent">Elegir →</span>
+                <span className="min-w-0 truncate font-semibold text-fg">{profileLabel(codeResult)}</span>
+                <span className="shrink-0 text-xs font-bold text-accent">Elegir →</span>
               </button>
             )}
           </div>
@@ -266,7 +266,7 @@ export function TradeWizard({
       {step === "request" && recipient && (
         <div className="mat-header flex flex-col gap-4">
           <RecipientHeader recipient={recipient} onChange={() => setStep("recipient")} />
-          <h2 className="text-lg font-bold">
+          <h2 className="line-clamp-2 text-lg font-bold [overflow-wrap:anywhere]">
             ¿Qué le pides a {profileLabel(recipient)}?
           </h2>
           {theirCardsLoading ? (
@@ -423,13 +423,13 @@ function StepIndicator({ step }: { step: Step }) {
 function RecipientHeader({ recipient, onChange }: { recipient: PublicProfile; onChange: () => void }) {
   return (
     <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface p-3">
-      <div className="flex items-center gap-3">
+      <div className="flex min-w-0 items-center gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-on-primary">
           {profileLabel(recipient).charAt(0).toUpperCase()}
         </div>
-        <span className="font-semibold text-fg">{profileLabel(recipient)}</span>
+        <span className="min-w-0 truncate font-semibold text-fg">{profileLabel(recipient)}</span>
       </div>
-      <button type="button" onClick={onChange} className="text-xs font-semibold text-accent">
+      <button type="button" onClick={onChange} className="shrink-0 text-xs font-semibold text-accent">
         Cambiar
       </button>
     </div>

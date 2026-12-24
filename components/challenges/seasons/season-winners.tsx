@@ -12,7 +12,7 @@ export function WinnersList({ winners, mine = false, empty }: { winners: SeasonW
       {winners.map((w) => (
         <li key={`${w.rank}-${w.display_name}`} className="flex items-baseline gap-3 text-sm text-fg">
           <span className="w-7 shrink-0 text-right font-black tabular-nums text-accent">{w.rank}</span>
-          <span className="min-w-0 break-words font-semibold">{w.display_name}</span>
+          <span className="min-w-0 truncate font-semibold">{w.display_name}</span>
         </li>
       ))}
     </ol>
