@@ -191,6 +191,14 @@ export function unclaimedText(n: number): string {
   return n === 1 ? "Se pierde 1 sobre sin reclamar." : `Se pierden ${n} sobres sin reclamar.`;
 }
 
+// La confirmación de «Eliminar» una regla: players la tienen; holders de ellos tienen sobres sin abrir.
+export function deleteRuleText({ players: total, holders, unclaimed }: { players: number; holders: number; unclaimed: number }): string {
+  const tienen = total === 0 ? "No la tiene ningún jugador." : `La ${total === 1 ? "tiene" : "tienen"} ${players(total)}.`;
+  if (unclaimed === 0) return `Se elimina la regla. No hay sobres sin abrir. ${tienen} Lo ya abierto no se toca.`;
+  const sobres = unclaimed === 1 ? "1 sobre sin abrir" : `${unclaimed} sobres sin abrir`;
+  return `Se elimina la regla y ${sobres} de ${players(holders)}. ${tienen} Lo ya abierto no se toca. Si no quieres perderlos, pausa la regla.`;
+}
+
 // El aviso antes de guardar una regla. null = no le llega nada a nadie nuevo: se guarda sin preguntar.
 export function ruleWarning(review: { newPlayers: number; immediate: number; notFound: string[] }): string | null {
   const parts: string[] = [];

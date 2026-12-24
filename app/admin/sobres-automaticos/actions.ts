@@ -81,6 +81,19 @@ export async function saveRule(ruleId: string, form: RuleForm, dryRun: boolean):
   return { ok: true, newPlayers: r.new_players, immediate: r.immediate, totalPlayers: r.total_players, notFound: r.not_found };
 }
 
+export type RuleImpact = { players: number; holders: number; unclaimed: number };
+
+// Elimina una regla con sus programaciones. Con dryRun solo cuenta, para la confirmación; no cambia nada.
+export async function deleteRule(ruleId: string, dryRun: boolean): Promise<Result<RuleImpact>> {
+  const { adminId, admin } = await context();
+  if (!UUID_RE.test(ruleId)) return fail("Esa regla no existe.");
+  const { data, error } = await admin.rpc("admin_delete_pack_rule", { p_admin_id: adminId, p_rule_id: ruleId, p_dry_run: dryRun !== false });
+  if (error) return dbError(error);
+  if (dryRun === false) refresh();
+  const r = data as RuleImpact;
+  return { ok: true, players: r.players, holders: r.holders, unclaimed: r.unclaimed };
+}
+
 // «Extra» de la próxima fecha de reparto de una regla de nivel. 0 lo quita.
 export async function setExtra(ruleId: string, quantity: string): Promise<Result> {
   const { adminId, admin } = await context();

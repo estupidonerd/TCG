@@ -5,6 +5,7 @@ import {
   EMPTY_RULE,
   EMPTY_SCHEDULE,
   NO_FILTERS,
+  deleteRuleText,
   describeCadence,
   emailsError,
   filterSchedules,
@@ -150,4 +151,16 @@ test("día 0 es el último del mes; 0 sobres solo con un nivel de Patreon", () =
   assert.equal(ruleData({ ...regla, audience: "patrons" }).ok, false); // sin nivel
   const conNivel = ruleData({ ...regla, audience: "patrons", patronTier: "gratis" });
   assert.deepEqual(conNivel.ok && [conNivel.data.patron_tier, conNivel.data.quantity], ["gratis", 0]);
+});
+
+test("eliminar regla: el texto dice cuántos sobres se pierden y de quiénes", () => {
+  assert.equal(
+    deleteRuleText({ players: 2, holders: 1, unclaimed: 7 }),
+    "Se elimina la regla y 7 sobres sin abrir de 1 jugador. La tienen 2 jugadores. Lo ya abierto no se toca. Si no quieres perderlos, pausa la regla.",
+  );
+  assert.match(deleteRuleText({ players: 1, holders: 1, unclaimed: 1 }), /1 sobre sin abrir de 1 jugador\. La tiene 1 jugador\./);
+  assert.equal(
+    deleteRuleText({ players: 0, holders: 0, unclaimed: 0 }),
+    "Se elimina la regla. No hay sobres sin abrir. No la tiene ningún jugador. Lo ya abierto no se toca.",
+  );
 });

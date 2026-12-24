@@ -8,6 +8,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   AUDIENCE_LABELS,
   EMPTY_RULE,
+  deleteRuleText,
   describeAudience,
   describeCadence,
   ruleData,
@@ -18,9 +19,9 @@ import {
   type RuleForm,
 } from "@/lib/packs/auto-admin";
 import { PATRON_TIERS, TIER_LABELS, type PatronTier } from "@/lib/patreon/shared";
-import { saveRule, setExtra } from "../actions";
+import { deleteRule, saveRule, setExtra } from "../actions";
 import type { PackTypeOption } from "../data";
-import { ScheduleFields, primaryButton, secondaryButton } from "../fields";
+import { ScheduleFields, dangerButton, primaryButton, secondaryButton } from "../fields";
 import { HELP } from "../help";
 import { RemovedList } from "../removed-list";
 
@@ -129,9 +130,12 @@ export function RulesAdmin({ rules, packTypes }: { rules: RuleRow[]; packTypes: 
                   </p>
                   {rule.extra && <ExtraField ruleId={rule.id} extra={rule.extra} />}
                 </div>
-                <button type="button" onClick={() => open(rule.id)} className={`${secondaryButton} self-start`}>
-                  Editar
-                </button>
+                <div className="flex gap-2 self-start">
+                  <button type="button" onClick={() => open(rule.id)} className={secondaryButton}>
+                    Editar
+                  </button>
+                  <DeleteRule rule={rule} onDeleted={() => setSaved(`Regla «${rule.name}» eliminada.`)} />
+                </div>
               </li>
             ),
           )}
@@ -264,6 +268,43 @@ function RuleEditor({
         {warning && <ConfirmDialog message={warning} confirmLabel="Guardar regla" onConfirm={save} onCancel={() => setWarning(null)} />}
       </form>
     {rule && <RemovedList embedded ruleId={rule.id} title="Quitados de esta regla" ruleOff={!rule.is_active} />}
+    </div>
+  );
+}
+
+// «Eliminar»: primero cuenta en la base lo que se va a perder y siempre pide confirmación.
+function DeleteRule({ rule, onDeleted }: { rule: RuleRow; onDeleted: () => void }) {
+  const router = useRouter();
+  const [confirm, setConfirm] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  const review = () => {
+    setError(null);
+    startTransition(async () => {
+      const result = await deleteRule(rule.id, true);
+      if (!result.ok) return setError(result.error);
+      setConfirm(deleteRuleText(result));
+    });
+  };
+
+  const remove = () => {
+    setConfirm(null);
+    startTransition(async () => {
+      const result = await deleteRule(rule.id, false);
+      if (!result.ok) return setError(result.error);
+      onDeleted();
+      router.refresh();
+    });
+  };
+
+  return (
+    <div className="flex flex-col gap-1">
+      <button type="button" onClick={review} disabled={pending} className={dangerButton}>
+        {pending ? "Un momento…" : "Eliminar"}
+      </button>
+      <ErrorMessage message={error} />
+      {confirm && <ConfirmDialog message={confirm} confirmLabel="Eliminar" destructive onConfirm={remove} onCancel={() => setConfirm(null)} />}
     </div>
   );
 }
