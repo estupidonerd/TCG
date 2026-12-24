@@ -153,6 +153,14 @@ export function UserMenu() {
             )}
           </Link>
 
+          <Link
+            href="/ayuda"
+            onClick={() => setOpen(false)}
+            className="mt-3 block w-full rounded border border-black/10 bg-surface px-3 py-2 text-center text-sm font-semibold text-fg transition-colors hover:bg-black/[.03]"
+          >
+            Ayuda
+          </Link>
+
           {voteOpen && (
             <Link
               href="/proximas"

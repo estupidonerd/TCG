@@ -1,5 +1,6 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/admin/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -8,6 +9,7 @@ import { parseCoord } from "@/lib/cards/template";
 import { indexSetFrames } from "@/lib/cards/frame";
 import { parseDrawWeights } from "@/lib/packs/draw-weights";
 import { colombiaLocalToIso } from "@/lib/shop/admin";
+import { guidePdfError, guidePdfSizeError } from "@/lib/help/pdf";
 import type { Genre, Trait } from "@/lib/supabase/types";
 import { SAMPLE_CARD_COLUMNS, toSampleCard, type TemplateSampleCard } from "@/lib/admin/sample-cards";
 
@@ -398,4 +400,68 @@ export async function updateMedalsCountSince(local: string): Promise<{ ok: true 
   if (error) return { error: "No se pudo guardar la fecha. Intenta de nuevo." };
   revalidatePath("/admin/ajustes");
   return { ok: true };
+}
+
+// ---------------------------------------------------------------- Ayuda (2.17): correo de contacto y PDF de la guía
+
+type HelpResult = { ok: true } | { error: string };
+
+const GUIDE_FOLDER = "guide";
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function refreshHelp() {
+  revalidatePath("/admin/ajustes");
+  revalidatePath("/ayuda");
+}
+
+export async function updateContactEmail(value: string): Promise<HelpResult> {
+  await requireAdmin();
+  const email = String(value).trim();
+  if (email !== "" && (email.length > 200 || !EMAIL_PATTERN.test(email))) return { error: "Escribe un correo válido." };
+  const admin = createAdminClient();
+  const { error } = await admin.from("game_settings").update({ contact_email: email === "" ? null : email }).eq("id", true);
+  if (error) return { error: "No se pudo guardar el correo. Intenta de nuevo." };
+  refreshHelp();
+  return { ok: true };
+}
+
+// Guarda la dirección nueva (o ninguna) y borra el archivo anterior, para que no quede publicado.
+async function setGuidePdf(admin: ReturnType<typeof createAdminClient>, url: string | null): Promise<HelpResult> {
+  const { data: before, error: readError } = await admin.from("game_settings").select("guide_pdf_url").eq("id", true).maybeSingle();
+  if (readError) return { error: "No se pudo guardar. Intenta de nuevo." };
+  const oldUrl = (before as { guide_pdf_url: string | null } | null)?.guide_pdf_url ?? null;
+  const { error } = await admin.from("game_settings").update({ guide_pdf_url: url }).eq("id", true);
+  if (error) return { error: "No se pudo guardar. Intenta de nuevo." };
+  const old = oldUrl?.match(/\/card-images\/guide\/([0-9a-f-]{36}\.pdf)$/)?.[1];
+  if (old && oldUrl !== url) await admin.storage.from("card-images").remove([`${GUIDE_FOLDER}/${old}`]);
+  refreshHelp();
+  return { ok: true };
+}
+
+export async function uploadGuidePdf(formData: FormData): Promise<HelpResult> {
+  await requireAdmin();
+  const file = formData.get("guide_pdf");
+  if (!(file instanceof File) || file.size === 0) return { error: "Elige un archivo PDF." };
+  const tooBig = guidePdfSizeError(file.size);
+  if (tooBig) return { error: tooBig };
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const invalid = guidePdfError(bytes);
+  if (invalid) return { error: invalid };
+
+  const admin = createAdminClient();
+  const path = `${GUIDE_FOLDER}/${randomUUID()}.pdf`;
+  const { error } = await admin.storage.from("card-images").upload(path, bytes, {
+    contentType: "application/pdf",
+    cacheControl: "31536000", // cada archivo tiene nombre único
+    upsert: false,
+  });
+  if (error) return { error: "No se pudo subir el PDF. Intenta de nuevo." };
+  const saved = await setGuidePdf(admin, admin.storage.from("card-images").getPublicUrl(path).data.publicUrl);
+  if ("error" in saved) await admin.storage.from("card-images").remove([path]);
+  return saved;
+}
+
+export async function removeGuidePdf(): Promise<HelpResult> {
+  await requireAdmin();
+  return setGuidePdf(createAdminClient(), null);
 }

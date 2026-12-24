@@ -18,9 +18,9 @@ export default async function AdminFeedbackPage() {
   await requireAdminOrRedirect();
   const admin = createAdminClient();
 
-  const { data: rows } = await admin
+  const { data: rows, error } = await admin
     .from("feedback")
-    .select("id, user_id, type, page_path, message, created_at")
+    .select("id, user_id, type, page_path, message, device_info, created_at")
     .order("created_at", { ascending: false });
 
   const feedback = (rows as Feedback[] | null) ?? [];
@@ -43,6 +43,11 @@ export default async function AdminFeedbackPage() {
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl">Feedback</h1>
+      {error && (
+        <p className="rounded border border-marca-rojo/40 bg-marca-rojo/10 px-3 py-2 text-sm text-marca-rojo">
+          No se pudo leer el feedback. ¿Ya corriste la migración 20261120000000 en este proyecto?
+        </p>
+      )}
 
       <div className="flex flex-col gap-3">
         {feedback.map((item) => {
@@ -65,11 +70,12 @@ export default async function AdminFeedbackPage() {
                 </span>
               </div>
               <p className="mt-2 text-sm text-marca-noche">{item.message}</p>
-              <p className="mt-2 font-mono text-xs text-marca-noche/40">{item.page_path}</p>
+              <p className="mt-2 break-all font-mono text-xs text-marca-noche/50">{item.page_path}</p>
+              <p className="text-xs text-marca-noche/50">{item.device_info ?? "Sin dato del dispositivo"}</p>
             </div>
           );
         })}
-        {feedback.length === 0 && (
+        {!error && feedback.length === 0 && (
           <EmptyState icon="💬" message="Todavía no llegó feedback de ningún jugador." compact />
         )}
       </div>

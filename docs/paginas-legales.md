@@ -14,7 +14,7 @@ El responsable del tratamiento de tus datos es Estúpido Nerd Podcast, con domic
 
 **Datos de juego.** Tu código de jugador, tu colección, tus mazos, tus intercambios, tus monedas, tus resultados en los retos, tus medallas, tus votos, los sobres que abres y los códigos que canjeas. Los usamos para que el juego funcione y para calcular rankings, premios y medallas.
 
-**Datos técnicos.** Registros normales del servidor (dirección IP, fecha y página visitada) para mantener la seguridad y detectar fallos. Si nos envías feedback desde el juego, guardamos el tipo, tu mensaje, la pantalla desde la que lo enviaste, la fecha y, si tenías la sesión iniciada, tu cuenta.
+**Datos técnicos.** Registros normales del servidor (dirección IP, fecha y página visitada) para mantener la seguridad y detectar fallos. Si nos envías feedback desde el juego, guardamos el tipo, tu mensaje, la pantalla desde la que lo enviaste, tu navegador y el tipo de dispositivo, la fecha y, si tenías la sesión iniciada, tu cuenta.
 
 **Patreon.** Si apoyas el proyecto en Patreon, usamos el correo con el que apoyas para marcar tu cuenta y activarte las ventajas. Ese correo lo tomamos de nuestra lista de personas que apoyan en Patreon.
 
