@@ -1,6 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
 import { CollectionGrid } from "./collection-grid";
-import { WelcomeModal } from "@/components/coleccion/welcome-modal";
 import { sortCardsBySet } from "@/lib/utils/sort-cards-by-set";
 import { visibleInCollection } from "@/lib/cards/secret";
 import { parseCollectionProgress } from "@/lib/collection/progress";
@@ -54,7 +53,7 @@ export default async function ColeccionPage() {
       supabase.from("user_cards").select("card_id, quantity").eq("user_id", user!.id),
       supabase
         .from("profiles")
-        .select("trade_default, has_seen_welcome")
+        .select("trade_default")
         .eq("id", user!.id)
         .single(),
       // Los anillos de progreso: los totales los calcula la base (sin exponer cartas secretas que no tienes).
@@ -85,7 +84,6 @@ export default async function ColeccionPage() {
 
   return (
     <main className="min-h-svh px-4 py-8 sm:px-6">
-      <WelcomeModal show={!profile?.has_seen_welcome} />
       <CollectionGrid
         cards={collectionCards}
         sets={typedSets}

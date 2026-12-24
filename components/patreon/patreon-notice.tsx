@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useUser } from "@/components/providers/user-provider";
+import { useTour } from "@/components/tour/tour-provider";
 import { createClient } from "@/lib/supabase/client";
 import type { PatronStatus } from "@/lib/patreon/shared";
 import { PATREON_TEXTS } from "@/lib/patreon/texts";
@@ -17,6 +18,7 @@ export function PatreonNotice() {
   const pathname = usePathname();
   const [status, setStatus] = useState<PatronStatus | null>(null);
   const userId = user?.id;
+  const { busy: tourBusy } = useTour();
 
   useEffect(() => {
     if (!userId) return;
@@ -31,7 +33,7 @@ export function PatreonNotice() {
     };
   }, [userId]);
 
-  if (!userId || !status?.popup || pathname.startsWith("/admin") || pathname === "/baneado") return null;
+  if (!userId || !status?.popup || tourBusy || pathname.startsWith("/admin") || pathname === "/baneado") return null;
 
   const copy = status.popup === "conflict" ? T.conflict : T.discordRejected;
   const close = () => {

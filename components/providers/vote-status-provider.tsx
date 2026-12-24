@@ -7,7 +7,7 @@ type VoteStatus = {
   // ventana todo lo demás (ítem de menú, puntico, popup) queda apagado.
   isOpen: boolean;
   hasVoted: boolean;
-  // El WelcomeModal todavía no se ha cerrado: el popup espera.
+  // El recorrido de bienvenida todavía no se ha cerrado: el popup espera.
   welcomePending: boolean;
 };
 
@@ -18,9 +18,9 @@ const VoteStatusContext = createContext<VoteStatus>({
 });
 
 // Los valores los calcula el layout (servidor) en cada render. Cuando
-// WelcomeModal o /proximas llaman router.refresh(), el layout vuelve a
+// el recorrido o /proximas llaman router.refresh(), el layout vuelve a
 // correr y estos valores se actualizan solos: así el puntico del menú
-// desaparece al votar, y el popup se entera de que la bienvenida ya se
+// desaparece al votar, y el popup se entera de que el recorrido ya se
 // cerró, sin que ninguno de los dos tenga que avisarle al otro.
 export function VoteStatusProvider({
   value,
