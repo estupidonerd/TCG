@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 export const metadata = { title: "Ayuda" };
 
 const card = "rounded-xl border border-line bg-surface p-4 sm:p-5";
-const link = "font-semibold text-accent underline underline-offset-4";
+const link = "font-normal text-accent underline underline-offset-4";
 
 export default async function AyudaPage() {
   const supabase = await createClient();

@@ -71,27 +71,31 @@ export function FeedbackForm({ onClose }: { onClose?: () => void }) {
   return (
     <form onSubmit={handleSubmit}>
       <div role="group" aria-label={T.typeLabel} style={{ display: "flex", gap: "8px" }}>
-        {TYPES.map((option) => (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={type === option}
-            onClick={() => setType(option)}
-            style={{
-              flex: 1,
-              borderRadius: "10px",
-              border: `1px solid ${type === option ? "var(--accent)" : "var(--form-border)"}`,
-              background: type === option ? "var(--accent)" : "transparent",
-              color: type === option ? "var(--on-primary)" : "var(--fg)",
-              padding: "10px 4px",
-              fontSize: "13px",
-              fontWeight: 600,
-              cursor: "pointer",
-            }}
-          >
-            {FEEDBACK_TYPE_LABELS[option]}
-          </button>
-        ))}
+        {TYPES.map((option) => {
+          // «Falla» elegida va en rojo; las otras, en violeta.
+          const chosen = option === "falla" ? "var(--primary)" : "var(--accent)";
+          return (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={type === option}
+              onClick={() => setType(option)}
+              style={{
+                flex: 1,
+                borderRadius: "10px",
+                border: `1px solid ${type === option ? chosen : "var(--form-border)"}`,
+                background: type === option ? chosen : "transparent",
+                color: type === option ? "var(--on-primary)" : "var(--fg)",
+                padding: "10px 4px",
+                fontSize: "13px",
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              {FEEDBACK_TYPE_LABELS[option]}
+            </button>
+          );
+        })}
       </div>
 
       <textarea
