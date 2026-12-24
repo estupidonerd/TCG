@@ -331,11 +331,13 @@ begin
     perform public.admin_save_pack_rule(adm, r_todos, d_todos || '{"is_active":false}');
 
     -- ======================== 6. PATRONS ========================
-    perform public.admin_save_pack_rule(adm, r_patrons, jsonb_build_object('name', 'SA Patrons ' || v_tag, 'pack_type_id', p2, 'audience', 'patrons',
+    perform public.admin_save_pack_rule(adm, r_patrons, jsonb_build_object('name', 'SA Patrons ' || v_tag, 'pack_type_id', p2, 'audience', 'patrons', 'patron_tier', 'iniciado',
       'cadence', 'every_days', 'every_days', 10, 'first_immediately', true));
     update public.pack_rule_players set stored_count = 0 where rule_id = r_patrons;
     perform pg_temp.como(j1, 'public.get_my_pack_schedules()');
     r := r || ('Regla de patrons: quien no es patron no la recibe|sin fila|' || pg_temp.guardados(r_patrons, j1));
+    -- Desde Patreon (2.16.B) los sobres salen del nivel: quitar lo borra, así que se vuelve a poner antes de marcar.
+    update public.profiles set patron_tier = 'iniciado' where id in (j1, j2);
     v := public.set_patron(adm, array[j1, j2], true);
     r := r || ('Marcar patrons: crea sus filas y entrega el primero|2 · 2 · 1|' || (v ->> 'changed') || ' · ' || (v ->> 'created') || ' · ' || pg_temp.guardados(r_patrons, j1));
     v := public.set_patron(adm, array[j1, j2], true);
@@ -347,6 +349,7 @@ begin
     perform pg_temp.reloj(35);
     perform pg_temp.como(j1, 'public.get_my_pack_schedules()');
     r := r || ('Sin patron no acumula|1|' || pg_temp.guardados(r_patrons, j1));
+    update public.profiles set patron_tier = 'iniciado' where id in (j1, j2);
     v := public.set_patron(adm, array[j1, j2], true);
     r := r || ('Volver a marcar: reactiva sin reponer ni dar otro inmediato|1 · 0 · 1 · true|' || (v ->> 'resumed') || ' · ' || (v ->> 'created') || ' · ' ||
       pg_temp.guardados(r_patrons, j1) || ' · ' || (select is_active::text from public.pack_rule_players where id = pg_temp.fila(r_patrons, j1)));
@@ -363,7 +366,7 @@ begin
       pg_temp.err_servicio(format('select public.admin_replace_patrons(%L, %L::uuid[])', adm, '{}')));
     r := r || ('Un jugador no puede marcarse como patron|permission denied for table profiles|' ||
       pg_temp.err_sentencia(j1, format('update public.profiles set is_patron = true where id = %L', j1)));
-    perform public.admin_save_pack_rule(adm, r_patrons, jsonb_build_object('name', 'SA Patrons ' || v_tag, 'pack_type_id', p2, 'audience', 'patrons',
+    perform public.admin_save_pack_rule(adm, r_patrons, jsonb_build_object('name', 'SA Patrons ' || v_tag, 'pack_type_id', p2, 'audience', 'patrons', 'patron_tier', 'iniciado',
       'cadence', 'every_days', 'every_days', 10, 'first_immediately', true, 'is_active', false));
 
     -- ======================== 7. LISTA, PERSONALIZADAS Y MASIVO ========================

@@ -53,7 +53,7 @@ test("programación: valores por defecto y vacíos", () => {
 test("programación: rangos", () => {
   for (const mala of [
     { day: "29" },
-    { day: "0" },
+    { day: "-1" },
     { day: "" },
     { cadence: "every_days" as const, every: "0" },
     { quantity: "1001" },
@@ -77,7 +77,7 @@ test("regla: las casillas que no aplican a la audiencia se apagan", () => {
   const base = { ...EMPTY_RULE, packTypeId: "t", name: " Sobre mensual ", firstImmediately: true, applyToExisting: true };
   const lista = ruleData({ ...base, audience: "list" });
   assert.deepEqual(lista.ok && [lista.data.first_immediately, lista.data.apply_to_existing, lista.data.name], [false, false, "Sobre mensual"]);
-  const patrons = ruleData({ ...base, audience: "patrons" });
+  const patrons = ruleData({ ...base, audience: "patrons", patronTier: "iniciado" });
   assert.deepEqual(patrons.ok && [patrons.data.first_immediately, patrons.data.apply_to_existing], [true, false]);
   assert.equal(ruleData({ ...base, name: "  " }).ok, false);
 });
@@ -103,7 +103,7 @@ const fila = (x: Partial<ScheduleRow>) =>
 test("motivo de que no llegue nada", () => {
   assert.equal(stoppedReason(fila({})), null);
   assert.equal(stoppedReason(fila({ is_active: false })), "Pausada");
-  assert.equal(stoppedReason(fila({ is_active: false, paused_by_patron: true })), "Pausada: ya no es Patreon");
+  assert.equal(stoppedReason(fila({ is_active: false, paused_by_patron: true })), "Pausada: ya no tiene ese nivel de Patreon");
   assert.equal(stoppedReason(fila({ rule_active: false })), "Regla apagada");
 });
 
@@ -136,4 +136,18 @@ test("quitadas: búsqueda por nombre o código y paginación", () => {
   assert.deepEqual(pageOfRemoved(todas, "cod4x", 1).items, [{ name: null, code: "COD4X" }]);
   assert.equal(pageOfRemoved(todas, "JUGADOR 1", 1).total, 11);
   assert.deepEqual(pageOfRemoved([], "x", 5), { items: [], total: 0, page: 1, pages: 1 });
+});
+
+test("día 0 es el último del mes; 0 sobres solo con un nivel de Patreon", () => {
+  const conTipo = { ...EMPTY_SCHEDULE, packTypeId: "t" };
+  const ultimo = scheduleData({ ...conTipo, day: "0" });
+  assert.equal(ultimo.ok && ultimo.data.day_of_month, 0);
+  assert.equal(describeCadence("monthly", 0, null), "Último día de cada mes");
+  assert.equal(scheduleData({ ...conTipo, quantity: "0" }).ok, false);
+
+  const regla = { ...EMPTY_RULE, ...conTipo, name: "Gratis", quantity: "0" };
+  assert.equal(ruleData(regla).ok, false);
+  assert.equal(ruleData({ ...regla, audience: "patrons" }).ok, false); // sin nivel
+  const conNivel = ruleData({ ...regla, audience: "patrons", patronTier: "gratis" });
+  assert.deepEqual(conNivel.ok && [conNivel.data.patron_tier, conNivel.data.quantity], ["gratis", 0]);
 });

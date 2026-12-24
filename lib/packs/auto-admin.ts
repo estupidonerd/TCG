@@ -1,6 +1,8 @@
 // Lo que comparten las pantallas y las acciones de /admin/sobres-automaticos: correos pegados, validación del
 // formulario, textos y filtros. Puro (sin React ni red) para poder probarlo.
 
+import { TIER_LABELS, isTier, type PatronTier } from "../patreon/shared.ts";
+
 export const EMAIL_LIMIT = 500;
 
 export type Cadence = "monthly" | "every_days";
@@ -73,7 +75,8 @@ export function cadenceData(form: Pick<ScheduleForm, "cadence" | "day" | "every"
   Pick<ScheduleData, "cadence" | "day_of_month" | "every_days">
 > {
   if (form.cadence === "monthly") {
-    const day = intIn(form.day, 1, 28);
+    // 0 = el último día del mes.
+    const day = intIn(form.day, 0, 28);
     if (day === null) return { ok: false, error: "El día del mes va de 1 a 28." };
     return { ok: true, data: { cadence: "monthly", day_of_month: day, every_days: null } };
   }
@@ -82,9 +85,10 @@ export function cadenceData(form: Pick<ScheduleForm, "cadence" | "day" | "every"
   return { ok: true, data: { cadence: "every_days", day_of_month: null, every_days: every } };
 }
 
-export function quantityData(text: string): Parsed<number> {
+// min 0: solo las reglas de un nivel de Patreon pueden dar cero sobres.
+export function quantityData(text: string, min = 1): Parsed<number> {
   if (text.trim() === "") return { ok: true, data: 1 };
-  const n = intIn(text, 1, 1000);
+  const n = intIn(text, min, 1000);
   return n === null ? { ok: false, error: "La cantidad de sobres va de 1 a 1000." } : { ok: true, data: n };
 }
 
@@ -96,11 +100,11 @@ export function maxData(unlimited: boolean, text: string): Parsed<number | null>
     : { ok: true, data: n };
 }
 
-export function scheduleData(form: ScheduleForm): Parsed<ScheduleData> {
+export function scheduleData(form: ScheduleForm, minQuantity = 1): Parsed<ScheduleData> {
   if (!form.packTypeId) return { ok: false, error: "Elige un tipo de sobre." };
   const cadence = cadenceData(form);
   if (!cadence.ok) return cadence;
-  const quantity = quantityData(form.quantity);
+  const quantity = quantityData(form.quantity, minQuantity);
   if (!quantity.ok) return quantity;
   const max = maxData(form.unlimited, form.max);
   if (!max.ok) return max;
@@ -119,6 +123,8 @@ export function firstData(f: FirstPack): Parsed<{ first: FirstPack["first"]; fir
 export type RuleForm = ScheduleForm & {
   name: string;
   audience: Audience;
+  // Solo con «Solo Patreons».
+  patronTier: PatronTier | "";
   emailsText: string;
   firstImmediately: boolean;
   applyToExisting: boolean;
@@ -131,6 +137,7 @@ export const EMPTY_RULE: RuleForm = {
   ...EMPTY_SCHEDULE,
   name: "",
   audience: "everyone",
+  patronTier: "",
   emailsText: "",
   firstImmediately: false,
   applyToExisting: false,
@@ -142,6 +149,7 @@ export const EMPTY_RULE: RuleForm = {
 export type RuleData = ScheduleData & {
   name: string;
   audience: Audience;
+  patron_tier: PatronTier | null;
   first_immediately: boolean;
   apply_to_existing: boolean;
   starts_on: string | null;
@@ -152,7 +160,9 @@ export type RuleData = ScheduleData & {
 export function ruleData(form: RuleForm): Parsed<RuleData> {
   const name = form.name.trim();
   if (name.length < 1 || name.length > 80) return { ok: false, error: "El nombre va de 1 a 80 caracteres." };
-  const schedule = scheduleData(form);
+  const tier = form.audience === "patrons" && isTier(form.patronTier) ? form.patronTier : null;
+  if (form.audience === "patrons" && !tier) return { ok: false, error: "Elige el nivel de Patreon." };
+  const schedule = scheduleData(form, tier ? 0 : 1);
   if (!schedule.ok) return schedule;
   if (form.startsOn && !/^\d{4}-\d{2}-\d{2}$/.test(form.startsOn)) return { ok: false, error: "La fecha de inicio no es válida." };
   const sort = form.sortOrder.trim() === "" ? 0 : intIn(form.sortOrder, 0, 10000);
@@ -163,6 +173,7 @@ export function ruleData(form: RuleForm): Parsed<RuleData> {
       ...schedule.data,
       name,
       audience: form.audience,
+      patron_tier: tier,
       first_immediately: form.audience !== "list" && form.firstImmediately,
       apply_to_existing: form.audience === "everyone" && form.applyToExisting,
       starts_on: form.startsOn || null,
@@ -197,8 +208,13 @@ export function ruleWarning(review: { newPlayers: number; immediate: number; not
   return parts.length > 0 ? parts.join(" ") : null;
 }
 
+export function describeAudience(audience: Audience, tier: PatronTier | null): string {
+  if (audience !== "patrons") return AUDIENCE_LABELS[audience];
+  return tier ? `${AUDIENCE_LABELS.patrons} (${TIER_LABELS[tier]})` : `${AUDIENCE_LABELS.patrons} sin nivel: ya no le llega a nadie`;
+}
+
 export function describeCadence(cadence: Cadence, day: number | null, every: number | null): string {
-  if (cadence === "monthly") return `Día ${day} de cada mes`;
+  if (cadence === "monthly") return day === 0 ? "Último día de cada mes" : `Día ${day} de cada mes`;
   return every === 1 ? "Cada día" : `Cada ${every} días`;
 }
 
@@ -237,7 +253,7 @@ export type ScheduleRow = {
 
 // Por qué no está llegando nada, si es el caso.
 export function stoppedReason(row: Pick<ScheduleRow, "is_active" | "paused_by_patron" | "rule_id" | "rule_active">): string | null {
-  if (!row.is_active) return row.paused_by_patron ? "Pausada: ya no es Patreon" : "Pausada";
+  if (!row.is_active) return row.paused_by_patron ? "Pausada: ya no tiene ese nivel de Patreon" : "Pausada";
   if (row.rule_id && row.rule_active === false) return "Regla apagada";
   return null;
 }

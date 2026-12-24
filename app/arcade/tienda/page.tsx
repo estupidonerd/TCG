@@ -1,6 +1,8 @@
 import { ChallengeTab } from "@/components/challenges/challenge-tab";
 import { ShopChallenge } from "@/components/challenges/shop/shop-challenge";
 import { ShopLinks } from "@/components/challenges/shop/shop-links";
+import { PatreonButton } from "@/components/patreon/patreon-button";
+import type { PatronStatus } from "@/lib/patreon/shared";
 import { readShopLink, type ShopLink } from "@/lib/shop/link";
 import { createClient } from "@/lib/supabase/server";
 import { indexSetFrames } from "@/lib/cards/frame";
@@ -34,8 +36,15 @@ export default async function ShopPage() {
   const button = readShopLink(linkRow as { shop_link_label: string | null; shop_link_url: string | null } | null);
   const links: ShopLink[] = button ? [button] : [];
 
+  // «Soy Patreon»: sin enlace de mensajes configurado (o sin la migración) no hay botón.
+  const { data: patronData } = user ? await supabase.rpc("my_patron_status") : { data: null };
+  const patron = patronData as PatronStatus | null;
+  const patreonButton = patron?.url ? <PatreonButton initial={patron} /> : null;
+
   return (
-    <ChallengeTab slot="shop" join headerAction={links.length > 0 ? <ShopLinks links={links} /> : null}>
+    <ChallengeTab slot="shop" join headerAction={
+        links.length > 0 || patreonButton ? <ShopLinks links={links}>{patreonButton}</ShopLinks> : null
+      }>
       <ShopChallenge
         cardTemplate={(s?.card_template as CardTemplate | null) ?? null}
         setFrames={indexSetFrames(sets)}
