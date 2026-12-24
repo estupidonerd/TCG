@@ -31,6 +31,9 @@
      en components/challenges/daily/ y en las medallas. */
   --acierto: #00d664;
   --on-acierto: var(--marca-noche); /* texto oscuro: el blanco no se lee sobre este verde */
+  /* Borde y texto atenuado de los formularios en ventanas: rgba escritos (sin color-mix) por Safari. */
+  --form-border: rgba(0, 0, 33, 0.15);
+  --form-muted: rgba(0, 0, 33, 0.65);
   /* Los grises de las medallas que faltan: el claro del ícono, la marca y el número, y el de la barra de progreso (más
      oscuro para que se lea). Salen de la paleta y no dependen del modo: son los mismos en claro y en oscuro. */
   --medalla-gris: color-mix(in srgb, var(--marca-noche) 26%, #ffffff);
@@ -56,6 +59,8 @@
   --accent: color-mix(in oklab, var(--marca-violeta) 60%, var(--marca-claro));
   --danger: var(--marca-rojo);
   --highlight: var(--marca-amarillo);
+  --form-border: rgba(234, 239, 244, 0.2);
+  --form-muted: rgba(234, 239, 244, 0.65);
   --acierto: #00d664;
   --on-acierto: var(--marca-noche);
 }

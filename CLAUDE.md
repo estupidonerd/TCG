@@ -50,7 +50,7 @@ toca.
 - Toda función nueva en public termina con `revoke execute ... from public` y
   con su `grant execute` explícito al rol que corresponda: `service_role`,
   `authenticated` o ambos, y `anon` solo si la usa la pantalla de entrada sin
-  sesión (hoy: `get_public_access_state` y `get_active_splash`). Si es una
+  sesión (hoy: `get_public_access_state`, `get_active_splash` y `send_feedback`). Si es una
   función interna que solo llaman otras funciones (SECURITY DEFINER), solo
   `service_role`. El `revoke ... from public` es obligatorio aunque las
   funciones nuevas ya nazcan cerradas para anon y authenticated (migración

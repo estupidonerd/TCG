@@ -10,6 +10,7 @@ import { TestClockSection } from "./test-clock-section";
 import { DeckLimitForm } from "./deck-limit-form";
 import { PackDrawWeightsForm } from "./pack-draw-weights-form";
 import { MedalsSinceForm } from "./medals-since-form";
+import { HelpSettingsForm } from "./help-settings-form";
 import { isoToColombiaLocal } from "@/lib/shop/admin";
 import { isTestEnv } from "@/lib/config/app-env";
 import { indexSetFrames } from "@/lib/cards/frame";
@@ -77,6 +78,10 @@ export default async function AdminAjustesPage() {
     return { data: data as { id: string; name: string }[] | null, error };
   });
 
+  // Aparte: si la migración de Ayuda no está en este proyecto, el resto de la pantalla sigue igual.
+  const { data: helpRow } = await supabase.from("game_settings").select("contact_email, guide_pdf_url").eq("id", true).maybeSingle();
+  const help = helpRow as { contact_email: string | null; guide_pdf_url: string | null } | null;
+
   const admin = createAdminClient();
   const [printSigned, postalBackSigned] = await Promise.all([
     typedSettings?.card_back_print_url
@@ -111,6 +116,8 @@ export default async function AdminAjustesPage() {
       />
 
       <MedalsSinceForm initialValue={isoToColombiaLocal(typedSettings?.medals_count_since ?? null)} />
+
+      <HelpSettingsForm initialEmail={help?.contact_email ?? ""} pdfUrl={help?.guide_pdf_url ?? null} />
 
       <GenresForm genres={typedGenres} marcoUrl={typedSettings?.card_template?.marco_url ?? null} />
       <TraitsForm traits={typedTraits} />
