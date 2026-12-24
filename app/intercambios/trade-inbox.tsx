@@ -177,13 +177,13 @@ export function TradeInbox({
         {shown.map((trade) => (
           <li key={trade.id} className="rounded-xl border border-line bg-surface p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <div className="flex items-center gap-1.5">
-                  <p className="font-semibold text-fg">{tradePartyLabel(trade.otherParty, trade.otherPartyDeleted)}</p>
+              <div className="flex min-w-0 max-w-full items-center gap-2">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <p className="truncate font-semibold text-fg">{tradePartyLabel(trade.otherParty, trade.otherPartyDeleted)}</p>
                   <FeaturedMedalMark medal={trade.otherParty?.featured_medal} />
                 </div>
                 <span
-                  className={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${STATUS_STYLE[trade.status]}`}
+                  className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${STATUS_STYLE[trade.status]}`}
                 >
                   {STATUS_LABEL[trade.status]}
                 </span>
@@ -345,7 +345,7 @@ function ItemsColumn({
   cardTemplate: CardTemplate | null;
 }) {
   return (
-    <div>
+    <div className="min-w-0">
       <p className="mb-1.5 truncate text-xs font-bold uppercase tracking-wide text-fg/50">
         {title}
       </p>

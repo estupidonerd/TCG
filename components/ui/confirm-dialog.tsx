@@ -81,10 +81,12 @@ export function ConfirmDialog({
           backgroundColor: "var(--surface-raised)",
           padding: "24px",
           boxShadow: "0 20px 25px rgba(0, 0, 0, 0.25)",
-          ...(children ? { maxHeight: "calc(100vh - 32px)", overflowY: "auto" as const } : {}),
+          // Con un mensaje muy largo, la caja se desplaza y los botones siguen al alcance.
+          maxHeight: "calc(100vh - 32px)",
+          overflowY: "auto",
         }}
       >
-        <p style={{ margin: 0, fontSize: "14px", lineHeight: 1.6, color: COLOR.noche }}>
+        <p style={{ margin: 0, fontSize: "14px", lineHeight: 1.6, color: COLOR.noche, overflowWrap: "anywhere" }}>
           {message}
         </p>
         {children}
