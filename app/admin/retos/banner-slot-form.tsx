@@ -5,6 +5,7 @@ import { ChallengeBanner as Banner } from "@/components/challenges/challenge-ban
 import { ColorField } from "@/components/admin/color-field";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
+  BANNER_CONTENT_LINE_DEFAULT,
   BANNER_MAX_BYTES,
   BANNER_RECOMMENDED_SIZE,
   BANNER_RECOMMENDED_WIDTH,
@@ -20,8 +21,8 @@ const inputClass =
 const primaryButton =
   "min-h-11 rounded bg-primary px-4 py-2 text-sm font-semibold text-on-primary-soft transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50";
 
-const MAIN_HINT = `Súbela en WebP, de ${BANNER_RECOMMENDED_WIDTH} px de ancho. El alto lo eliges tú. A ${BANNER_RECOMMENDED_WIDTH} px de ancho, la línea 16:4 cae a los 480 px de alto (${BANNER_RECOMMENDED_SIZE}): si tu imagen es más alta, el contenido se pone encima de ella desde esa línea; si es más baja, el contenido empieza donde ella termina. También sirven JPG y PNG, hasta 1 MB. Si es más angosta que la pantalla, se agranda para llegar de lado a lado y se verá más suave. Lo importante del dibujo va en el centro, y el tercio inferior izquierdo de la franja de arriba tranquilo, porque ahí va el título. La imagen no lleva texto dibujado.`;
-const ALT_HINT = `La imagen especial se puede mostrar en lugar de la normal (por ejemplo, en una fecha especial). Mismas reglas: WebP de ${BANNER_RECOMMENDED_WIDTH} px de ancho y el alto que quieras (o JPG/PNG), hasta 1 MB. Tiene su propia casilla de «contenido debajo».`;
+const MAIN_HINT = `Súbela en WebP, de ${BANNER_RECOMMENDED_WIDTH} px de ancho. El alto lo eliges tú. A ${BANNER_RECOMMENDED_WIDTH} px de ancho, la línea por defecto (16:4) cae a los 480 px de alto (${BANNER_RECOMMENDED_SIZE}): si tu imagen es más alta, el contenido se pone encima de ella desde esa línea; si es más baja, el contenido empieza donde ella termina. La línea se puede mover con el deslizador de abajo. También sirven JPG y PNG, hasta 1 MB. Si es más angosta que la pantalla, se agranda para llegar de lado a lado y se verá más suave. Lo importante del dibujo va en el centro, y el tercio inferior izquierdo de la franja de arriba tranquilo, porque ahí va el título. La imagen no lleva texto dibujado.`;
+const ALT_HINT = `La imagen especial se puede mostrar en lugar de la normal (por ejemplo, en una fecha especial). Mismas reglas: WebP de ${BANNER_RECOMMENDED_WIDTH} px de ancho y el alto que quieras (o JPG/PNG), hasta 1 MB. Tiene su propia casilla de «contenido debajo» y su propia línea.`;
 
 // Una ranura: título, subtítulo, las dos imágenes, el interruptor de la imagen
 // especial y la vista previa en celular y en escritorio (con lo que se escribe y
@@ -33,6 +34,8 @@ export function BannerSlotForm({ slot, label, initial }: { slot: string; label: 
   const [showAlt, setShowAlt] = useState(initial.show_alt);
   const [contentBelow, setContentBelow] = useState(initial.content_below);
   const [altContentBelow, setAltContentBelow] = useState(initial.alt_content_below);
+  const [contentLine, setContentLine] = useState(Number(initial.content_line));
+  const [altContentLine, setAltContentLine] = useState(Number(initial.alt_content_line));
   const [mainDims, setMainDims] = useState<Dims | null>(null);
   const [altDims, setAltDims] = useState<Dims | null>(null);
   const [titleColor, setTitleColor] = useState(initial.title_color);
@@ -54,6 +57,7 @@ export function BannerSlotForm({ slot, label, initial }: { slot: string; label: 
   const showingAlt = showAlt && Boolean(altUrl);
   const previewImage = showingAlt ? altUrl : mainUrl;
   const previewBelow = showingAlt ? altContentBelow : contentBelow;
+  const previewLine = showingAlt ? altContentLine : contentLine;
   const shownDims = showingAlt ? altDims : mainDims;
   const previewRatio = shownDims ? shownDims.height / shownDims.width : undefined;
 
@@ -67,6 +71,8 @@ export function BannerSlotForm({ slot, label, initial }: { slot: string; label: 
     formData.set("show_alt", showAlt && canShowAlt ? "true" : "false");
     formData.set("content_below", contentBelow && mainUrl ? "true" : "false");
     formData.set("alt_content_below", altContentBelow && altUrl ? "true" : "false");
+    formData.set("content_line", String(mainUrl ? contentLine : BANNER_CONTENT_LINE_DEFAULT));
+    formData.set("alt_content_line", String(altUrl ? altContentLine : BANNER_CONTENT_LINE_DEFAULT));
     setError(null);
     setNotice(null);
     startTransition(async () => {
@@ -82,6 +88,8 @@ export function BannerSlotForm({ slot, label, initial }: { slot: string; label: 
         setShowAlt(result.banner.show_alt);
         setContentBelow(result.banner.content_below);
         setAltContentBelow(result.banner.alt_content_below);
+        setContentLine(Number(result.banner.content_line));
+        setAltContentLine(Number(result.banner.alt_content_line));
         setTitleColor(result.banner.title_color);
         setSubtitleColor(result.banner.subtitle_color);
         setMainPreview(null);
@@ -110,8 +118,13 @@ export function BannerSlotForm({ slot, label, initial }: { slot: string; label: 
         }
         setSaved(result.banner);
         if (which === "alt") setShowAlt(false);
-        if (which === "main") setContentBelow(false);
-        else setAltContentBelow(false);
+        if (which === "main") {
+          setContentBelow(false);
+          setContentLine(BANNER_CONTENT_LINE_DEFAULT);
+        } else {
+          setAltContentBelow(false);
+          setAltContentLine(BANNER_CONTENT_LINE_DEFAULT);
+        }
         setNotice(which === "main" ? "Imagen quitada." : "Imagen especial quitada.");
       } catch {
         setError("No se pudo quitar la imagen. Intenta de nuevo.");
@@ -131,6 +144,7 @@ export function BannerSlotForm({ slot, label, initial }: { slot: string; label: 
       titleColor={titleColor}
       subtitleColor={subtitleColor}
       contentBelow={previewBelow}
+      contentLine={previewLine}
       minRatio={previewRatio}
       asDiv
     >
@@ -206,6 +220,8 @@ export function BannerSlotForm({ slot, label, initial }: { slot: string; label: 
             onDims={setMainDims}
             contentBelow={contentBelow}
             onContentBelowChange={setContentBelow}
+            contentLine={contentLine}
+            onContentLineChange={setContentLine}
           />
           <BannerImageField
             label="Imagen especial"
@@ -224,6 +240,8 @@ export function BannerSlotForm({ slot, label, initial }: { slot: string; label: 
             onDims={setAltDims}
             contentBelow={altContentBelow}
             onContentBelowChange={setAltContentBelow}
+            contentLine={altContentLine}
+            onContentLineChange={setAltContentLine}
           />
         </div>
 

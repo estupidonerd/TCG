@@ -44,10 +44,13 @@ export type ChallengeBanner = {
   image_url: string | null;
   alt_image_url: string | null;
   show_alt: boolean;
-  // true: el contenido va debajo de la imagen. false: empieza en la línea 16:4 y se
+  // true: el contenido va debajo de la imagen. false: empieza en la línea 16:N y se
   // superpone si la imagen es más alta. Una opción por imagen.
   content_below: boolean;
   alt_content_below: boolean;
+  // La N de «16:N», por imagen (ver contentLineCqw). No cuenta con content_below.
+  content_line: number;
+  alt_content_line: number;
   updated_at: string;
 };
 
@@ -68,11 +71,43 @@ export const BANNER_CACHE_CONTROL = "31536000"; // un año: cada archivo tiene n
 // Ancho recomendado: el banner va de lado a lado de la pantalla; el alto lo elige quien
 // sube la imagen.
 export const BANNER_RECOMMENDED_WIDTH = 1920;
-// El contenido de la subpestaña empieza, como mucho, en la línea 16:4: el 25 % del ancho
-// de la pantalla (4 / 16). Si la imagen es más baja, empieza donde ella termina.
-export const BANNER_OVERLAP_PERCENT = 25;
-// A 1920 px de ancho, la línea cae a los 480 px de alto: 1920 × 480.
-export const BANNER_RECOMMENDED_SIZE = `${BANNER_RECOMMENDED_WIDTH} × ${Math.round((BANNER_RECOMMENDED_WIDTH * BANNER_OVERLAP_PERCENT) / 100)}`;
+// El contenido de la subpestaña empieza, como mucho, en la línea 16:N: a N / 16 del ancho
+// de la pantalla. Si la imagen es más baja, empieza donde ella termina. N se ajusta en
+// cada imagen; 4 (16:4, el 25 % del ancho) es el valor por defecto.
+export const BANNER_CONTENT_LINE_DEFAULT = 4;
+export const BANNER_CONTENT_LINE_MIN = 1;
+export const BANNER_CONTENT_LINE_MAX = 10;
+export const BANNER_CONTENT_LINE_STEP = 0.25;
+
+// La altura de la línea en cqw (centésimas del ancho del banner): N / 16 × 100.
+export function contentLineCqw(line: number): number {
+  return line * 6.25;
+}
+
+// Lo que mide la línea en píxeles con un banner de este ancho.
+export function contentLinePx(line: number, width: number = BANNER_RECOMMENDED_WIDTH): number {
+  return Math.round((width * line) / 16);
+}
+
+// La N válida (un número entre 1 y 10) o null. Para lo que llega de un formulario.
+export function parseContentLine(value: unknown): number | null {
+  if (typeof value !== "number" && (typeof value !== "string" || value.trim() === "")) return null;
+  const line = Number(value);
+  return line >= BANNER_CONTENT_LINE_MIN && line <= BANNER_CONTENT_LINE_MAX ? line : null;
+}
+
+// La N en la que termina una imagen de ese tamaño: una línea más abajo ya no cambia nada.
+export function imageEndLine(dims: { width: number; height: number }): number {
+  return (16 * dims.height) / dims.width;
+}
+
+// «4», «4,25»: la N como se escribe en español, con dos decimales como mucho.
+export function formatContentLine(line: number): string {
+  return String(Math.round(line * 100) / 100).replace(".", ",");
+}
+
+// A 1920 px de ancho, la línea por defecto cae a los 480 px de alto: 1920 × 480.
+export const BANNER_RECOMMENDED_SIZE = `${BANNER_RECOMMENDED_WIDTH} × ${contentLinePx(BANNER_CONTENT_LINE_DEFAULT)}`;
 
 export function tabBySlot(slot: ChallengeSlot) {
   return CHALLENGE_TABS.find((t) => t.slot === slot)!;
@@ -117,6 +152,14 @@ export function visibleContentBelow(
   banner: Pick<ChallengeBanner, "alt_image_url" | "show_alt" | "content_below" | "alt_content_below">,
 ): boolean {
   return banner.show_alt && banner.alt_image_url ? banner.alt_content_below : banner.content_below;
+}
+
+// La línea de la imagen que se muestra. Si el dato faltara o no sirviera, la de siempre.
+export function visibleContentLine(
+  banner: Pick<ChallengeBanner, "alt_image_url" | "show_alt" | "content_line" | "alt_content_line">,
+): number {
+  const line = banner.show_alt && banner.alt_image_url ? banner.alt_content_line : banner.content_line;
+  return parseContentLine(line) ?? BANNER_CONTENT_LINE_DEFAULT;
 }
 
 // La imagen que se muestra: la especial si está encendida y existe; si no, la normal.

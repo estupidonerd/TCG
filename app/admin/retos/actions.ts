@@ -11,11 +11,13 @@ import {
   BANNER_ALLOWED_MIME,
   BANNER_BUCKET,
   BANNER_CACHE_CONTROL,
+  BANNER_CONTENT_LINE_DEFAULT,
   BANNER_DEFAULT_TEXT_COLOR,
   BANNER_FOLDER,
   BANNER_MAX_BYTES,
   BANNER_SUBTITLE_MAX,
   BANNER_TITLE_MAX,
+  parseContentLine,
   CHALLENGES_LABEL_MAX,
   CHALLENGE_SLOTS,
   bannerPathFromUrl,
@@ -31,7 +33,7 @@ export type SimpleResult = { ok: true } | { ok: false; error: string };
 
 const EXTENSIONS: Record<string, string> = { "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png" };
 const COLUMNS =
-  "slot, title, subtitle, title_color, subtitle_color, image_url, alt_image_url, show_alt, content_below, alt_content_below, updated_at";
+  "slot, title, subtitle, title_color, subtitle_color, image_url, alt_image_url, show_alt, content_below, alt_content_below, content_line, alt_content_line, updated_at";
 
 function parseSlot(value: unknown): ChallengeSlot | null {
   return (CHALLENGE_SLOTS as readonly string[]).includes(String(value)) ? (String(value) as ChallengeSlot) : null;
@@ -49,6 +51,14 @@ function cleanColor(value: FormDataEntryValue | null, label: string): string {
   if (color === "") return BANNER_DEFAULT_TEXT_COLOR;
   if (!HEX_COLOR_PATTERN.test(color)) throw new Error(`${label}: tiene que tener el formato #rrggbb.`);
   return color;
+}
+
+// Sin el campo (una pestaña del admin abierta antes de este cambio) se conserva la que había.
+function cleanContentLine(value: FormDataEntryValue | null, current: number): number {
+  if (value === null) return parseContentLine(current) ?? BANNER_CONTENT_LINE_DEFAULT;
+  const line = parseContentLine(value);
+  if (line === null) throw new Error("«Dónde empieza el contenido» tiene que ser un número entre 1 y 10.");
+  return line;
 }
 
 function pickFile(formData: FormData, key: string): File | null {
@@ -131,6 +141,9 @@ export async function saveBanner(formData: FormData): Promise<BannerResult> {
     // «Contenido debajo de la imagen»: una casilla por imagen, y solo cuenta si la imagen existe.
     const contentBelow = formData.get("content_below") === "true" && Boolean(imageUrl);
     const altContentBelow = formData.get("alt_content_below") === "true" && Boolean(altUrl);
+    // La línea donde empieza el contenido, una por imagen. Sin imagen vuelve a la de siempre.
+    const contentLine = cleanContentLine(formData.get("content_line"), current.content_line);
+    const altContentLine = cleanContentLine(formData.get("alt_content_line"), current.alt_content_line);
 
     const { data, error } = await admin
       .from("challenge_banners")
@@ -144,6 +157,8 @@ export async function saveBanner(formData: FormData): Promise<BannerResult> {
         show_alt: showAlt,
         content_below: contentBelow,
         alt_content_below: altContentBelow,
+        content_line: imageUrl ? contentLine : BANNER_CONTENT_LINE_DEFAULT,
+        alt_content_line: altUrl ? altContentLine : BANNER_CONTENT_LINE_DEFAULT,
         updated_at: new Date().toISOString(),
       })
       .eq("slot", slot)
@@ -178,8 +193,14 @@ export async function removeBannerImage(slotValue: string, which: "main" | "alt"
 
   const patch =
     which === "main"
-      ? { image_url: null, content_below: false, updated_at: new Date().toISOString() }
-      : { alt_image_url: null, show_alt: false, alt_content_below: false, updated_at: new Date().toISOString() };
+      ? { image_url: null, content_below: false, content_line: BANNER_CONTENT_LINE_DEFAULT, updated_at: new Date().toISOString() }
+      : {
+          alt_image_url: null,
+          show_alt: false,
+          alt_content_below: false,
+          alt_content_line: BANNER_CONTENT_LINE_DEFAULT,
+          updated_at: new Date().toISOString(),
+        };
   const { data, error } = await admin.from("challenge_banners").update(patch).eq("slot", slot).select(COLUMNS).single();
   if (error) return { ok: false, error: "No se pudo quitar la imagen. Intenta de nuevo." };
 
