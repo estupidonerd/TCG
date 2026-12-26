@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hasReadyPack, nearestNextText, nextPackText, readyPacksText, type PackSchedule } from "./auto.ts";
+import { hasReadyPack, nearestNextText, nextPackText, readyPacksText, type PackSchedule, readPackOffer } from "./auto.ts";
 
 const con = (stored_count: number) => ({ stored_count }) as PackSchedule;
 
@@ -60,4 +60,11 @@ test("la línea mira todas las programaciones, tengan o no sobres listos", () =>
 test("una pausada no cuenta para la línea", () => {
   assert.equal(nearestNextText([semanal(0, null), mensual(0)]), "Tu próximo sobre llega el 15 de enero");
   assert.equal(nearestNextText([semanal(0, null)]), null);
+});
+
+test("una oferta de «Elegir 1 de 3» solo trae el id y el aspecto del sobre", () => {
+  const offer = { id: "o1", pack_image_url: null, skin: "dorado" };
+  assert.deepEqual(readPackOffer({ offer }), offer);
+  // Sin oferta, el sobre se abre como siempre.
+  for (const data of [{ offer: null }, {}, null, undefined, { offer: {} }]) assert.equal(readPackOffer(data), null);
 });

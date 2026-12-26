@@ -65,6 +65,7 @@ export async function saveRule(ruleId: string, form: RuleForm, dryRun: boolean):
   if (!UUID_RE.test(ruleId)) return fail("Esa regla no existe.");
   const parsed = ruleData(form);
   if (!parsed.ok) return fail(parsed.error);
+  if (typeof form.pickOneOfThree !== "boolean") return fail("La casilla «Elegir 1 de 3» no es válida.");
   const emails = parsed.data.audience === "list" ? parseEmails(form.emailsText).emails : [];
   if (emails.length > EMAIL_LIMIT) return fail(emailsError(emails.length) as string);
 
@@ -76,7 +77,12 @@ export async function saveRule(ruleId: string, form: RuleForm, dryRun: boolean):
     p_dry_run: dryRun,
   });
   if (error) return dbError(error);
-  if (!dryRun) refresh();
+  if (!dryRun) {
+    // Columna aparte: admin_save_pack_rule no la conoce. Las ofertas ya creadas no cambian.
+    const { error: pickError } = await admin.from("pack_rules").update({ pick_one_of_three: form.pickOneOfThree }).eq("id", ruleId);
+    refresh();
+    if (pickError) return fail("La regla se guardó, pero la casilla «Elegir 1 de 3» no. Vuelve a guardarla.");
+  }
   const r = data as { new_players: number; immediate: number; total_players: number; not_found: string[] };
   return { ok: true, newPlayers: r.new_players, immediate: r.immediate, totalPlayers: r.total_players, notFound: r.not_found };
 }

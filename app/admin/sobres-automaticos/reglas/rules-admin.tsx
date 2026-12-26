@@ -41,6 +41,7 @@ export type RuleRow = {
   starts_on: string | null;
   is_active: boolean;
   sort_order: number;
+  pick_one_of_three: boolean;
   players: number;
   // Solo en las reglas mensuales de un nivel: la próxima fecha de reparto y su extra.
   extra: { due_day: string; quantity: number } | null;
@@ -60,6 +61,7 @@ const formFromRule = (r: RuleRow): RuleForm => ({
   max: r.max_stored === null ? "" : String(r.max_stored),
   firstImmediately: r.first_immediately,
   applyToExisting: r.apply_to_existing,
+  pickOneOfThree: r.pick_one_of_three,
   startsOn: r.starts_on ?? "",
   isActive: r.is_active,
   sortOrder: String(r.sort_order),
@@ -125,6 +127,7 @@ export function RulesAdmin({ rules, packTypes }: { rules: RuleRow[]; packTypes: 
                     {rule.max_stored === null ? "Sin límite de acumulados." : `Máximo ${rule.max_stored} acumulados.`}
                     {rule.first_immediately && " Primer sobre de inmediato."}
                     {rule.apply_to_existing && " Incluye cuentas que ya existían."}
+                    {rule.pick_one_of_three && " Elegir 1 de 3."}
                     {rule.starts_on && ` Rige desde el ${shortDay(rule.starts_on)}.`} Tiene {rule.players}{" "}
                     {rule.players === 1 ? "jugador" : "jugadores"}.
                   </p>
@@ -257,6 +260,13 @@ function RuleEditor({
             <input type="number" min={0} value={form.sortOrder} onChange={(e) => set({ sortOrder: e.target.value })} className={fieldInputClass} />
           </FormField>
         </div>
+        <CheckboxField
+          label="Elegir 1 de 3"
+          name="pick_one_of_three"
+          checked={form.pickOneOfThree}
+          onChange={(pickOneOfThree) => set({ pickOneOfThree })}
+          hint={HELP.pickOneOfThree}
+        />
         <CheckboxField label="Activa" name="is_active" checked={form.isActive} onChange={(isActive) => set({ isActive })} hint={HELP.isActive} />
         <ErrorMessage message={error} />
         <div className="flex gap-3">

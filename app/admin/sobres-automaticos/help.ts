@@ -18,6 +18,7 @@ export const HELP = {
   applyToExisting: "Marcada, también la reciben las cuentas que ya existen. Sin marcar, solo las que se registren después de crear la regla.",
   startsOn: "Desde qué día rige. Antes de esa fecha el jugador no ve nada de la regla. Si lo dejas vacío, rige ya.",
   isActive: "Apagada, deja de acumular y conserva lo guardado; al encenderla no se repone el tiempo apagado.",
+  pickOneOfThree: "El sobre bueno trae una carta más que los otros.",
   sortOrder: "Posición en la lista de reglas (menor primero). Si lo dejas vacío, es 0.",
   editRule: "Editar una regla no cambia las programaciones que ya existen: para eso usa la pestaña Jugadores. En las de nivel de Patreon, la cantidad sí se les copia.",
   player: "Busca por nombre, código de jugador o correo y elige de la lista. No puede quedar vacío.",

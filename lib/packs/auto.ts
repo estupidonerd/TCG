@@ -18,6 +18,15 @@ export type PackSchedule = {
   days_left: number | null;
 };
 
+// «Elegir 1 de 3»: lo único que sabe el navegador de una oferta. Cuál es el bueno no sale de la base.
+export type PackOffer = { id: string; pack_image_url: string | null; skin: PackSkin };
+
+// Lo que devuelve get_pack_offer: {"offer": null} si ese sobre se abre como siempre.
+export function readPackOffer(data: unknown): PackOffer | null {
+  const offer = (data as { offer?: PackOffer | null } | null)?.offer;
+  return offer && typeof offer.id === "string" ? offer : null;
+}
+
 export function hasReadyPack(schedules: PackSchedule[] | null | undefined): boolean {
   return (schedules ?? []).some((s) => s.stored_count > 0);
 }

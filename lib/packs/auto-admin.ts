@@ -131,6 +131,8 @@ export type RuleForm = ScheduleForm & {
   startsOn: string;
   isActive: boolean;
   sortOrder: string;
+  // «Elegir 1 de 3». No va dentro de RuleData: se guarda aparte, después de admin_save_pack_rule.
+  pickOneOfThree: boolean;
 };
 
 export const EMPTY_RULE: RuleForm = {
@@ -144,6 +146,7 @@ export const EMPTY_RULE: RuleForm = {
   startsOn: "",
   isActive: true,
   sortOrder: "",
+  pickOneOfThree: false,
 };
 
 export type RuleData = ScheduleData & {

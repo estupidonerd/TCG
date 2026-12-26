@@ -222,6 +222,8 @@ export type RedeemedCard = {
   rarity: Rarity;
   image_front_url: string | null;
   is_new: boolean;
+  // «Elegir 1 de 3»: la carta de más del sobre bueno (va al final).
+  is_bonus?: boolean;
   // Cantidad total (no solo la de este sobre) que el jugador tiene de esta
   // carta después del canje -- la necesita el interruptor "Disponible
   // para intercambio" para calcular a qué valor de public_quantity
