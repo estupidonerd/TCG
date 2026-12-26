@@ -5,17 +5,16 @@ import { motion } from "framer-motion";
 import { RARITY_LABELS } from "@/lib/supabase/types";
 import type { CardTemplate, Genre, RedeemedCard, Rarity, Trait } from "@/lib/supabase/types";
 import { RARITY_BORDER_CLASS, RARITY_HEX } from "@/lib/supabase/rarity-colors";
-import { CardArtOverlay } from "@/components/cards/card-art-overlay";
-import { CardShield } from "@/components/cards/card-shield";
 import type { SetFrame } from "@/lib/cards/frame";
 import { CardFoil, getFoilKind } from "@/components/cards/card-foil";
 import { useEquippedCosmetics } from "@/components/cosmetics/equipped-provider";
+import { CardBackArt, CardFrontArt } from "./card-faces";
 
 // Pulso de brillo una sola vez para rara/épica/legendaria, del color de su
 // propia rareza -- común se revela sin ningún efecto especial, solo el
 // giro normal. Nada de partículas, vibración ni nada que dependa de
 // sensores: es pura sombra + opacidad, y respeta prefers-reduced-motion.
-const GLOW_RARITIES = new Set<Rarity>(["rara", "epica", "legendaria"]);
+export const GLOW_RARITIES = new Set<Rarity>(["rara", "epica", "legendaria"]);
 
 export function FlipCard({
   card,
@@ -82,14 +81,7 @@ export function FlipCard({
                 (marca-claro), así que sin sombra el borde quedaba
                 invisible -- la sombra es lo que lo hace notarse. */}
             <div className="card-relief absolute inset-0 overflow-hidden rounded-xl border-2 border-marca-claro [backface-visibility:hidden]">
-              {backUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element -- imagen remota, sin necesidad de next/image
-                <img src={backUrl} alt="" className="h-full w-full object-cover" />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center bg-marca-violeta text-3xl text-white">
-                  ?
-                </div>
-              )}
+              <CardBackArt url={backUrl} />
             </div>
 
             {/* Frente: la carta obtenida. Borde según rareza una vez
@@ -98,50 +90,9 @@ export function FlipCard({
               className={`card-relief absolute inset-0 isolate overflow-hidden rounded-xl border-2 bg-white [backface-visibility:hidden] ${RARITY_BORDER_CLASS[card.rarity]}`}
               style={{ transform: "rotateY(180deg)" }}
             >
-              {card.image_front_url ? (
-                <>
-                  {/* eslint-disable-next-line @next/next/no-img-element -- imagen remota, sin necesidad de next/image */}
-                  <img
-                    src={card.image_front_url}
-                    alt={card.name}
-                    className="card-no-save h-full w-full object-cover"
-                    draggable={false}
-                    onContextMenu={(event) => event.preventDefault()}
-                  />
-                  <CardShield />
-                  <CardArtOverlay
-                    variant="coleccion"
-                    template={cardTemplate}
-                    cardSet={cardSet}
-                    applyArtTemplate={card.apply_art_template}
-                    name={card.name}
-                    useCardNameAsDisplay={card.use_card_name_as_display}
-                    displayLine1={card.display_line_1}
-                    displayLine2={card.display_line_2}
-                    displayLine3={card.display_line_3}
-                    nameShadowIntensity={card.name_shadow_intensity}
-                    nameFontSize={card.name_font_size}
-                    nameLineHeight={card.name_line_height}
-                    power={card.power}
-                    score={card.score}
-                    genre={genre}
-                    trait={trait}
-                  />
-                  {flipped && (
-                    <CardFoil
-                      kind={foilKind}
-                      sweeping={sweeping}
-                      onSweepEnd={() => setSweeping(false)}
-                    />
-                  )}
-                </>
-              ) : (
-                <div className="flex h-full flex-col items-center justify-center gap-1 p-2 text-center">
-                  <span className="text-sm font-semibold text-marca-noche">
-                    {card.name}
-                  </span>
-                </div>
-              )}
+              <CardFrontArt card={card} cardTemplate={cardTemplate} cardSet={cardSet} genre={genre} trait={trait}>
+                {flipped && <CardFoil kind={foilKind} sweeping={sweeping} onSweepEnd={() => setSweeping(false)} />}
+              </CardFrontArt>
             </div>
           </motion.div>
         </button>

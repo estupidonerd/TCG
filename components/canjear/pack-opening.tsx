@@ -5,16 +5,16 @@ import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { usePrefersReducedMotion } from "@/lib/hooks/use-prefers-reduced-motion";
 import { usePackOpening } from "@/components/providers/pack-opening-provider";
-import { RARITY_LABELS } from "@/lib/supabase/types";
 import type { CardTemplate, Genre, PackSkin, RedeemedCard, Trait, TradeDefault } from "@/lib/supabase/types";
 import { useCardSetFrames } from "@/lib/hooks/use-card-set-frames";
 import type { SetFrames } from "@/lib/cards/frame";
-import { FlipCard } from "./flip-card";
-import { TradeAvailabilityToggle } from "./trade-availability-toggle";
+import { CardPile } from "./card-pile";
+import { OpeningSummary } from "./opening-summary";
 import { PackSkinLayer, usePackShine } from "./pack-skin";
 import { usePackImage } from "./use-pack-image";
 
-type Phase = "envelope" | "cards" | "summary";
+// Sobre cerrado, pila de cartas y resumen.
+type Phase = "envelope" | "pile" | "summary";
 
 export function PackOpening({
   cards,
@@ -73,32 +73,8 @@ export function PackOpening({
     return () => setIsOpeningPack(false);
   }, [setIsOpeningPack]);
 
-  const [phase, setPhase] = useState<Phase>(() =>
-    reducedMotion ? "cards" : "envelope",
-  );
-  // Indexado por posición en el array, no por card_id: un mismo sobre puede
-  // traer la misma carta repetida (dos copias), y si se trackeara por
-  // card_id las dos instancias comparten estado -> se giran juntas, y
-  // React tira "two children with the same key" porque el key del map
-  // también usaba card_id.
-  const [flipped, setFlipped] = useState<Set<number>>(
-    () => new Set(reducedMotion ? cards.map((_, i) => i) : []),
-  );
-
-  const flipCard = (index: number) => {
-    setFlipped((prev) => {
-      const next = new Set(prev);
-      next.add(index);
-      return next;
-    });
-  };
-
-  const skip = () => {
-    setFlipped(new Set(cards.map((_, i) => i)));
-    setPhase("summary");
-  };
-
-  const allFlipped = flipped.size === cards.length;
+  const [phase, setPhase] = useState<Phase>("envelope");
+  const skip = () => setPhase("summary");
 
   return (
     // Momento inmersivo (regla de marca): fondo #000021 a pantalla completa
@@ -119,7 +95,7 @@ export function PackOpening({
         <p className="text-xs font-bold uppercase tracking-widest text-marca-claro/60">{caption}</p>
       )}
 
-      {message && phase !== "cards" && (
+      {message && phase !== "pile" && (
         <p className="max-w-sm text-center text-base font-light italic text-marca-claro/90">
           “{message}”
         </p>
@@ -144,11 +120,12 @@ export function PackOpening({
         // sobre entero, no solo la etiqueta.
         <motion.button
           type="button"
-          onClick={() => setPhase("cards")}
+          onClick={() => setPhase("pile")}
           onPointerEnter={shine.trigger}
           onFocus={shine.trigger}
-          initial={{ scale: 0.8, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1, y: reducedMotion ? 0 : [0, -8, 0] }}
+          // Con prefers-reduced-motion el sobre se muestra igual, sin rebote ni escala.
+          initial={reducedMotion ? { opacity: 0 } : { scale: 0.8, opacity: 0 }}
+          animate={reducedMotion ? { opacity: 1 } : { scale: 1, opacity: 1, y: [0, -8, 0] }}
           transition={
             reducedMotion
               ? { duration: 0.3 }
@@ -158,7 +135,7 @@ export function PackOpening({
                   y: { repeat: Infinity, duration: 1.6, ease: "easeInOut", delay: 0.3 },
                 }
           }
-          whileTap={{ scale: 0.95 }}
+          whileTap={reducedMotion ? undefined : { scale: 0.95 }}
           className={`relative flex h-64 w-48 touch-manipulation select-none flex-col items-center justify-center gap-3 overflow-hidden rounded-2xl text-white shadow-xl sm:h-80 sm:w-60 ${
             face.url ? "" : "bg-gradient-to-br from-marca-violeta to-marca-rojo"
           }`}
@@ -202,78 +179,29 @@ export function PackOpening({
       )}
       {phase === "envelope" && extra}
 
-      {phase === "cards" && (
-        <motion.div
-          initial={reducedMotion ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={reducedMotion ? { duration: 0 } : { duration: 0.3 }}
-          // Una sola carta (como la de la semana) va sola y centrada, no en media pantalla.
-          className={
-            cards.length === 1
-              ? "mx-auto grid w-full max-w-[14rem] grid-cols-1 gap-4"
-              : "grid w-full grid-cols-2 gap-4 sm:grid-cols-3"
-          }
-        >
-          {cards.map((card, index) => (
-            <FlipCard
-              key={`${card.card_id}-${index}`}
-              card={card}
-              cardBackUrl={cardBackUrl}
-              cardTemplate={cardTemplate}
-              cardSet={cardSetFor(card.card_id)}
-              genre={card.genre_id ? (genresById.get(card.genre_id) ?? null) : null}
-              trait={card.trait_id ? (traitsById.get(card.trait_id) ?? null) : null}
-              flipped={flipped.has(index)}
-              index={index}
-              reducedMotion={reducedMotion}
-              onFlip={() => flipCard(index)}
-            />
-          ))}
-        </motion.div>
-      )}
-
-      {phase === "cards" && allFlipped && (
-        <button
-          type="button"
-          onClick={() => setPhase("summary")}
-          className="touch-manipulation rounded-xl bg-marca-rojo px-6 py-3 font-bold text-marca-claro"
-        >
-          Ver resumen
-        </button>
+      {phase === "pile" && (
+        <CardPile
+          cards={cards}
+          cardBackUrl={cardBackUrl}
+          cardTemplate={cardTemplate}
+          cardSetFor={cardSetFor}
+          genresById={genresById}
+          traitsById={traitsById}
+          reducedMotion={reducedMotion}
+          onDone={() => setPhase("summary")}
+        />
       )}
 
       {phase === "summary" && (
         <div className="flex w-full flex-col items-center gap-4">
-          <h2 className="text-2xl">
-            Obtuviste {cards.length} {cards.length === 1 ? "carta" : "cartas"}
-          </h2>
-          <ul className="flex w-full flex-col gap-2">
-            {cards.map((card, index) => (
-              <li
-                key={`${card.card_id}-${index}`}
-                className="flex items-center justify-between gap-2 rounded-lg border border-marca-noche/10 bg-white px-4 py-2"
-              >
-                <span className="font-semibold text-marca-noche">{card.name}</span>
-                <span className="flex shrink-0 items-center gap-3 text-xs text-marca-noche/60">
-                  {RARITY_LABELS[card.rarity]}
-                  {card.is_new ? (
-                    <span className="rounded-full bg-marca-amarillo px-2 py-0.5 font-bold text-marca-noche">
-                      Nueva
-                    </span>
-                  ) : (
-                    <span className="flex items-center gap-1.5">
-                      Disponible para intercambio
-                      <TradeAvailabilityToggle
-                        cardId={card.card_id}
-                        quantity={card.quantity}
-                        initialAvailable={tradeDefault === "publicas"}
-                      />
-                    </span>
-                  )}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <OpeningSummary
+            cards={cards}
+            tradeDefault={tradeDefault}
+            cardTemplate={cardTemplate}
+            cardSetFor={cardSetFor}
+            genresById={genresById}
+            traitsById={traitsById}
+          />
           {extra}
           <div className="flex flex-wrap justify-center gap-3">
             {showCollectionLink && (

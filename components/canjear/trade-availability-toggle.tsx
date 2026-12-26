@@ -10,10 +10,13 @@ export function TradeAvailabilityToggle({
   cardId,
   quantity,
   initialAvailable,
+  onChange,
 }: {
   cardId: string;
   quantity: number;
   initialAvailable: boolean;
+  // Para quien necesite recordar el valor si el interruptor se desmonta (el panel del resumen de un sobre).
+  onChange?: (available: boolean) => void;
 }) {
   const [available, setAvailable] = useState(initialAvailable);
   const [pending, setPending] = useState(false);
@@ -22,6 +25,7 @@ export function TradeAvailabilityToggle({
     const next = !available;
     const previous = available;
     setAvailable(next);
+    onChange?.(next);
     setPending(true);
     const supabase = createClient();
     const { error } = await supabase.rpc("set_card_public_quantity", {
@@ -29,7 +33,10 @@ export function TradeAvailabilityToggle({
       p_public_quantity: next ? quantity - 1 : 0,
     });
     setPending(false);
-    if (error) setAvailable(previous);
+    if (error) {
+      setAvailable(previous);
+      onChange?.(previous);
+    }
   };
 
   return (
