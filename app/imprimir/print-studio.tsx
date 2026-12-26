@@ -189,7 +189,7 @@ export function PrintStudio({
                     </div>
                   )}
                   {isSelected && (
-                    <span className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-xs font-bold text-on-primary">
+                    <span className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-accent-solid text-xs font-bold text-on-primary">
                       ✓
                     </span>
                   )}
@@ -238,21 +238,25 @@ export function PrintStudio({
             pegamento.
           </p>
 
-          {printMode === "carta" ? (
-            <PrintSheet
-              cards={assets.cards}
-              backUrl={assets.backUrl}
-              cardTemplate={assets.cardTemplate}
-              pageSize={PAGE_SIZES[pageSize]}
-            />
-          ) : (
-            <PostalSheet
-              cards={assets.cards}
-              backUrl={assets.postalBackUrl}
-              cardTemplate={assets.cardTemplate}
-              pageSize={PAGE_SIZES[pageSize]}
-            />
-          )}
+          {/* La vista previa sale siempre en claro, sea cual sea el tema: es el papel (el PDF ya sale en claro porque
+              el tema oscuro solo rige en pantalla). */}
+          <div className="theme-light">
+            {printMode === "carta" ? (
+              <PrintSheet
+                cards={assets.cards}
+                backUrl={assets.backUrl}
+                cardTemplate={assets.cardTemplate}
+                pageSize={PAGE_SIZES[pageSize]}
+              />
+            ) : (
+              <PostalSheet
+                cards={assets.cards}
+                backUrl={assets.postalBackUrl}
+                cardTemplate={assets.cardTemplate}
+                pageSize={PAGE_SIZES[pageSize]}
+              />
+            )}
+          </div>
         </>
       )}
     </div>

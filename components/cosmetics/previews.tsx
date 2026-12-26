@@ -24,7 +24,7 @@ const STAGE: Record<PreviewTone, { base: string; veil: string }> = {
 export function CardPreview({ data, coverUrl }: { data: PreviewCard | null; coverUrl: string | null }) {
   if (!data) {
     return (
-      <div className="card-relief relative flex aspect-[5/7] w-full items-center justify-center overflow-hidden rounded-2xl border-4 border-marca-noche/10 bg-marca-noche/5 p-3 text-center text-xs font-bold uppercase text-marca-noche/50">
+      <div className="card-relief relative flex aspect-[5/7] w-full items-center justify-center overflow-hidden rounded-2xl border-4 border-fg/10 bg-fg/5 p-3 text-center text-xs font-bold uppercase text-fg/50">
         Todavía no hay una carta para mostrar
         <CoverLayer coverUrl={coverUrl} />
       </div>

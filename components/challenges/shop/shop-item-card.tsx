@@ -28,11 +28,11 @@ export function ShopItemCard({ item, busy, onBuy }: { item: ShopItem; busy: bool
         ) : (
           <span className="px-3 text-center text-xl font-black uppercase text-muted">{KIND_SINGULAR[item.kind]}</span>
         )}
-        <span className="absolute left-2 top-2 rounded-full bg-fg px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-on-primary-soft">
+        <span className="absolute left-2 top-2 rounded-full bg-marca-noche px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-on-primary-soft">
           {KIND_SINGULAR[item.kind]}
         </span>
         {quantity && (
-          <span className="absolute right-2 top-2 rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-on-primary">
+          <span className="absolute right-2 top-2 rounded-full bg-accent-solid px-2.5 py-0.5 text-xs font-bold text-on-primary">
             {quantity}
           </span>
         )}

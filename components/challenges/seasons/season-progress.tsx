@@ -109,7 +109,7 @@ export function BandBlock({ me }: { me: Me }) {
   }
   return (
     <section aria-label="Tu franja" className="flex flex-col items-center gap-2 text-center">
-      <span className="inline-flex items-center rounded-full bg-highlight px-4 py-1.5 text-base font-black uppercase text-fg">
+      <span className="inline-flex items-center rounded-full bg-highlight px-4 py-1.5 text-base font-black uppercase text-marca-noche">
         {bandBadgeText(threshold)}
       </span>
       {toNext !== null && nextBand !== null && (

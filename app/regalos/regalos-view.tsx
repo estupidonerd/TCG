@@ -252,7 +252,7 @@ function SealedGiftButton({
         sweeping={shine.sweeping}
         onSweepEnd={shine.end}
       />
-      <span className="relative w-full bg-fg/60 px-2 py-2 text-center text-xs font-bold uppercase tracking-wide backdrop-blur-sm">
+      <span className="relative w-full bg-marca-noche/60 px-2 py-2 text-center text-xs font-bold uppercase tracking-wide backdrop-blur-sm">
         {opening ? "Abriendo…" : "Toca para abrir"}
       </span>
     </button>

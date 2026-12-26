@@ -26,7 +26,7 @@ export function SaveContactButton({
 
   if (saved) {
     return (
-      <span className="text-xs font-semibold text-fg/40">
+      <span className="text-xs font-semibold text-muted">
         ✓ En tus amigos
       </span>
     );

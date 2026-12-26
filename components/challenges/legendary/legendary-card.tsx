@@ -22,7 +22,7 @@ export function LegendaryCard({
   trait: Trait | null;
 }) {
   return (
-    <div className="card-relief relative isolate mx-auto aspect-[5/7] w-full max-w-[16rem] overflow-hidden rounded-xl border-4 border-highlight bg-gray-200 sm:max-w-[18rem]">
+    <div className="card-relief relative isolate mx-auto aspect-[5/7] w-full max-w-[16rem] overflow-hidden rounded-xl border-4 border-highlight bg-placeholder sm:max-w-[18rem]">
       {card.image_front_url ? (
         <>
           <Image

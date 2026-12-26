@@ -45,7 +45,7 @@ export function LoginPanel({
           {title}
         </h1>
         <p
-          className={`whitespace-pre-line text-sm font-light ${textColor ? shadow : "text-marca-noche/70"}`}
+          className={`whitespace-pre-line text-sm font-light ${textColor ? shadow : "text-fg/70"}`}
           style={colorStyle}
         >
           {subtitle}
@@ -69,7 +69,7 @@ export function LoginPanel({
         <TwitchLoginButton next={next} />
       </div>
 
-      <p className={`-mt-4 text-sm ${textColor ? shadow : "text-marca-noche/70"}`} style={colorStyle} inert={preview}>
+      <p className={`-mt-4 text-sm ${textColor ? shadow : "text-fg/70"}`} style={colorStyle} inert={preview}>
         Al entrar aceptas los{" "}
         <a href="/terminos" className="underline underline-offset-2">
           Términos
@@ -81,7 +81,7 @@ export function LoginPanel({
       </p>
 
       <p
-        className={`text-xs font-light ${textColor ? shadow : "text-marca-noche/60"}`}
+        className={`text-xs font-light ${textColor ? shadow : "text-fg/60"}`}
         style={colorStyle}
       >
         Entra siempre con el mismo método que usaste la primera vez. Si usas otro con un correo

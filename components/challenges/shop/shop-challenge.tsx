@@ -139,7 +139,7 @@ export function ShopChallenge({
       aria-pressed={activeFilter === value}
       className={`min-h-11 shrink-0 touch-manipulation rounded-full border px-4 text-sm font-semibold transition-colors ${
         activeFilter === value
-          ? "border-fg bg-fg text-on-primary-soft"
+          ? "border-fg bg-fg text-page"
           : "border-line-strong bg-surface text-fg hover:border-accent hover:text-accent"
       }`}
     >

@@ -14,7 +14,7 @@ const T = HELP_TEXTS.form;
 // --form-* son rgba escritos, sin color-mix): así no se repiten los problemas de Safari en las ventanas (ver la nota de
 // components/ui/confirm-dialog.tsx) y sirven en claro y en oscuro.
 const button: CSSProperties = { borderRadius: "999px", padding: "10px 20px", fontSize: "14px", fontWeight: 700, cursor: "pointer", border: "none" };
-const primary: CSSProperties = { ...button, background: "var(--accent)", color: "var(--on-primary)" };
+const primary: CSSProperties = { ...button, background: "var(--accent-solid)", color: "var(--on-primary)" };
 const quiet: CSSProperties = { ...button, background: "transparent", color: "var(--form-muted)", fontWeight: 600 };
 
 // onClose: solo en la ventana. pagePath: la pantalla desde la que se envía (se lee al enviar).
@@ -73,7 +73,7 @@ export function FeedbackForm({ onClose }: { onClose?: () => void }) {
       <div role="group" aria-label={T.typeLabel} style={{ display: "flex", gap: "8px" }}>
         {TYPES.map((option) => {
           // «Falla» elegida va en rojo; las otras, en violeta.
-          const chosen = option === "falla" ? "var(--primary)" : "var(--accent)";
+          const chosen = option === "falla" ? "var(--primary)" : "var(--accent-solid)";
           return (
             <button
               key={option}

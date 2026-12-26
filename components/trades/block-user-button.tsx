@@ -30,7 +30,7 @@ export function BlockUserButton({
 
   if (blocked) {
     return (
-      <span className="text-xs font-semibold text-fg/40">
+      <span className="text-xs font-semibold text-muted">
         Jugador bloqueado ·{" "}
         <Link href="/ajustes" className="text-accent hover:underline">
           Desbloquear

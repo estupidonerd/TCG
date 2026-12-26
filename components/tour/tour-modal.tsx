@@ -69,6 +69,7 @@ export function TourModal({ onClose }: { onClose: () => void }) {
           overflowY: "auto",
           borderRadius: "16px",
           backgroundColor: "var(--surface-raised)",
+          border: "1px solid var(--dialog-line)",
           padding: "16px 24px 20px",
           boxShadow: "0 20px 25px rgba(0, 0, 0, 0.25)",
         }}
@@ -115,7 +116,7 @@ export function TourModal({ onClose }: { onClose: () => void }) {
             autoFocus
             onClick={() => (last ? onClose() : setStep((s) => s + 1))}
             style={{
-              background: "var(--accent)",
+              background: "var(--accent-solid)",
               border: "none",
               borderRadius: "999px",
               padding: "10px 28px",

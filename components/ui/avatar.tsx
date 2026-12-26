@@ -4,7 +4,7 @@ export function Avatar({ url, name, size = 40 }: { url: string | null | undefine
   const initial = (name.trim().charAt(0) || "?").toUpperCase();
   return (
     <span
-      className="flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent text-sm font-bold text-on-primary"
+      className="flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent-solid text-sm font-bold text-on-primary"
       style={{ width: size, height: size }}
     >
       {url ? (

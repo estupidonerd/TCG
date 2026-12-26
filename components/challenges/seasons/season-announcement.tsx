@@ -46,7 +46,7 @@ export function SeasonAnnouncement({
         {a.text && <p className="whitespace-pre-line text-sm text-fg">{a.text}</p>}
       </div>
       {headline && (
-        <p role="status" className="rounded-xl bg-highlight px-4 py-2 text-center text-base font-black uppercase text-fg">
+        <p role="status" className="rounded-xl bg-highlight px-4 py-2 text-center text-base font-black uppercase text-marca-noche">
           {headline}
         </p>
       )}

@@ -45,7 +45,7 @@ export default async function AccesoEquipoPage({
       <div className="flex w-full max-w-sm flex-col items-center gap-8 text-center">
         <div className="flex flex-col gap-2">
           <h1 className="text-3xl">Acceso del equipo</h1>
-          <p className="text-sm font-light text-marca-noche/70">
+          <p className="text-sm font-light text-fg/70">
             Solo para administradores. Inicia sesión con tu cuenta del equipo.
           </p>
         </div>
@@ -62,7 +62,7 @@ export default async function AccesoEquipoPage({
           <TwitchLoginButton next="/admin" />
         </div>
 
-        <Link href="/" className="text-sm text-marca-noche/60 hover:underline">
+        <Link href="/" className="text-sm text-fg/60 hover:underline">
           Volver al inicio
         </Link>
       </div>

@@ -21,7 +21,7 @@ export function LegendaryTile({ legendary }: { legendary: LegendaryState }) {
         className="flex h-full flex-col focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         <div className="relative flex aspect-square items-center justify-center bg-page p-3">
-          <div className="relative h-full max-h-full aspect-[5/7] overflow-hidden rounded-md border-2 border-highlight bg-gray-200">
+          <div className="relative h-full max-h-full aspect-[5/7] overflow-hidden rounded-md border-2 border-highlight bg-placeholder">
             {card.image_front_url && (
               <>
                 <Image src={card.image_front_url} alt="" fill sizes="160px" className="card-no-save object-cover" draggable={false} onContextMenu={(event) => event.preventDefault()} />
@@ -29,7 +29,7 @@ export function LegendaryTile({ legendary }: { legendary: LegendaryState }) {
               </>
             )}
           </div>
-          <span className="absolute left-2 top-2 rounded-full bg-highlight px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-fg">
+          <span className="absolute left-2 top-2 rounded-full bg-highlight px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-marca-noche">
             Legendaria del ciclo
           </span>
         </div>

@@ -188,7 +188,7 @@ export function WeeklyChallenge({
         </p>
 
         {s.claimed && (
-          <p className="rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-on-primary" role="status">
+          <p className="rounded-xl bg-accent-solid px-4 py-3 text-sm font-semibold text-on-primary" role="status">
             ¡Completaste la semana! Ya recibiste la carta.
           </p>
         )}

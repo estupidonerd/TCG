@@ -15,7 +15,7 @@ export function CodeTile() {
           <span className="px-3 text-center text-2xl font-black uppercase leading-tight text-muted" aria-hidden="true">
             Código
           </span>
-          <span className="absolute left-2 top-2 rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-on-primary">
+          <span className="absolute left-2 top-2 rounded-full bg-accent-solid px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-on-primary">
             Canjear
           </span>
         </div>

@@ -69,7 +69,7 @@ export function SummaryView({ state }: { state: DailyState }) {
         </div>
         <div className="flex flex-wrap items-center justify-center gap-2 text-base font-bold text-fg">
           <span>Ganaste</span>
-          <CoinAmount amount={state.coins_awarded ?? 0} className="rounded-full bg-highlight px-3 py-1 text-lg font-black text-fg" />
+          <CoinAmount amount={state.coins_awarded ?? 0} className="rounded-full bg-highlight px-3 py-1 text-lg font-black text-marca-noche" />
           {state.perfect && <span className="text-sm font-semibold text-muted">(con el bono de ronda perfecta)</span>}
         </div>
       </div>
