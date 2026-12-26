@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { BANNER_DEFAULT_TEXT_COLOR, BANNER_OVERLAP_PERCENT } from "@/lib/challenges/types";
+import { BANNER_CONTENT_LINE_DEFAULT, BANNER_DEFAULT_TEXT_COLOR, contentLineCqw } from "@/lib/challenges/types";
 
 // Banner de una subpestaña de Arcade, con el contenido de la subpestaña debajo (o
 // encima de la imagen, según la regla de abajo).
@@ -11,13 +11,13 @@ import { BANNER_DEFAULT_TEXT_COLOR, BANNER_OVERLAP_PERCENT } from "@/lib/challen
 // pantalla grande y dentro de las vistas previas del admin.
 //
 // Dónde empieza el contenido:
-//  - contentBelow = false (lo normal): en la línea 16:4 (el 25 % del ancho) o,
-//    si la imagen es más baja que eso, donde la imagen termina. Si la imagen es más
-//    alta, el contenido queda ENCIMA de ella.
+//  - contentBelow = false (lo normal): en la línea 16:N (N / 16 del ancho; contentLine,
+//    4 por defecto) o, si la imagen es más baja que eso, donde la imagen termina. Si la
+//    imagen es más alta, el contenido queda ENCIMA de ella.
 //  - contentBelow = true: donde la imagen termina, sea cual sea su proporción.
 //
 // Cómo (sin JavaScript): una cuadrícula de dos renglones. El primero mide
-// fit-content(línea 16:4): lo que mida la imagen, pero sin pasar de la línea. La
+// fit-content(línea): lo que mida la imagen, pero sin pasar de la línea. La
 // imagen se sale hacia abajo por detrás del contenido (que va en el segundo
 // renglón), y la página sigue contando su alto completo. El título va al fondo del
 // primer renglón: justo encima de donde empieza el contenido.
@@ -27,6 +27,12 @@ import { BANNER_DEFAULT_TEXT_COLOR, BANNER_OVERLAP_PERCENT } from "@/lib/challen
 // también baja suave hacia abajo (sin un corte seco). Si la imagen termina en la
 // línea (o antes, o con «contenido debajo»), el degradado se corta en el borde de la
 // imagen y queda como un degradado normal de abajo hacia arriba.
+//
+// Con una línea por encima de la de siempre (N < 4) el título podría no caber y salirse
+// por arriba, sobre el menú. Solo en ese caso el título pasa a ser parte del renglón 1,
+// que nunca mide menos que él (la línea «se detiene» en su borde), y el degradado se
+// apoya en una copia invisible del título para seguir el mismo borde. De 4 en adelante
+// nada de esto existe.
 //
 // Con imagen, el título va en Titillium Web 900 en mayúsculas abajo a la izquierda,
 // sobre un degradado del azul de la marca que lo mantiene legible (la imagen no
@@ -55,6 +61,7 @@ export function ChallengeBanner({
   titleColor = BANNER_DEFAULT_TEXT_COLOR,
   subtitleColor = BANNER_DEFAULT_TEXT_COLOR,
   contentBelow = false,
+  contentLine = BANNER_CONTENT_LINE_DEFAULT,
   minRatio,
   asDiv = false,
   action = null,
@@ -71,6 +78,8 @@ export function ChallengeBanner({
   titleColor?: string;
   subtitleColor?: string;
   contentBelow?: boolean;
+  // La N de «16:N». No cuenta con contentBelow.
+  contentLine?: number;
   // Solo para las vistas previas del admin: alto de la imagen entre su ancho. Reserva
   // ese alto para que la parte de la imagen que se sale por detrás del contenido no
   // se salga del marco de la vista previa.
@@ -109,12 +118,42 @@ export function ChallengeBanner({
     );
   }
 
+  const lineCqw = contentLineCqw(contentLine);
+  // La línea está por encima de la de siempre y hay título que proteger.
+  const titleHoldsLine = !contentBelow && contentLine < BANNER_CONTENT_LINE_DEFAULT && Boolean(shownTitle);
+
+  // La franja del título. `copy` es la copia invisible que usa el degradado (sin un segundo <h1>).
+  const titleRow = (copy: boolean) => {
+    const Tag = copy ? "div" : Title;
+    return (
+      <div className="mx-auto flex w-full max-w-5xl items-end justify-between gap-3 px-4 pb-[max(0.75rem,2.5cqw)] sm:px-6">
+        <div className={`flex min-w-0 flex-col gap-[0.8cqw] ${action ? "flex-1" : "w-full"}`}>
+          <Tag
+            style={{ color: titleColor }}
+            className={`${action ? "" : "max-w-[85%]"} text-[clamp(1.25rem,4.4cqw,3.5rem)] font-black uppercase leading-[1.05]`}
+          >
+            {shownTitle}
+          </Tag>
+          {shownSubtitle && (
+            <p
+              style={{ color: subtitleColor }}
+              className={`${action ? "" : "max-w-[85%]"} text-[clamp(0.75rem,2cqw,1.3rem)] font-light leading-snug`}
+            >
+              {shownSubtitle}
+            </p>
+          )}
+        </div>
+        {action && <div className="min-w-0 max-w-[60%] shrink-0">{action}</div>}
+      </div>
+    );
+  };
+
   return (
     <div className="w-full [container-type:inline-size]">
       <div
         className="grid grid-cols-1"
         style={{
-          gridTemplateRows: contentBelow ? "auto auto" : `fit-content(${BANNER_OVERLAP_PERCENT}cqw) auto`,
+          gridTemplateRows: contentBelow ? "auto auto" : `fit-content(${lineCqw}cqw) auto`,
           minHeight: minRatio ? `${(minRatio * 100).toFixed(3)}cqw` : undefined,
         }}
       >
@@ -130,43 +169,52 @@ export function ChallengeBanner({
               fetchPriority="high"
               decoding="async"
             />
-            {shownTitle && (
+            {shownTitle && !titleHoldsLine && (
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-x-0"
                 style={{
                   // Su punto más oscuro cae en la línea (o en el borde de la imagen si esta termina antes).
-                  top: `calc(${contentBelow ? "100%" : `min(${BANNER_OVERLAP_PERCENT}cqw, 100%)`} - ${FADE_ABOVE_CQW}cqw)`,
+                  top: `calc(${contentBelow ? "100%" : `min(${lineCqw}cqw, 100%)`} - ${FADE_ABOVE_CQW}cqw)`,
                   height: `${FADE_ABOVE_CQW + FADE_BELOW_CQW}cqw`,
                   background: TEXT_SHADE,
                 }}
               />
             )}
-          </div>
-          {shownTitle && (
-            <div data-no-mat className="absolute inset-x-0 bottom-0">
-              <div className="mx-auto flex w-full max-w-5xl items-end justify-between gap-3 px-4 pb-[max(0.75rem,2.5cqw)] sm:px-6">
-                <div className={`flex min-w-0 flex-col gap-[0.8cqw] ${action ? "flex-1" : "w-full"}`}>
-                  <Title
-                    style={{ color: titleColor }}
-                    className={`${action ? "" : "max-w-[85%]"} text-[clamp(1.25rem,4.4cqw,3.5rem)] font-black uppercase leading-[1.05]`}
-                  >
-                    {shownTitle}
-                  </Title>
-                  {shownSubtitle && (
-                    <p
-                      style={{ color: subtitleColor }}
-                      className={`${action ? "" : "max-w-[85%]"} text-[clamp(0.75rem,2cqw,1.3rem)] font-light leading-snug`}
-                    >
-                      {shownSubtitle}
-                    </p>
-                  )}
+            {titleHoldsLine && (
+              // Un renglón que mide como el renglón 1: la línea, o el título si es más alto.
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 grid grid-cols-1"
+                style={{ gridTemplateRows: `minmax(min-content, ${lineCqw}cqw)` }}
+              >
+                <div className="relative">
+                  <div className="invisible">{titleRow(true)}</div>
+                  <div
+                    className="absolute inset-x-0"
+                    style={{
+                      top: `calc(100% - ${FADE_ABOVE_CQW}cqw)`,
+                      height: `${FADE_ABOVE_CQW + FADE_BELOW_CQW}cqw`,
+                      background: TEXT_SHADE,
+                    }}
+                  />
                 </div>
-                {action && <div className="min-w-0 max-w-[60%] shrink-0">{action}</div>}
               </div>
+            )}
+          </div>
+          {shownTitle && !titleHoldsLine && (
+            <div data-no-mat className="absolute inset-x-0 bottom-0">
+              {titleRow(false)}
             </div>
           )}
         </div>
+
+        {/* El título cuando sostiene la línea: en la misma celda, abajo, y cuenta para el alto del renglón. */}
+        {titleHoldsLine && (
+          <div data-no-mat className="relative col-start-1 row-start-1 self-end">
+            {titleRow(false)}
+          </div>
+        )}
 
         {/* Renglón 2: el contenido, por encima de lo que le quede detrás de la imagen. */}
         <div className="relative z-10 col-start-1 row-start-2">

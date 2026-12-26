@@ -8,6 +8,7 @@ import {
   tabBySlot,
   visibleBannerImage,
   visibleContentBelow,
+  visibleContentLine,
   type ChallengeBanner as BannerRow,
   type ChallengeSlot,
 } from "@/lib/challenges/types";
@@ -46,7 +47,7 @@ export async function ChallengeTab({
   const { data } = await supabase
     .from("challenge_banners")
     .select(
-      "slot, title, subtitle, title_color, subtitle_color, image_url, alt_image_url, show_alt, content_below, alt_content_below",
+      "slot, title, subtitle, title_color, subtitle_color, image_url, alt_image_url, show_alt, content_below, alt_content_below, content_line, alt_content_line",
     )
     .eq("slot", slot)
     .maybeSingle();
@@ -62,6 +63,8 @@ export async function ChallengeTab({
     | "show_alt"
     | "content_below"
     | "alt_content_below"
+    | "content_line"
+    | "alt_content_line"
   > | null;
   const tab = tabBySlot(slot);
 
@@ -75,6 +78,7 @@ export async function ChallengeTab({
         imageUrl={bannerImageOverride ?? (banner ? visibleBannerImage(banner) : null)}
         heading={tab.label}
         contentBelow={banner ? visibleContentBelow(banner) : false}
+        contentLine={banner ? visibleContentLine(banner) : undefined}
         action={headerAction}
         join={join}
       >
