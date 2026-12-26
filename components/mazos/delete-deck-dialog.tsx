@@ -54,6 +54,7 @@ export function DeleteDeckDialog({
           maxWidth: "400px",
           borderRadius: "16px",
           backgroundColor: "var(--surface-raised)",
+          border: "1px solid var(--dialog-line)",
           padding: "24px",
           boxShadow: "0 20px 25px rgba(0, 0, 0, 0.25)",
         }}
@@ -93,7 +94,7 @@ export function DeleteDeckDialog({
               padding: "8px 16px",
               fontSize: "14px",
               fontWeight: 600,
-              color: "rgba(0, 0, 33, 0.6)",
+              color: "var(--fg-60)",
               cursor: "pointer",
             }}
           >

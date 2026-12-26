@@ -23,10 +23,10 @@ describe("tint", () => {
 
   it("el fondo lleva 30 % del color sobre la superficie y el borde el color completo", () => {
     assert.deepEqual(titleFrame({ color_token: "amarillo", intensity: 100 }), {
-      backgroundColor: "color-mix(in oklab, var(--marca-amarillo) 30%, var(--surface))",
+      backgroundColor: "color-mix(in oklab, var(--marca-amarillo) 30%, var(--medal-tile))",
       borderColor: "var(--marca-amarillo)",
     });
-    assert.match(titleFrame({ color_token: "acierto", intensity: 50 })!.backgroundColor, / 15%, var\(--surface\)/);
+    assert.match(titleFrame({ color_token: "acierto", intensity: 50 })!.backgroundColor, / 15%, var\(--medal-tile\)/);
   });
 
   it("el ícono usa el color exacto y un hex inválido no se pinta", () => {

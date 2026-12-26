@@ -305,7 +305,7 @@ export function ForgeChallenge({
             <ul className="flex flex-col gap-2">
               {placed.map(({ card, qty }) => (
                 <li key={card.card_id} className="flex items-center gap-3 rounded-xl border border-line px-2 py-1.5">
-                  <div className="relative h-12 w-9 shrink-0 overflow-hidden rounded border border-line bg-gray-200">
+                  <div className="relative h-12 w-9 shrink-0 overflow-hidden rounded border border-line bg-placeholder">
                     {card.image_front_url && (
                       <>
                         <Image src={card.image_front_url} alt="" fill sizes="40px" className="card-no-save object-cover" draggable={false} onContextMenu={(event) => event.preventDefault()} />

@@ -29,7 +29,7 @@ function Cross() {
 }
 
 const CIRCLE: Record<WeekDayStatus, string> = {
-  completed: "bg-accent text-on-primary",
+  completed: "bg-accent-solid text-on-primary",
   covered: "border-2 border-line-strong bg-page text-accent",
   today: "border-2 border-primary bg-surface text-primary motion-safe:animate-pulse",
   missed: "border-2 border-line-strong bg-page text-muted",

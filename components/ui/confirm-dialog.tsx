@@ -28,7 +28,7 @@ import { createPortal } from "react-dom";
 // rgba(0, 0, 33, …) y la sombra siguen escritos aquí a propósito: como token
 // necesitarían color-mix. Ver la nota de Safari en components/ui/confirm-dialog.tsx.
 const COLOR = {
-  violeta: "var(--accent)",
+  violeta: "var(--accent-solid)",
   rojo: "var(--primary)",
   noche: "var(--fg)",
 };
@@ -79,6 +79,7 @@ export function ConfirmDialog({
           maxWidth: "384px",
           borderRadius: "16px",
           backgroundColor: "var(--surface-raised)",
+          border: "1px solid var(--dialog-line)",
           padding: "24px",
           boxShadow: "0 20px 25px rgba(0, 0, 0, 0.25)",
           // Con un mensaje muy largo, la caja se desplaza y los botones siguen al alcance.
@@ -101,7 +102,7 @@ export function ConfirmDialog({
               padding: "8px 16px",
               fontSize: "14px",
               fontWeight: 600,
-              color: "rgba(0, 0, 33, 0.6)",
+              color: "var(--fg-60)",
               cursor: "pointer",
             }}
           >

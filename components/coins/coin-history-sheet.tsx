@@ -70,7 +70,7 @@ export function CoinHistorySheet({ onClose }: { onClose: () => void }) {
   const owned = objects.filter((item) => item.quantity > 0);
 
   return createPortal(
-    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-fg/60 sm:items-center sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-marca-noche/60 sm:items-center sm:p-4" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"

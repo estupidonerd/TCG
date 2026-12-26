@@ -39,7 +39,7 @@ export function OAuthLoginButton({
       type="button"
       onClick={handleClick}
       disabled={loading}
-      className="flex h-11 w-full items-center justify-center gap-3 rounded border border-marca-noche/15 bg-white px-4 text-sm font-semibold text-marca-noche transition-colors hover:bg-black/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca-violeta disabled:cursor-not-allowed disabled:opacity-60"
+      className="flex h-11 w-full items-center justify-center gap-3 rounded border border-line-strong bg-surface px-4 text-sm font-semibold text-fg transition-colors hover:bg-fg/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
     >
       {icon}
       <span>{loading ? "Conectando…" : label}</span>

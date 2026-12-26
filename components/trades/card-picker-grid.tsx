@@ -98,7 +98,7 @@ export function CardPickerGrid({
                 <div className="flex flex-col">
                   <div className="relative">
                   <div
-                    className={`card-relief relative isolate aspect-[5/7] w-full overflow-hidden rounded-lg border-2 bg-gray-200 ${
+                    className={`card-relief relative isolate aspect-[5/7] w-full overflow-hidden rounded-lg border-2 bg-placeholder ${
                       isSelected ? "border-accent" : RARITY_BORDER_CLASS[card.rarity]
                     }`}
                   >

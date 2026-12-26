@@ -48,8 +48,8 @@ const FADE_BELOW_CQW = 12;
 const TEXT_SHADE = [
   "linear-gradient(to bottom",
   "transparent 0%",
-  "color-mix(in srgb, var(--fg) 30%, transparent) 36%",
-  "color-mix(in srgb, var(--fg) 85%, transparent) 66.7%",
+  "color-mix(in srgb, var(--marca-noche) 30%, transparent) 36%",
+  "color-mix(in srgb, var(--marca-noche) 85%, transparent) 66.7%",
   "transparent 100%)",
 ].join(", ");
 

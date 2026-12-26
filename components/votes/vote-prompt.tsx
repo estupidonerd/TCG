@@ -19,7 +19,7 @@ const EXCLUDED_PREFIXES = ["/canjear", "/proximas", "/admin", "/login", "/banead
 // rgba(0, 0, 33, …) y la sombra siguen escritos aquí a propósito: como token
 // necesitarían color-mix. Ver la nota de Safari en components/ui/confirm-dialog.tsx.
 const COLOR = {
-  violeta: "var(--accent)",
+  violeta: "var(--accent-solid)",
   rojo: "var(--primary)",
   noche: "var(--fg)",
 };
@@ -123,6 +123,7 @@ export function VotePrompt() {
           maxWidth: "384px",
           borderRadius: "16px",
           backgroundColor: "var(--surface-raised)",
+          border: "1px solid var(--dialog-line)",
           padding: "24px",
           textAlign: "center",
           boxShadow: "0 20px 25px rgba(0, 0, 0, 0.25)",
@@ -139,7 +140,7 @@ export function VotePrompt() {
             margin: "8px 0 0",
             fontSize: "14px",
             lineHeight: 1.6,
-            color: "rgba(0, 0, 33, 0.7)",
+            color: "var(--fg-70)",
           }}
         >
           Estamos eligiendo qué construir primero y tu opinión cuenta. Ordenar las ideas te toma
@@ -184,7 +185,7 @@ export function VotePrompt() {
               padding: "8px 16px",
               fontSize: "13px",
               fontWeight: 600,
-              color: "rgba(0, 0, 33, 0.5)",
+              color: "var(--fg-50)",
               cursor: "pointer",
             }}
           >

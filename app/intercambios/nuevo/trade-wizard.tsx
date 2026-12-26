@@ -189,7 +189,7 @@ export function TradeWizard({
                     disabled={!contact.profile}
                     className="flex w-full touch-manipulation items-center gap-3 rounded-xl border border-line bg-surface p-3 text-left disabled:opacity-40"
                   >
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-on-primary">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-solid text-sm font-bold text-on-primary">
                       {(contact.nickname || profileLabel(contact.profile)).charAt(0).toUpperCase()}
                     </div>
                     <span className="min-w-0 truncate font-semibold text-fg">
@@ -218,7 +218,7 @@ export function TradeWizard({
                 type="button"
                 onClick={handleCodeSearch}
                 disabled={codeSearching || codeQuery.trim().length !== 8}
-                className="touch-manipulation rounded-lg bg-accent px-4 py-2.5 text-sm font-bold text-on-primary disabled:opacity-40"
+                className="touch-manipulation rounded-lg bg-accent-solid px-4 py-2.5 text-sm font-bold text-on-primary disabled:opacity-40"
               >
                 {codeSearching ? "…" : "Buscar"}
               </button>
@@ -399,13 +399,13 @@ function StepIndicator({ step }: { step: Step }) {
           <div key={s.key} className="flex items-center gap-1.5 sm:gap-2">
             <span
               className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                i <= currentIndex ? "bg-accent text-on-primary" : "bg-fg/10 text-fg/40"
+                i <= currentIndex ? "bg-accent-solid text-on-primary" : "bg-fg/10 text-muted"
               }`}
             >
               {i + 1}
             </span>
             <span
-              className={`hidden text-xs font-semibold sm:inline ${i <= currentIndex ? "text-fg" : "text-fg/40"}`}
+              className={`hidden text-xs font-semibold sm:inline ${i <= currentIndex ? "text-fg" : "text-muted"}`}
             >
               {s.label}
             </span>
@@ -424,7 +424,7 @@ function RecipientHeader({ recipient, onChange }: { recipient: PublicProfile; on
   return (
     <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface p-3">
       <div className="flex min-w-0 items-center gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-on-primary">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-solid text-sm font-bold text-on-primary">
           {profileLabel(recipient).charAt(0).toUpperCase()}
         </div>
         <span className="min-w-0 truncate font-semibold text-fg">{profileLabel(recipient)}</span>
@@ -450,7 +450,7 @@ function ReviewList({
     <div className="rounded-xl border border-line bg-surface p-3">
       <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-fg/50">{title}</p>
       {entries.length === 0 ? (
-        <p className="text-sm text-fg/40">Nada</p>
+        <p className="text-sm text-muted">Nada</p>
       ) : (
         <ul className="flex flex-col gap-1">
           {entries.map(([cardId, qty]) => (

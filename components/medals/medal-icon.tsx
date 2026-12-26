@@ -150,17 +150,17 @@ export function MedalIconOrGeneric({
 }
 
 // El ícono en /medallas y en la animación de entrega: SIEMPRE sobre un círculo (nunca cuadrado), del mismo tamaño para
-// todos los niveles. Con título lleva el fondo pastel y el borde de su color; sin título, fondo blanco (la superficie) y
-// borde gris. El ícono no se recorta: al 70 % cabe entero aunque su dibujo llene el cuadrado. className: la medida del
+// todos los niveles. Con título lleva el fondo pastel y el borde de su color; sin título, fondo claro y borde gris.
+// El fondo es claro también en modo oscuro: un ícono oscuro no se vería sobre el fondo del tema. El ícono no se recorta: al 70 % cabe entero aunque su dibujo llene el cuadrado. className: la medida del
 // círculo.
 export function MedalTile({ src, tint, label, className }: { src: string | null | undefined; tint?: MedalTint | null; label?: string; className: string }) {
   const frame = titleFrame(tint);
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-full border-2 ${frame ? "" : "border-line-strong bg-surface"} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full border-2 ${frame ? "" : "border-line-strong bg-medal-tile"} ${className}`}
       style={frame ?? undefined}
     >
-      <MedalIconOrGeneric src={src} tint={tint} label={label} className="h-[70%] w-[70%]" />
+      <MedalIconOrGeneric src={src} tint={tint} label={label} tone="text-marca-noche/30" className="h-[70%] w-[70%]" />
     </span>
   );
 }

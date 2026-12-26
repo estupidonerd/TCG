@@ -23,10 +23,10 @@ export const RARITY_BADGE_CLASS: Record<Rarity, string> = {
 // de carta: admin/cards y coleccion/[slug] antes de tener el detalle
 // completo). Mismos colores que arriba, solo cambia la combinación visual.
 export const RARITY_ACCENT_CLASS: Record<Rarity, string> = {
-  comun: "border-marca-noche/30 bg-marca-noche/5 text-marca-noche",
-  rara: "border-marca-violeta bg-marca-violeta/10 text-marca-violeta",
+  comun: "border-fg/30 bg-fg/5 text-fg",
+  rara: "border-marca-violeta bg-marca-violeta/10 text-accent",
   epica: "border-marca-rojo bg-marca-rojo/10 text-marca-rojo",
-  legendaria: "border-marca-amarillo bg-marca-amarillo/20 text-marca-noche",
+  legendaria: "border-marca-amarillo bg-marca-amarillo/20 text-fg",
 };
 
 export const DARK_PANEL_RARITIES = new Set<Rarity>(["epica", "legendaria"]);

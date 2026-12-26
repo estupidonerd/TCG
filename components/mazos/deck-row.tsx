@@ -77,7 +77,7 @@ export function DeckRow({
         href={`/coleccion/${card.slug}`}
         target="_blank"
         rel="noopener noreferrer"
-        className="card-relief relative h-14 w-10 shrink-0 overflow-hidden rounded border border-line bg-gray-200"
+        className="card-relief relative h-14 w-10 shrink-0 overflow-hidden rounded border border-line bg-placeholder"
       >
         {card.image_front_url ? (
           <>

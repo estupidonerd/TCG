@@ -19,7 +19,7 @@ export function SiteFooter({ blocked = false, closed = false }: { blocked?: bool
   return (
     <footer
       className={`flex flex-wrap items-center justify-center gap-x-2 gap-y-1 px-4 py-4 text-sm print:hidden ${
-        dark ? "bg-marca-noche text-white/70" : "text-muted"
+        dark ? "border-t border-[var(--dialog-line)] bg-marca-noche text-white/70" : "text-muted"
       }`}
     >
       <a href="/terminos" className={link}>

@@ -6,12 +6,18 @@
   --marca-amarillo: #f2d80a;
   --marca-noche: #000021;
   --marca-claro: #eaeff4;
+  /* Los grises de las medallas que faltan: el claro del ícono, la marca y el número, y el de la barra de progreso (más
+     oscuro para que se lea). Salen de la paleta y no dependen del tema: son los mismos en claro y en oscuro. */
+  --medalla-gris: color-mix(in srgb, var(--marca-noche) 26%, #ffffff);
+  --medalla-barra: color-mix(in srgb, var(--marca-noche) 45%, #ffffff);
+}
 
-  /* Tokens de color por función. Una sola fuente de verdad: salen de las
-     --marca-* de arriba (que siguen existiendo para /admin, las cartas y lo
-     inmersivo). Ningún componente nuevo escribe colores a mano: usa estos.
-     Valores del modo claro, el único activo; son exactamente los colores que
-     había escritos a mano, así que el modo claro se ve idéntico. */
+/* Tema claro. Tokens de color por función: una sola fuente de verdad, salen de las --marca-* de arriba (que siguen
+   existiendo para /admin, las cartas y lo inmersivo). Ningún componente nuevo escribe colores a mano: usa estos.
+   `.theme-light` vuelve a claro una parte de la pantalla aunque el tema sea oscuro (la vista previa de /imprimir). */
+:root,
+.theme-light {
+  color-scheme: light;
   --page: var(--marca-claro); /* fondo general */
   --surface: #ffffff; /* tarjetas, campos, paneles */
   --surface-raised: #ffffff; /* modales, menús, ventanas */
@@ -22,7 +28,8 @@
   --primary: var(--marca-rojo); /* acción principal y títulos */
   --on-primary: #ffffff; /* texto sobre rojo o violeta (antes text-white) */
   --on-primary-soft: var(--marca-claro); /* texto sobre rojo o violeta (antes text-marca-claro) */
-  --accent: var(--marca-violeta); /* activo, selección, foco */
+  --accent: var(--marca-violeta); /* violeta como texto, borde, barra o tinte */
+  --accent-solid: var(--marca-violeta); /* violeta de FONDO con texto blanco encima: el mismo en los dos temas */
   --danger: var(--marca-rojo); /* errores */
   --highlight: var(--marca-amarillo); /* destacados */
   /* Único color fuera de la paleta de marca, con permiso expreso: el verde del
@@ -31,38 +38,52 @@
      en components/challenges/daily/ y en las medallas. */
   --acierto: #00d664;
   --on-acierto: var(--marca-noche); /* texto oscuro: el blanco no se lee sobre este verde */
-  /* Borde y texto atenuado de los formularios en ventanas: rgba escritos (sin color-mix) por Safari. */
+  /* Atenuados y bordes de ventanas: rgba escritos (sin color-mix) por Safari. */
   --form-border: rgba(0, 0, 33, 0.15);
   --form-muted: rgba(0, 0, 33, 0.65);
-  /* Los grises de las medallas que faltan: el claro del ícono, la marca y el número, y el de la barra de progreso (más
-     oscuro para que se lea). Salen de la paleta y no dependen del modo: son los mismos en claro y en oscuro. */
-  --medalla-gris: color-mix(in srgb, var(--marca-noche) 26%, #ffffff);
-  --medalla-barra: color-mix(in srgb, var(--marca-noche) 45%, #ffffff);
+  --fg-50: rgba(0, 0, 33, 0.5);
+  --fg-60: rgba(0, 0, 33, 0.6);
+  --fg-70: rgba(0, 0, 33, 0.7);
+  --dialog-line: transparent; /* borde de las ventanas: solo hace falta en oscuro */
+  /* Huecos de imagen que aún no carga o no existe, y los estados «apagados» (cancelado, vencido). */
+  --placeholder: #e5e7eb;
+  /* El círculo de las medallas ganadas es claro en los dos temas: sus íconos y tintes son para fondo claro. */
+  --medal-tile: #ffffff;
+  --neutral-bg: #f3f4f6;
+  --neutral-line: #d1d5db;
+  --neutral-fg: #6b7280;
 }
 
-/* Modo oscuro: DEFINIDO PERO APAGADO. Nada en la app pone data-theme="dark"
-   todavía (se activa en 1.7.B). Fondo #000021, texto #EAEFF4 y superficies un
-   poco más claras que el fondo, todo mezclado desde la paleta de marca.
-   El violeta es PROVISIONAL (mezcla con #EAEFF4 para que se lea sobre el
-   fondo oscuro); se revisa con contraste AA en 1.7.B. */
-:root[data-theme="dark"] {
-  --page: var(--marca-noche);
-  --surface: color-mix(in oklab, var(--marca-noche), var(--marca-claro) 6%);
-  --surface-raised: color-mix(in oklab, var(--marca-noche), var(--marca-claro) 11%);
-  --fg: var(--marca-claro);
-  --muted: color-mix(in oklab, var(--fg) 60%, transparent);
-  --line: color-mix(in oklab, var(--fg) 10%, transparent);
-  --line-strong: color-mix(in oklab, var(--fg) 20%, transparent);
-  --primary: var(--marca-rojo);
-  --on-primary: #ffffff;
-  --on-primary-soft: var(--marca-claro);
-  --accent: color-mix(in oklab, var(--marca-violeta) 60%, var(--marca-claro));
-  --danger: var(--marca-rojo);
-  --highlight: var(--marca-amarillo);
-  --form-border: rgba(234, 239, 244, 0.2);
-  --form-muted: rgba(234, 239, 244, 0.65);
-  --acierto: #00d664;
-  --on-acierto: var(--marca-noche);
+/* Tema oscuro. Lo pone el script del <head> (lib/theme) antes de la primera pintura. Fondo #000021, texto #EAEFF4 y
+   superficies un poco más claras, todo mezclado desde la paleta. Contraste sobre las tres superficies: texto 15,6 o más,
+   atenuado 6,1 o más, violeta 5,6 o más, rojo 4,9 o más. Va dentro de `screen`: al imprimir siempre sale en claro. */
+@media screen {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: var(--marca-noche);
+    --surface: color-mix(in oklab, var(--marca-noche), var(--marca-claro) 7%);
+    --surface-raised: color-mix(in oklab, var(--marca-noche), var(--marca-claro) 12%);
+    --fg: var(--marca-claro);
+    --muted: color-mix(in oklab, var(--fg) 62%, transparent);
+    --line: color-mix(in oklab, var(--fg) 16%, transparent);
+    --line-strong: color-mix(in oklab, var(--fg) 30%, transparent);
+    --accent: color-mix(in oklab, var(--marca-violeta) 60%, var(--marca-claro));
+    --form-border: rgba(234, 239, 244, 0.3);
+    --form-muted: rgba(234, 239, 244, 0.68);
+    --fg-50: rgba(234, 239, 244, 0.55);
+    --fg-60: rgba(234, 239, 244, 0.65);
+    --fg-70: rgba(234, 239, 244, 0.75);
+    --dialog-line: rgba(234, 239, 244, 0.18);
+    --placeholder: color-mix(in oklab, var(--marca-noche), var(--marca-claro) 18%);
+    --medal-tile: var(--marca-claro);
+    --neutral-bg: color-mix(in oklab, var(--marca-noche), var(--marca-claro) 12%);
+    --neutral-line: color-mix(in oklab, var(--marca-noche), var(--marca-claro) 30%);
+    --neutral-fg: rgba(234, 239, 244, 0.68);
+  }
+}
+
+.theme-light {
+  color: var(--fg);
 }
 
 @theme inline {
@@ -93,6 +114,12 @@
   --color-on-primary: var(--on-primary);
   --color-on-primary-soft: var(--on-primary-soft);
   --color-accent: var(--accent);
+  --color-accent-solid: var(--accent-solid);
+  --color-placeholder: var(--placeholder);
+  --color-medal-tile: var(--medal-tile);
+  --color-neutral-bg: var(--neutral-bg);
+  --color-neutral-line: var(--neutral-line);
+  --color-neutral-fg: var(--neutral-fg);
   --color-danger: var(--danger);
   --color-highlight: var(--highlight);
   --color-acierto: var(--acierto);
@@ -102,8 +129,8 @@
 }
 
 body {
-  background: var(--marca-claro);
-  color: var(--marca-noche);
+  background: var(--page);
+  color: var(--fg);
   font-family: var(--font-titillium-web), system-ui, sans-serif;
 }
 

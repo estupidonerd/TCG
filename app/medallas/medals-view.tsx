@@ -75,7 +75,7 @@ export function MedalsView({
       aria-pressed={medal.is_featured}
       aria-label={medal.is_featured ? `Quitar ${medal.name} de destacada` : `Destacar ${medal.name}`}
       className={`touch-manipulation rounded-full px-3 py-2 text-xs font-bold transition-opacity disabled:opacity-60 ${
-        medal.is_featured ? "bg-highlight text-fg" : "border border-line-strong bg-surface text-fg hover:border-accent hover:text-accent"
+        medal.is_featured ? "bg-highlight text-marca-noche" : "border border-line-strong bg-surface text-fg hover:border-accent hover:text-accent"
       } ${className}`}
     >
       {pendingId === medal.id ? "Guardando…" : medal.is_featured ? "Destacada · Quitar" : "Destacar"}
@@ -102,7 +102,7 @@ export function MedalsView({
           <p className="text-sm font-black uppercase leading-tight text-fg">{medalNameText(top.name)}</p>
         </div>
         {top.description && <p className="text-xs text-fg/60">{top.description}</p>}
-        <p className="text-[11px] text-fg/40">Conseguida el {formatColombiaDay(top.awarded_at)}</p>
+        <p className="text-[11px] text-muted">Conseguida el {formatColombiaDay(top.awarded_at)}</p>
         <div className="mt-auto flex w-full flex-col items-center gap-2">
           {following && <NextLevel medal={following} />}
           {featureButton(top, "w-full max-w-xs")}
@@ -126,7 +126,7 @@ export function MedalsView({
                 <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
                   <p className="text-xs font-black uppercase leading-tight text-fg">{medalNameText(medal.name)}</p>
                   <MedalBadge markUrl={medal.mark_url} group={medal.group_number} tint={medal} />
-                  <p className="text-[11px] text-fg/40">Conseguida el {formatColombiaDay(medal.awarded_at)}</p>
+                  <p className="text-[11px] text-muted">Conseguida el {formatColombiaDay(medal.awarded_at)}</p>
                 </div>
                 {featureButton(medal, "shrink-0")}
               </li>

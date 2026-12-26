@@ -340,8 +340,8 @@ export function DeckBuilder({
             disabled={saving || name.trim() === ""}
             className={`touch-manipulation rounded-xl px-4 py-3 text-sm font-bold transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 ${
               total === DECK_SIZE
-                ? "bg-accent text-on-primary"
-                : "bg-highlight text-fg"
+                ? "bg-accent-solid text-on-primary"
+                : "bg-highlight text-marca-noche"
             }`}
           >
             {saving ? "Guardando…" : "Guardar mazo"}

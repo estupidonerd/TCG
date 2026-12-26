@@ -47,7 +47,7 @@ export function TradeAvailabilityToggle({
       aria-pressed={available}
       aria-label="Disponible para intercambio"
       className={`relative h-6 w-11 shrink-0 touch-manipulation rounded-full transition-colors motion-reduce:transition-none disabled:opacity-50 ${
-        available ? "bg-marca-violeta" : "bg-marca-noche/20"
+        available ? "bg-accent-solid" : "bg-line-strong"
       }`}
     >
       <span

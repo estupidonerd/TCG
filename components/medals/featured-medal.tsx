@@ -6,12 +6,12 @@ import { titleFrame } from "@/lib/medals/tint";
 // la medalla no tiene ícono) no dibuja nada: ni un hueco. Se muestra tal cual es, sin recorte circular ni bordes.
 export function FeaturedMedalMark({ medal }: { medal: PublicProfile["featured_medal"] }) {
   if (!medal?.icon_url) return null;
-  // Siempre un círculo del mismo tamaño: con el fondo y el borde del título, o blanco sin título. En pequeño el ícono va
+  // Siempre un círculo del mismo tamaño: con el fondo y el borde del título, o claro sin título. En pequeño el ícono va
   // tal como se subió, sin tinte: el nivel se ve por el color del círculo y el nombre completo va como nombre accesible.
   const frame = titleFrame(medal);
   return (
     <span
-      className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 ${frame ? "" : "border-line-strong bg-surface"}`}
+      className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 ${frame ? "" : "border-line-strong bg-medal-tile"}`}
       style={frame ?? undefined}
       title={`Medalla destacada: ${medal.name}`}
     >

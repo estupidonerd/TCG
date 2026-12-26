@@ -30,7 +30,7 @@ const STEPS = [
 // rgba(0, 0, 33, …) y la sombra siguen escritos aquí a propósito: como token
 // necesitarían color-mix. Ver la nota de Safari en components/ui/confirm-dialog.tsx.
 const COLOR = {
-  violeta: "var(--accent)",
+  violeta: "var(--accent-solid)",
   rojo: "var(--primary)",
   noche: "var(--fg)",
 };
@@ -102,7 +102,7 @@ export function WelcomeModal({ show }: { show: boolean }) {
               border: "none",
               fontSize: "13px",
               fontWeight: 600,
-              color: "rgba(0, 0, 33, 0.5)",
+              color: "var(--fg-50)",
               cursor: "pointer",
               padding: 0,
             }}
@@ -121,7 +121,7 @@ export function WelcomeModal({ show }: { show: boolean }) {
               margin: "8px 0 0",
               fontSize: "14px",
               lineHeight: 1.6,
-              color: "rgba(0, 0, 33, 0.7)",
+              color: "var(--fg-70)",
             }}
           >
             {current.text}
@@ -136,7 +136,7 @@ export function WelcomeModal({ show }: { show: boolean }) {
                 width: "8px",
                 height: "8px",
                 borderRadius: "999px",
-                background: index === step ? COLOR.violeta : "rgba(0, 0, 33, 0.15)",
+                background: index === step ? COLOR.violeta : "var(--form-border)",
               }}
             />
           ))}

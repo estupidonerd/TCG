@@ -6,7 +6,7 @@ export default function DuelosPage() {
           Próximamente
         </span>
         <h1 className="text-4xl sm:text-5xl">Duelos</h1>
-        <p className="max-w-md text-sm font-light text-marca-noche/70">
+        <p className="max-w-md text-sm font-light text-fg/70">
           Muy pronto vas a poder enfrentar tu mazo contra el de otros jugadores,
           directamente acá. Todavía estamos construyendo esta parte del juego.
         </p>

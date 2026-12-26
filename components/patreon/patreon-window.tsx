@@ -10,7 +10,7 @@ const T = PATREON_TEXTS;
 // Las ventanas de Patreon. Mismo patrón que FeedbackModal: portal a document.body y estilos en línea con colores de
 // VALOR SIMPLE, para no repetir los problemas de Safari (ver components/ui/confirm-dialog.tsx). Claro y oscuro.
 const button: CSSProperties = { borderRadius: "999px", padding: "10px 20px", fontSize: "14px", fontWeight: 700, cursor: "pointer", border: "none" };
-export const primaryStyle: CSSProperties = { ...button, background: "var(--accent)", color: "var(--on-primary)" };
+export const primaryStyle: CSSProperties = { ...button, background: "var(--accent-solid)", color: "var(--on-primary)" };
 export const quietStyle: CSSProperties = { ...button, background: "transparent", color: "var(--form-muted)", fontWeight: 600 };
 export const textStyle: CSSProperties = { margin: "8px 0 0", fontSize: "14px", lineHeight: 1.6, color: "var(--fg)" };
 export const mutedStyle: CSSProperties = { margin: "8px 0 0", fontSize: "12px", lineHeight: 1.5, color: "var(--form-muted)" };
@@ -60,6 +60,7 @@ export function PatreonWindow({ title, onClose, children }: { title: string; onC
           overflowY: "auto",
           borderRadius: "16px",
           backgroundColor: "var(--surface-raised)",
+          border: "1px solid var(--dialog-line)",
           padding: "24px",
           boxShadow: "0 20px 25px rgba(0, 0, 0, 0.25)",
           textAlign: "left",

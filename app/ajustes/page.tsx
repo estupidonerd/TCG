@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { BlockedUsersSection } from "./blocked-users-section";
 import { PersonalizeSection } from "./personalize-section";
+import { AppearanceSection } from "./appearance-section";
 import { AccountCard } from "@/components/account/account-card";
 import { visibleSections } from "@/lib/settings/sections";
 import type { PublicProfile } from "@/lib/supabase/types";
@@ -51,7 +52,7 @@ export default async function AjustesPage() {
         if (id === "personalizar") {
           return hasAnythingToPersonalize(cosmetics) ? <PersonalizeSection key={id} initial={cosmetics!} previewCard={previewCard} /> : null;
         }
-        // «apariencia» (1.7.B): cuando se encienda, se dibuja aquí.
+        if (id === "apariencia") return <AppearanceSection key={id} />;
         return null;
       })}
     </main>

@@ -72,7 +72,7 @@ export function ReportQuestion({ day, position }: { day: string; position: numbe
           type="button"
           onClick={send}
           disabled={state === "sending"}
-          className="min-h-11 touch-manipulation rounded-lg bg-accent px-4 text-sm font-bold text-on-primary disabled:opacity-60"
+          className="min-h-11 touch-manipulation rounded-lg bg-accent-solid px-4 text-sm font-bold text-on-primary disabled:opacity-60"
         >
           {state === "sending" ? "Enviando…" : "Enviar reporte"}
         </button>

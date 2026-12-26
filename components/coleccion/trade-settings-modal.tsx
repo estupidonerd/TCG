@@ -155,7 +155,7 @@ export function TradeSettingsModal({
               type="button"
               onClick={() => setConfirmKind("public")}
               disabled={massAction !== null}
-              className="flex-1 touch-manipulation rounded-lg bg-accent px-4 py-2.5 text-sm font-bold text-on-primary transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex-1 touch-manipulation rounded-lg bg-accent-solid px-4 py-2.5 text-sm font-bold text-on-primary transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {massAction === "public" ? "Aplicando…" : "Marcar todo público"}
             </button>

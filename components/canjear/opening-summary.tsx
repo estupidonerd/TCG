@@ -100,7 +100,7 @@ function CardPanel({
         aria-modal="true"
         aria-label={card.name}
         onClick={(event) => event.stopPropagation()}
-        className="flex w-full max-w-sm flex-col gap-3 rounded-t-2xl bg-white p-5 text-marca-noche shadow-xl sm:rounded-2xl"
+        className="flex w-full max-w-sm flex-col gap-3 rounded-t-2xl border border-[var(--dialog-line)] bg-surface-raised p-5 text-fg shadow-xl sm:rounded-2xl"
       >
         <p className="text-lg font-black uppercase leading-tight">{card.name}</p>
         <p>
@@ -123,7 +123,7 @@ function CardPanel({
           ref={closeButton}
           type="button"
           onClick={onClose}
-          className="touch-manipulation rounded-xl border border-marca-noche/20 px-4 py-2.5 text-sm font-semibold"
+          className="touch-manipulation rounded-xl border border-line-strong px-4 py-2.5 text-sm font-semibold"
         >
           Cerrar
         </button>

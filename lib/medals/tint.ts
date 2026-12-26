@@ -1,6 +1,6 @@
 // El color de las medallas (1.3.C). La base guarda un TOKEN de la paleta (nunca el valor), así que un cambio de la paleta
 // se ve en las medallas; solo el color personalizado guarda su hex.
-//   El color de un título va en el FONDO (mezclado con la superficie del tema) y en el borde. En /medallas y en la
+//   El color de un título va en el FONDO (mezclado con --medal-tile, claro en los dos temas) y en el borde. En /medallas y en la
 //   animación además tiñe el ícono; en los íconos pequeños no. «Sin tinte» y «Automático» no dan color: «Automático» es
 //   solo para las marcas.
 //   La marca va sobre la chapa oscura: en «Automático» o «Noche» es blanca, y un color que no llegue a 3 a 1 contra la
@@ -47,12 +47,12 @@ export function tintIntensity(tint: MedalTint | null | undefined): number {
 export const BACKGROUND_SHARE = 30;
 
 // El fondo pastel y el borde de un ícono con título, o null si no lleva color (entonces se ve como sin título). El fondo
-// se mezcla con la superficie del tema, no con un blanco fijo, para que sirva también en modo oscuro.
+// se mezcla con --medal-tile, que es claro en los dos temas: los íconos (y el tinte «multiplicar») son para fondo claro.
 export function titleFrame(tint: MedalTint | null | undefined): { backgroundColor: string; borderColor: string } | null {
   const color = titleColor(tint);
   if (!color) return null;
   const share = Math.round((BACKGROUND_SHARE * tintIntensity(tint)) / 100);
-  return { backgroundColor: `color-mix(in oklab, ${color} ${share}%, var(--surface))`, borderColor: color };
+  return { backgroundColor: `color-mix(in oklab, ${color} ${share}%, var(--medal-tile))`, borderColor: color };
 }
 
 type Triple = [number, number, number];

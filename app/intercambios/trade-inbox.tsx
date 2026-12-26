@@ -25,8 +25,8 @@ const STATUS_STYLE: Record<TradeStatus, string> = {
   pendiente: "border-highlight bg-highlight/20 text-fg",
   aceptado: "border-green-400 bg-green-100 text-green-700",
   rechazado: "border-danger/40 bg-danger/10 text-danger",
-  cancelado: "border-gray-300 bg-gray-100 text-gray-500",
-  expirado: "border-gray-300 bg-gray-100 text-gray-500",
+  cancelado: "border-neutral-line bg-neutral-bg text-neutral-fg",
+  expirado: "border-neutral-line bg-neutral-bg text-neutral-fg",
 };
 
 const STATUS_LABEL: Record<TradeStatus, string> = {
@@ -219,7 +219,7 @@ export function TradeInbox({
             </div>
 
             <div className="mt-3 flex items-center justify-between gap-2">
-              <p className="text-xs text-fg/40">
+              <p className="text-xs text-muted">
                 {trade.status === "pendiente"
                   ? `Vence el ${formatDate(trade.expires_at)}`
                   : `Resuelto el ${formatDate(trade.resolved_at)}`}
@@ -306,7 +306,7 @@ function TabButton({
       type="button"
       onClick={onClick}
       className={`touch-manipulation whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
-        active ? "bg-accent text-on-primary" : "bg-fg/5 text-muted"
+        active ? "bg-accent-solid text-on-primary" : "bg-fg/5 text-muted"
       }`}
     >
       {children}
@@ -350,12 +350,12 @@ function ItemsColumn({
         {title}
       </p>
       {items.length === 0 ? (
-        <p className="text-xs text-fg/30">Nada</p>
+        <p className="text-xs text-muted">Nada</p>
       ) : (
         <ul className="flex flex-col gap-1.5">
           {items.map((item) => (
             <li key={item.id} className="flex items-center gap-1.5">
-              <div className="relative h-9 w-7 shrink-0 overflow-hidden rounded border border-line bg-gray-200">
+              <div className="relative h-9 w-7 shrink-0 overflow-hidden rounded border border-line bg-placeholder">
                 {item.card?.image_front_url && (
                   <>
                     <Image

@@ -33,6 +33,8 @@ import type { GameSettings } from "@/lib/supabase/types";
 import type { MyCosmetics } from "@/lib/cosmetics/types";
 import { equippedFrom } from "@/lib/cosmetics/equipped";
 import { getMyCosmetics } from "@/lib/cosmetics/get-my-cosmetics";
+import { ThemeProvider } from "@/components/providers/theme-provider";
+import { THEME_SCRIPT } from "@/lib/theme/theme";
 
 const titilliumWeb = Titillium_Web({
   variable: "--font-titillium-web",
@@ -168,9 +170,12 @@ export default async function RootLayout({
   }
 
   return (
-    <html lang="es" data-mat={hasMat ? "" : undefined}>
-      {cardNameFontUrl && (
-        <head>
+    // suppressHydrationWarning: el script del <head> pone data-theme antes de que React llegue.
+    <html lang="es" data-mat={hasMat ? "" : undefined} suppressHydrationWarning>
+      <head>
+        {/* El tema, antes de la primera pintura. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        {cardNameFontUrl && (
           <style>{`
             @font-face {
               font-family: 'CardNameFont';
@@ -181,9 +186,10 @@ export default async function RootLayout({
               --font-card-name-local: 'CardNameFont';
             }
           `}</style>
-        </head>
-      )}
+        )}
+      </head>
       <body className={`${titilliumWeb.variable} antialiased`}>
+        <ThemeProvider>
         <UserProvider initialUser={user}>
           <PackBaseImageProvider value={(settings as GameSettings | null)?.pack_image_url ?? null}>
           <PackOpeningProvider>
@@ -220,6 +226,7 @@ export default async function RootLayout({
           </PackOpeningProvider>
           </PackBaseImageProvider>
         </UserProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

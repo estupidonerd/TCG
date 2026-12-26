@@ -151,7 +151,7 @@ export function ContactsView({ contacts: initialContacts }: { contacts: ContactW
               className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-3 sm:flex-row sm:items-center"
             >
               <div className="flex min-w-0 flex-1 items-center gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent text-sm font-bold text-on-primary">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent-solid text-sm font-bold text-on-primary">
                   {contact.profile?.avatar_url ? (
                     // eslint-disable-next-line @next/next/no-img-element -- avatar remoto (Google), sin necesidad de next/image
                     <img
@@ -231,7 +231,7 @@ export function ContactsView({ contacts: initialContacts }: { contacts: ContactW
       </ul>
 
       {user && (
-        <p className="text-center text-xs text-fg/40">
+        <p className="text-center text-xs text-muted">
           También puedes agregar amigos directo desde tus intercambios.
         </p>
       )}

@@ -101,7 +101,7 @@ export function ForgeCardTile({
         />
       )}
       {placed > 0 && (
-        <span className="pointer-events-none absolute inset-x-0 bottom-1 z-10 mx-auto w-fit rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-on-primary shadow">
+        <span className="pointer-events-none absolute inset-x-0 bottom-1 z-10 mx-auto w-fit rounded-full bg-accent-solid px-2 py-0.5 text-xs font-bold text-on-primary shadow">
           {placed} {placed === 1 ? "puesta" : "puestas"}
         </span>
       )}
