@@ -620,7 +620,7 @@ begin
     r := r || ('Los mismos candados que usan la forja y el escudo automático (la misma clave)|sí|' ||
       case when pg_get_functiondef('public.forge_cards(jsonb, uuid)'::regprocedure) like '%hashtextextended(''forge:''%'
                 and pg_get_functiondef('public.apply_auto_shields(uuid)'::regprocedure) like '%hashtextextended(''shield:''%' then 'sí' else 'no' end);
-    r := r || ('Ninguna otra función toca shop_items (solo las de la tienda, las de la legendaria, las de los cosméticos y el premio por defecto de las temporadas)|0|' ||
+    r := r || ('Ninguna otra función toca shop_items (solo las de la tienda, las de la legendaria, las de los cosméticos el premio por defecto de las temporadas y el reinicio de la beta)|0|' ||
       (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace
          and p.proname not in ('shop_item_status', 'get_shop', 'buy_shop_item', 'admin_upsert_shop_item', 'admin_delete_shop_item',
                                'admin_shop_overview', 'admin_economy_check', 'shop_period_range', 'draw_shop_random_card',
@@ -628,7 +628,8 @@ begin
                                'draw_default_season_prize_card',
                                'forge_pool_cards',  -- la forja no puede dar la legendaria de un ciclo de la tienda
                                'admin_upsert_cosmetic', 'admin_set_cosmetic_active', 'admin_delete_cosmetic',
-                               'admin_list_cosmetics', 'admin_set_legendary_extra', 'admin_set_legendary_pack')
+                               'admin_list_cosmetics', 'admin_set_legendary_extra', 'admin_set_legendary_pack',
+                               'beta_reward_run')  -- el reinicio de la beta pone el stock vendido en 0
          and pg_get_functiondef(p.oid) like '%shop_items%'));
 
     raise exception 'DESHACER_PRUEBA';
