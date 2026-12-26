@@ -13,7 +13,7 @@ export default async function ReglasPage() {
   const { data, error } = await admin
     .from("pack_rules")
     .select(
-      "id, name, pack_type_id, audience, patron_tier, cadence, day_of_month, every_days, quantity, max_stored, first_immediately, apply_to_existing, starts_on, is_active, sort_order",
+      "id, name, pack_type_id, audience, patron_tier, cadence, day_of_month, every_days, quantity, max_stored, first_immediately, apply_to_existing, starts_on, is_active, sort_order, pick_one_of_three",
     )
     .order("sort_order")
     .order("created_at");

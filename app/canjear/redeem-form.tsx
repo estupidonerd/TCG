@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/client";
 import { CodeInput } from "@/components/canjear/code-input";
 import { PackOpening } from "@/components/canjear/pack-opening";
 import { MyPacks } from "@/components/canjear/my-packs";
+import { PickPack } from "@/components/canjear/pick-pack";
+import type { PackOffer } from "@/lib/packs/auto";
 import type { SetFrames } from "@/lib/cards/frame";
 import type { CardTemplate, Genre, RedeemResult, Trait } from "@/lib/supabase/types";
 
@@ -28,6 +30,10 @@ export function RedeemForm({
   const [error, setError] = useState<string | null>(null);
   // Lo que se está abriendo: un código canjeado o un sobre automático (misma apertura, otro texto para volver).
   const [result, setResult] = useState<(Omit<RedeemResult, "redemption_id"> & { automatic?: boolean }) | null>(null);
+
+  // «Elegir 1 de 3»: la oferta que se está mostrando y el aviso si al final no se pudo elegir.
+  const [offer, setOffer] = useState<PackOffer | null>(null);
+  const [packNotice, setPackNotice] = useState<string | null>(null);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -75,11 +81,37 @@ export function RedeemForm({
     );
   }
 
+  if (offer) {
+    return (
+      <PickPack
+        offer={offer}
+        onChosen={(pack) => {
+          setOffer(null);
+          setResult({ ...pack, automatic: true });
+        }}
+        onClose={(message) => {
+          setOffer(null);
+          setPackNotice(message ?? null);
+        }}
+      />
+    );
+  }
+
   const isComplete = code.replace(/-/g, "").length === 12;
 
   return (
     <div className="flex min-h-svh flex-col items-center justify-center gap-8 px-6 py-12">
-      <MyPacks onOpened={(pack) => setResult({ ...pack, automatic: true })} />
+      <MyPacks
+        notice={packNotice}
+        onOpened={(pack) => {
+          setPackNotice(null);
+          setResult({ ...pack, automatic: true });
+        }}
+        onOffer={(next) => {
+          setPackNotice(null);
+          setOffer(next);
+        }}
+      />
       {/* Con un mat equipado, una sola caja envuelve el título, el código y el botón (clase mat-header). */}
       <div className="mat-header flex w-full max-w-md flex-col items-center gap-8">
       <h1 className="text-3xl sm:text-4xl">Canjear código</h1>

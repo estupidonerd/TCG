@@ -2,14 +2,15 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { hasReadyPack, nearestNextText, readyPacksText, type PackSchedule } from "@/lib/packs/auto";
+import { hasReadyPack, nearestNextText, readPackOffer, readyPacksText, type PackOffer, type PackSchedule } from "@/lib/packs/auto";
 import type { RedeemResult } from "@/lib/supabase/types";
 import { PackPreview } from "./pack-preview";
 import { usePackImage } from "./use-pack-image";
 import { announcePacksPending } from "./packs-events";
 
-// Lo que devuelve claim_scheduled_pack: lo mismo que un canje, sin redemption_id.
-export type ClaimedPack = Omit<RedeemResult, "redemption_id"> & { claim_id: string; stored_count: number };
+// Lo que devuelven claim_scheduled_pack y choose_pack_offer: lo mismo que un canje, sin redemption_id. won_star solo
+// viene de choose_pack_offer.
+export type ClaimedPack = Omit<RedeemResult, "redemption_id"> & { claim_id: string; stored_count: number; won_star?: boolean };
 
 function ScheduleCard({
   schedule,
@@ -46,11 +47,21 @@ function ScheduleCard({
 }
 
 // La sección «Tus sobres» de /canjear: una tarjeta por programación con sobres listos y, debajo, UNA sola línea con la
-// fecha más cercana entre todas. Sin programaciones no se muestra nada.
-export function MyPacks({ onOpened }: { onOpened: (pack: ClaimedPack) => void }) {
+// fecha más cercana entre todas. Sin programaciones no se muestra nada. Si el sobre es de «Elegir 1 de 3», avisa con
+// onOffer en vez de abrirlo.
+export function MyPacks({
+  onOpened,
+  onOffer,
+  notice = null,
+}: {
+  onOpened: (pack: ClaimedPack) => void;
+  onOffer: (offer: PackOffer) => void;
+  // Un aviso con el que arranca (por ejemplo, una elección que se canceló).
+  notice?: string | null;
+}) {
   const [schedules, setSchedules] = useState<PackSchedule[]>([]);
   const [openingId, setOpeningId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(notice);
 
   const load = useCallback(async () => {
     const { data, error: loadError } = await createClient().rpc("get_my_pack_schedules");
@@ -65,17 +76,23 @@ export function MyPacks({ onOpened }: { onOpened: (pack: ClaimedPack) => void })
     void load();
   }, [load]);
 
+  const failed = async (message: string) => {
+    setOpeningId(null);
+    setError(message);
+    // Puede que se haya abierto en otra pestaña: se vuelve a leer.
+    await load();
+  };
+
   const open = async (id: string) => {
     setError(null);
     setOpeningId(id);
-    const { data, error: claimError } = await createClient().rpc("claim_scheduled_pack", { p_player_row_id: id });
-    if (claimError) {
-      setOpeningId(null);
-      setError(claimError.message);
-      // Puede que se haya abierto en otra pestaña: se vuelve a leer.
-      await load();
-      return;
-    }
+    const supabase = createClient();
+    const { data: offerData, error: offerError } = await supabase.rpc("get_pack_offer", { p_player_row_id: id });
+    if (offerError) return failed(offerError.message);
+    const offer = readPackOffer(offerData);
+    if (offer) return onOffer(offer);
+    const { data, error: claimError } = await supabase.rpc("claim_scheduled_pack", { p_player_row_id: id });
+    if (claimError) return failed(claimError.message);
     const pack = data as ClaimedPack;
     announcePacksPending(hasReadyPack(schedules.map((s) => (s.id === id ? { ...s, stored_count: pack.stored_count } : s))));
     onOpened(pack);
