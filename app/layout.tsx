@@ -21,6 +21,8 @@ import { MedalDelivery } from "@/components/medals/medal-delivery";
 import { PatreonNotice } from "@/components/patreon/patreon-notice";
 import { TourProvider } from "@/components/tour/tour-provider";
 import { isNewAccount, shouldShowTour } from "@/lib/tour/rules";
+import { getPendingBetaReward } from "@/lib/beta/pending";
+import { WELCOME_SHIELD_KEY, type PlayerReward } from "@/lib/beta/reward";
 import { TOUR_KEY } from "@/lib/tour/texts";
 import { VotePrompt } from "@/components/votes/vote-prompt";
 import { isVoteOpen } from "@/lib/config/vote";
@@ -119,13 +121,22 @@ export default async function RootLayout({
   // --font-card-name (definida en globals.css) ya cae a Titillium Web.
   const cardNameFontUrl = (settings as GameSettings | null)?.card_name_font_url ?? null;
 
-  // Recorrido de bienvenida: solo con el juego en «Abierto», a cuentas creadas después de la beta que no lo han visto.
-  // Las cuentas de antes no hacen ni la consulta del aviso.
+  // Según cuándo se creó la cuenta. Nuevas (después de la beta): escudo de bienvenida y, en «Abierto», el recorrido.
+  // De la beta: en «Abierto», el popup de su premio si no lo han visto. Con el juego «Cerrado», nada.
   let tourPending = false;
-  if (user && showChrome && accessState.access_mode === "open") {
+  let betaReward: PlayerReward | null = null;
+  if (user && showChrome && accessState.access_mode !== "closed") {
     const { data: me } = await supabase.from("profiles").select("created_at").eq("id", user.id).single();
     const createdAt = (me as { created_at: string } | null)?.created_at;
     if (isNewAccount(createdAt)) {
+      // Escudo de bienvenida: una sola vez por cuenta. Aquí y no en el registro, para que un fallo no lo tumbe; si
+      // falla, se reintenta en la siguiente visita.
+      const { data: shield, error: shieldError } = await supabase.rpc("has_seen_notice", { p_key: WELCOME_SHIELD_KEY });
+      if (!shieldError && shield === false) await supabase.rpc("claim_welcome_shield");
+    } else if (createdAt && accessState.access_mode === "open") {
+      betaReward = await getPendingBetaReward(supabase, accessState.access_mode);
+    }
+    if (isNewAccount(createdAt) && accessState.access_mode === "open") {
       // Si la consulta falla (la migración no está), no se muestra.
       const { data: seen, error } = await supabase.rpc("has_seen_notice", { p_key: TOUR_KEY });
       tourPending = shouldShowTour({ accessMode: accessState.access_mode, createdAt, seen: error ? null : Boolean(seen) });
@@ -150,8 +161,8 @@ export default async function RootLayout({
       voteStatus = {
         isOpen: true,
         hasVoted: Boolean(voteRow),
-        // El popup de la votación espera al recorrido.
-        welcomePending: tourPending,
+        // El popup de la votación espera al recorrido y al premio de la beta.
+        welcomePending: tourPending || betaReward !== null,
       };
     }
   }
@@ -182,7 +193,7 @@ export default async function RootLayout({
                 <MedalProvider>
                 <ChallengesProvider value={challenges}>
                 <EquippedCosmeticsProvider initial={myCosmetics}>
-                <TourProvider auto={tourPending}>
+                <TourProvider auto={tourPending} reward={betaReward}>
                 <PlayerMat />
                 {showChrome && user && accessState.access_mode === "notice" && (
                   <PlayerNoticeBar

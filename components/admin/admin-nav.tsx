@@ -61,6 +61,7 @@ const GROUPS: NavGroup[] = [
     items: [
       { href: "/admin/portada", label: "Portada" },
       { href: "/admin/ajustes", label: "Ajustes" },
+      { href: "/admin/premio-beta", label: "Premio de la beta" },
     ],
   },
 ];

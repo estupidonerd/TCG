@@ -6,6 +6,8 @@ import { usePackOpening } from "@/components/providers/pack-opening-provider";
 import { createClient } from "@/lib/supabase/client";
 import { TOUR_KEY } from "@/lib/tour/texts";
 import { TourModal } from "./tour-modal";
+import { BetaRewardPopup } from "@/components/beta-reward/beta-reward-popup";
+import { BETA_REWARD_KEY, type PlayerReward } from "@/lib/beta/reward";
 
 type Tour = {
   // Está abierto o a punto de abrirse: los demás avisos emergentes esperan.
@@ -25,7 +27,10 @@ const EXCLUDED_PREFIXES = ["/admin", "/login", "/auth", "/baneado", "/privacidad
 
 // auto: el servidor decidió que esta cuenta debe verlo (ver lib/tour/rules.ts). Sale en la primera pantalla a la que
 // entre, cuando no haya otra ventana abierta ni un sobre abriéndose.
-export function TourProvider({ auto, children }: { auto: boolean; children: ReactNode }) {
+//
+// reward: el premio de cierre de la beta, si a esta cuenta le toca verlo. Vive aquí porque va ANTES que los demás
+// avisos (medallas, Patreon, votación) y su botón «Ver el recorrido» abre este mismo recorrido.
+export function TourProvider({ auto, reward = null, children }: { auto: boolean; reward?: PlayerReward | null; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [finished, setFinished] = useState(false);
   const pathname = usePathname();
@@ -34,6 +39,16 @@ export function TourProvider({ auto, children }: { auto: boolean; children: Reac
 
   const excluded = EXCLUDED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   const waiting = auto && !finished && !open && !excluded;
+  const [rewardSeen, setRewardSeen] = useState(false);
+  const showReward = reward !== null && !rewardSeen && !excluded && !isOpeningPack;
+
+  // Cerrarlo de cualquier forma lo marca como visto: sale una sola vez.
+  const closeReward = () => {
+    setRewardSeen(true);
+    void createClient()
+      .rpc("mark_notice_seen", { p_key: BETA_REWARD_KEY })
+      .then(() => {});
+  };
 
   useEffect(() => {
     if (!waiting || isOpeningPack) return;
@@ -63,8 +78,22 @@ export function TourProvider({ auto, children }: { auto: boolean; children: Reac
   };
 
   return (
-    <TourContext.Provider value={{ busy: open || waiting, openTour: () => setOpen(true) }}>
+    <TourContext.Provider value={{ busy: open || waiting || (reward !== null && !rewardSeen), openTour: () => setOpen(true) }}>
       {children}
+      {showReward && (
+        <BetaRewardPopup
+          reward={reward}
+          onPrimary={() => {
+            closeReward();
+            if (reward.packs_granted > 0) router.push("/regalos");
+          }}
+          onTour={() => {
+            closeReward();
+            setOpen(true);
+          }}
+          onClose={closeReward}
+        />
+      )}
       {open && <TourModal onClose={close} />}
     </TourContext.Provider>
   );
