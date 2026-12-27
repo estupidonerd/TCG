@@ -23,7 +23,7 @@ export function CoinChip() {
         }}
         aria-haspopup="dialog"
         aria-label="Ver tu saldo y tus movimientos"
-        className="inline-flex h-9 min-w-[3.25rem] touch-manipulation items-center justify-center rounded-full border border-line-strong bg-surface px-3 text-sm font-bold text-fg transition-colors hover:border-accent hover:text-accent"
+        className="relative after:absolute after:-inset-1.5 inline-flex h-9 min-w-[3.25rem] touch-manipulation items-center justify-center rounded-full border border-line-strong bg-surface px-3 text-sm font-bold text-fg transition-colors hover:border-accent hover:text-accent"
       >
         <CoinAmount amount={balance} />
       </button>

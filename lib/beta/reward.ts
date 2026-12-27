@@ -49,7 +49,7 @@ export const POPUP_TEXT = {
   medal: "Tu medalla Beta y una carta que solo tienen los beta testers.",
   legendary: "Tenías legendarias en la beta. Ya no están, pero te dejamos más monedas para que vayas por la legendaria del primer ciclo.",
   forge:
-    "Date una vuelta por la forja, dentro de Arcade: pones tus cartas repetidas y, con suerte, sale algo mejor. Si no sale, te devuelve unas monedas de consuelo.",
+    "Date una vuelta por la forja, en el Taller: pones tus cartas repetidas y, con suerte, sale algo mejor. Si no sale, te devuelve unas monedas de consuelo.",
   openPacks: "Abrir mis sobres",
   go: "Vamos",
   tour: "Ver el recorrido",
@@ -61,7 +61,7 @@ export function packsLine(reward: PlayerReward): string | null {
   if (packs <= 0) return null;
   const cartas = cards === 1 ? "Tu carta de la beta se convirtió" : `Tus ${cards} cartas de la beta se convirtieron`;
   const sobres = packs === 1 ? "1 sobre BetaRewards" : `${packs} sobres BetaRewards`;
-  return `${cartas} en ${sobres}, uno por cada ${per}. ${packs === 1 ? "Lo" : "Los"} abres en Regalos.`;
+  return `${cartas} en ${sobres}, uno por cada ${per}. ${packs === 1 ? "Lo" : "Los"} abres en tu Buzón.`;
 }
 
 export function leftoverLine(reward: PlayerReward): string | null {

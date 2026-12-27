@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { legacyRedirects } from "./lib/challenges/routes";
+import { legacyRedirects } from "./lib/nav/routes";
 
 // Se lee del mismo env var que usan los clientes de Supabase, en vez de
 // hardcodear el hostname: así next/image sigue funcionando sin tocar este
@@ -14,8 +14,8 @@ const nextConfig: NextConfig = {
     "/privacidad": ["./docs/paginas-legales.md"],
     "/terminos": ["./docs/paginas-legales.md"],
   },
-  // La sección Arcade antes vivía en otra ruta: redirección permanente (308) de la ruta vieja y de cada
-  // subruta a su equivalente nueva (ver lib/challenges/routes.ts).
+  // Rutas que cambiaron de sitio: redirección permanente (308) de cada ruta vieja y de sus subrutas a la nueva
+  // (ver lib/nav/routes.ts).
   async redirects() {
     return legacyRedirects();
   },

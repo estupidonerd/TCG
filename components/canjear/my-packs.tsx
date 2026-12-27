@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { hasReadyPack, nearestNextText, readPackOffer, readyPacksText, type PackOffer, type PackSchedule } from "@/lib/packs/auto";
 import type { RedeemResult } from "@/lib/supabase/types";
@@ -46,27 +46,34 @@ function ScheduleCard({
   );
 }
 
-// La sección «Tus sobres» de /canjear: una tarjeta por programación con sobres listos y, debajo, UNA sola línea con la
-// fecha más cercana entre todas. Sin programaciones no se muestra nada. Si el sobre es de «Elegir 1 de 3», avisa con
+// La sección «Tus sobres» de /sobres: una tarjeta por programación con sobres listos y, debajo, UNA sola línea con la
+// fecha más cercana entre todas. Sin sobres ni fecha se muestra `empty`. Si el sobre es de «Elegir 1 de 3», avisa con
 // onOffer en vez de abrirlo.
 export function MyPacks({
   onOpened,
   onOffer,
   notice = null,
+  empty = null,
 }: {
   onOpened: (pack: ClaimedPack) => void;
   onOffer: (offer: PackOffer) => void;
   // Un aviso con el que arranca (por ejemplo, una elección que se canceló).
   notice?: string | null;
+  // Lo que se ve cuando no hay ningún sobre listo ni fecha del próximo.
+  empty?: ReactNode;
 }) {
   const [schedules, setSchedules] = useState<PackSchedule[]>([]);
   const [openingId, setOpeningId] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(notice);
 
   const load = useCallback(async () => {
     const { data, error: loadError } = await createClient().rpc("get_my_pack_schedules");
-    // Si no se puede leer, la sección no aparece y el canje de códigos sigue igual.
-    if (loadError) return;
+    setLoaded(true);
+    if (loadError) {
+      setError("No pudimos cargar tus sobres. Intenta de nuevo en un momento.");
+      return;
+    }
     const list = (data as PackSchedule[] | null) ?? [];
     setSchedules(list);
     announcePacksPending(hasReadyPack(list));
@@ -100,12 +107,13 @@ export function MyPacks({
 
   const ready = schedules.filter((s) => s.stored_count > 0);
   const nextLine = nearestNextText(schedules);
-  if (ready.length === 0 && !nextLine && !error) return null;
+  if (!loaded && !error) return null;
+  if (ready.length === 0 && !nextLine && !error) return <>{empty}</>;
 
   return (
     // Con un mat equipado, una sola caja envuelve el título y las tarjetas (clase mat-header).
     <section className="mat-header flex w-full max-w-md flex-col gap-3">
-      <h2 className="text-center text-2xl sm:text-3xl">Tus sobres</h2>
+      <h1 className="text-center text-3xl sm:text-4xl">Tus sobres</h1>
       {error && (
         <p role="alert" className="rounded border border-danger/40 bg-danger/10 px-3 py-2 text-center text-sm text-danger">
           {error}

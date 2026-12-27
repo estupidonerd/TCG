@@ -3,11 +3,15 @@ import { NextResponse, type NextRequest } from "next/server";
 import { decideAccess, isAuthPath, isLegalPath } from "@/lib/access/decide";
 import { SESSION_EPOCH_COOKIE } from "@/lib/access/constants";
 import { getAccessStateForMiddleware } from "@/lib/access/middleware-state";
-import { ARCADE_BASE } from "@/lib/challenges/routes";
+import { ARCADE_BASE, PATHS } from "@/lib/nav/routes";
 
 // Rutas que requieren sesión iniciada. Si no hay usuario, se redirige a /login
 // preservando la ruta original en ?next= para volver ahí después de loguear.
 const PROTECTED_PATHS = [
+  PATHS.home,
+  PATHS.sobres,
+  "/mercado",
+  "/taller",
   "/coleccion",
   "/canjear",
   "/intercambios",
@@ -163,7 +167,9 @@ export async function updateSession(request: NextRequest) {
   if (isProtectedPath(pathname) && !user) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = "/login";
-    redirectUrl.searchParams.set("next", pathname);
+    // El enlace que abrió, con sus parámetros, para volver justo ahí después de entrar.
+    redirectUrl.search = "";
+    redirectUrl.searchParams.set("next", `${pathname}${request.nextUrl.search}`);
     return NextResponse.redirect(redirectUrl);
   }
 

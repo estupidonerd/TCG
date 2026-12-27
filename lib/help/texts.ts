@@ -1,6 +1,6 @@
 // TODOS los textos de Ayuda viven aquí: la pantalla /ayuda y el formulario de «Enviar feedback».
-// Se revisan al reordenar los menús (2.20.B): nombran las pestañas Colección, Canjear, Intercambios, Amigos, Imprimir,
-// Arcade (su nombre se puede cambiar desde el admin), Tienda y Ajustes.
+// Se revisan al reordenar los menús: nombran las secciones Colección, Mercado y Arcade (su nombre se puede cambiar desde
+// el admin), las pestañas Mis sobres, Imprimir, Intercambios, Amigos y Tienda, y Canjear, Ajustes y el avatar.
 
 export type HelpLink = { href: string; label: string };
 
@@ -20,7 +20,7 @@ export const HELP_TEXTS = {
     paragraphs: [
       "Con tus cartas impresas puedes jugar en la mesa. Cada carta tiene un solo número, de 0 a 10, que es a la vez su Poder, su Coste y su Resistencia.",
       "Cada carta tiene además un Género y un Rasgo, y de ellos salen sus habilidades. Con 3 o más cartas del mismo Género en la mesa, su habilidad mejora (versión Fandom).",
-      "Imprime tus cartas desde la pestaña Imprimir.",
+      "Imprime tus cartas desde Colección, en la pestaña Imprimir.",
     ],
     download: "Descargar el PDF de la guía",
     downloadName: "guia-estupido-nerd.pdf",
@@ -30,12 +30,12 @@ export const HELP_TEXTS = {
     {
       question: "¿Cómo consigo sobres?",
       answer:
-        "Con los códigos de los episodios y de los sobres físicos, que canjeas en Colección, pestaña Canjear. También con el sobre mensual automático y en la Tienda.",
+        "Con los códigos de los episodios y de los sobres físicos, que canjeas desde tu avatar, en Canjear. También con el sobre mensual automático, que abres en Colección, Mis sobres, y en la Tienda.",
       link: { href: "/canjear", label: "Ir a Canjear" },
     },
     {
       question: "¿Cómo canjeo un código?",
-      answer: "Entra a Colección, abre la pestaña Canjear, escribe el código y confírmalo.",
+      answer: "Toca tu avatar, elige Canjear, escribe el código y confírmalo.",
       link: { href: "/canjear", label: "Ir a Canjear" },
     },
     {
@@ -48,12 +48,12 @@ export const HELP_TEXTS = {
     },
     {
       question: "¿Cómo intercambio cartas?",
-      answer: "En la pestaña Intercambios: eliges a la persona, las cartas que ofreces y las que pides.",
+      answer: "En Mercado, pestaña Intercambios: eliges a la persona, las cartas que ofreces y las que pides.",
       link: { href: "/intercambios", label: "Ir a Intercambios" },
     },
     {
       question: "¿Cómo bloqueo a alguien?",
-      answer: "Se bloquea desde Amigos o Intercambios y se desbloquea en Ajustes.",
+      answer: "Se bloquea desde Amigos o Intercambios y se desbloquea en Ajustes, desde tu avatar.",
       link: { href: "/ajustes", label: "Desbloquear en Ajustes" },
     },
     {
@@ -65,7 +65,7 @@ export const HELP_TEXTS = {
       question: "¿Cómo activo mis ventajas de Patreon?",
       answer:
         "En la Tienda, toca «Soy Patreon», escribe tu nombre y el correo que usas en Patreon y toca «Verificar». Si tu correo está en nuestra lista, se activa al instante; si no, queda pendiente y lo revisamos. Usa solo tu propio correo: si usas el de otra persona, las ventajas de ambas cuentas se suspenden hasta revisarlo.",
-      link: { href: "/arcade/tienda", label: "Ir a la Tienda" },
+      link: { href: "/mercado/tienda", label: "Ir a la Tienda" },
     },
   ] satisfies HelpQuestion[],
   report: {

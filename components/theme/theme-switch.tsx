@@ -18,7 +18,7 @@ export function ThemeSwitch({ label = "Tema", compact = false }: { label?: strin
             role="radio"
             aria-checked={selected}
             onClick={() => setChoice(value)}
-            className={`touch-manipulation rounded-md px-1 font-semibold transition-colors ${compact ? "min-h-9 text-xs" : "min-h-11 text-sm"} ${
+            className={`touch-manipulation rounded-md px-1 font-semibold transition-colors ${compact ? "min-h-11 text-xs" : "min-h-11 text-sm"} ${
               selected ? "bg-accent-solid text-on-primary" : "text-fg hover:bg-fg/5"
             }`}
           >

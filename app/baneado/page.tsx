@@ -22,7 +22,7 @@ export default async function BaneadoPage() {
 
   // Si alguien llega acá sin estar baneado (por ejemplo, el baneo ya
   // venció), no tiene sentido mostrarle esta pantalla.
-  if (!isBanned) redirect("/coleccion");
+  if (!isBanned) redirect("/home");
 
   const formattedDate = new Date(`${bannedUntil}T00:00:00Z`).toLocaleDateString("es-CO", {
     day: "numeric",

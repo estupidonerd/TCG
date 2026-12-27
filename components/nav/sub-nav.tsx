@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -13,6 +13,10 @@ export function isSubNavItemActive(item: SubNavItem, pathname: string): boolean 
   return pathname === item.href || (item.alsoActiveOn ?? []).some((prefix) => pathname.startsWith(prefix));
 }
 
+// En escritorio, el centro del texto de las opciones queda a esta distancia del borde de arriba (cada opción mide 44 px
+// al tocarla, con el texto arriba, para que la zona no tape el menú principal). En celular el texto va centrado.
+const TEXT_CENTER = 14;
+
 // Conector corto: tramo vertical, tramo horizontal, espacio hasta la primera
 // opción, y cuánto queda separado de la letra de la que cuelga.
 const CONNECTOR_HEIGHT = 11;
@@ -24,6 +28,10 @@ const CONNECTOR_OFFSET = 2;
 // que la esquina quede a la altura del centro de su texto y la línea arranque
 // pegada debajo de la letra.
 type Connector = { x: number; shift: number };
+
+type Fade = "none" | "left" | "right" | "both";
+// Ancho del degradado del borde (el mismo de .sub-nav-fade en globals.css).
+const FADE_WIDTH = 40;
 
 // Centro horizontal de la segunda letra del texto de un enlace (para que el
 // conector baje justo debajo de ella). Si no se puede medir, un poco a la
@@ -60,7 +68,9 @@ function secondLetterCenter(link: HTMLElement): number {
 //   principal se parte en dos renglones y queda otro enlace debajo del padre
 //   (pasa en celulares angostos), el conector cruzaría ese enlace: ahí no se
 //   dibuja y las opciones arrancan al borde, alineadas con el menú.
-// - Si las opciones no caben, se deslizan horizontalmente.
+// - En celular (menos de 768 px) el texto es más grande y el espacio entre opciones es siempre el mismo: cada una
+//   lleva su propio relleno, sin ancho mínimo (que dejaba huecos desiguales).
+// - Si las opciones no caben, se deslizan horizontalmente, con un degradado en el borde donde queda algo por ver.
 export function SubNav({
   items,
   label,
@@ -72,7 +82,44 @@ export function SubNav({
 }) {
   const pathname = usePathname();
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const navRef = useRef<HTMLElement>(null);
   const [connector, setConnector] = useState<Connector | null>(null);
+  // En qué bordes queda algo por ver al deslizar.
+  const [fade, setFade] = useState<Fade>("none");
+
+  const updateFade = useCallback(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const left = nav.scrollLeft > 1;
+    const right = nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 1;
+    setFade(left && right ? "both" : left ? "left" : right ? "right" : "none");
+  }, []);
+
+  // Después de cada dibujo (un punto rojo que aparece cambia el ancho) y al deslizar o cambiar de tamaño.
+  useEffect(updateFade);
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    nav.addEventListener("scroll", updateFade, { passive: true });
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(updateFade) : null;
+    observer?.observe(nav);
+    document.fonts?.ready.then(updateFade).catch(() => {});
+    return () => {
+      nav.removeEventListener("scroll", updateFade);
+      observer?.disconnect();
+    };
+  }, [updateFade]);
+
+  // La pestaña en la que se está, siempre a la vista (sin mover la página hacia arriba o abajo).
+  useEffect(() => {
+    const nav = navRef.current;
+    const active = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !active) return;
+    const box = nav.getBoundingClientRect();
+    const item = active.getBoundingClientRect();
+    if (item.right > box.right - FADE_WIDTH) nav.scrollLeft += item.right - box.right + FADE_WIDTH;
+    else if (item.left < box.left) nav.scrollLeft -= box.left - item.left + FADE_WIDTH;
+  }, [pathname]);
 
   useLayoutEffect(() => {
     const wrapper = wrapperRef.current;
@@ -80,7 +127,8 @@ export function SubNav({
 
     const measure = () => {
       const link = document.querySelector<HTMLElement>(`[data-nav-href="${parentHref}"]`);
-      if (!link) {
+      // En celular el menú principal va dentro del botón: el enlace no se ve y no hay conector.
+      if (!link || link.getClientRects().length === 0) {
         setConnector(null);
         return;
       }
@@ -101,7 +149,7 @@ export function SubNav({
       // Posición natural = la medida menos el margen que tiene aplicado AHORA
       // en pantalla (no el último calculado: puede no haberse pintado aún).
       const appliedMargin = Number.parseFloat(getComputedStyle(wrapper).marginTop) || 0;
-      const naturalCenter = wrapperRect.top - appliedMargin + wrapperRect.height / 2;
+      const naturalCenter = wrapperRect.top - appliedMargin + TEXT_CENTER;
       const desiredCenter = linkRect.bottom + CONNECTOR_OFFSET + CONNECTOR_HEIGHT;
       // Solo sube (nunca baja el submenú).
       const shift = Math.max(0, naturalCenter - desiredCenter);
@@ -124,22 +172,30 @@ export function SubNav({
   }, [parentHref, pathname]);
 
   return (
-    <div ref={wrapperRef} className="relative" style={{ marginTop: connector ? -connector.shift : 0 }}>
+    // Con conector el renglón sube y queda encima del de arriba: ahí solo las opciones reciben el toque, para no tapar
+    // el ícono de Home ni los botones de la derecha.
+    <div
+      ref={wrapperRef}
+      className={`relative mb-1.5 md:-mb-3 ${connector ? "pointer-events-none" : ""}`}
+      style={{ marginTop: connector ? -connector.shift : 0 }}
+    >
       {connector && (
         <span
           aria-hidden="true"
           className="pointer-events-none absolute border-b border-l border-fg/25"
           style={{
             left: connector.x - 0.5,
-            top: `calc(50% - ${CONNECTOR_HEIGHT}px)`,
+            top: TEXT_CENTER - CONNECTOR_HEIGHT,
             height: CONNECTOR_HEIGHT,
             width: CONNECTOR_WIDTH,
           }}
         />
       )}
       <nav
+        ref={navRef}
         aria-label={label}
-        className="flex gap-x-4 overflow-x-auto whitespace-nowrap text-[13px] font-normal [scrollbar-width:none] sm:text-sm [&::-webkit-scrollbar]:hidden"
+        data-fade={fade}
+        className="sub-nav-fade -mx-1.5 flex gap-x-1 overflow-x-auto whitespace-nowrap text-[17px] font-normal [scrollbar-width:none] md:mx-0 md:gap-x-4 md:text-sm [&::-webkit-scrollbar]:hidden"
         style={{ paddingLeft: connector ? connector.x + CONNECTOR_WIDTH + CONNECTOR_GAP : 0 }}
       >
         {items.map((item) => {
@@ -149,7 +205,7 @@ export function SubNav({
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={`inline-flex min-h-7 shrink-0 touch-manipulation items-center ${
+              className={`pointer-events-auto inline-flex min-h-11 shrink-0 touch-manipulation items-center px-1.5 md:items-start md:px-0 md:pt-1 ${
                 active
                   ? "text-primary underline decoration-primary decoration-2 underline-offset-4"
                   : "text-muted hover:text-fg"

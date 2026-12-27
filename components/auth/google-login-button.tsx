@@ -31,7 +31,7 @@ function GoogleLogo() {
   );
 }
 
-export function GoogleLoginButton({ next = "/" }: { next?: string }) {
+export function GoogleLoginButton({ next = "/home" }: { next?: string }) {
   const [loading, setLoading] = useState(false);
 
   const handleClick = async () => {

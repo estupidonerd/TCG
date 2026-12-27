@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { PATHS } from "@/lib/nav/routes";
 import { createClient } from "@/lib/supabase/client";
 import type { PatronStatus } from "@/lib/patreon/shared";
 import { PATREON_TEXTS, buttonLabel, longDay } from "@/lib/patreon/texts";
@@ -62,7 +63,7 @@ function Window({ status, onStatus, onClose }: { status: PatronStatus; onStatus:
         {status.stored > 0 && (
           <p style={textStyle}>
             {T.patron.stored(status.stored)}{" "}
-            <Link href="/canjear" style={{ color: "var(--accent)", textDecoration: "underline" }}>
+            <Link href={PATHS.sobres} style={{ color: "var(--accent)", textDecoration: "underline" }}>
               {T.patron.open}
             </Link>
           </p>

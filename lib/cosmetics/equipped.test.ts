@@ -34,7 +34,7 @@ test("una skin sin mat no deja ningún mat; una sin cover, ningún cover", () =>
 
 test("el mat no va en /admin ni en /imprimir (ni en sus subrutas)", () => {
   for (const p of ["/admin", "/admin/cards", "/admin/retos/tienda", "/imprimir", "/imprimir/postal"]) assert.equal(isMatExcluded(p), true, p);
-  for (const p of ["/", "/coleccion", "/ajustes", "/arcade/tienda", "/administrador", "/imprimirx"]) assert.equal(isMatExcluded(p), false, p);
+  for (const p of ["/", "/coleccion", "/ajustes", "/mercado/tienda", "/administrador", "/imprimirx"]) assert.equal(isMatExcluded(p), false, p);
   assert.equal(isMatExcluded(null), false);
 });
 

@@ -11,7 +11,7 @@ function TwitchLogo() {
   );
 }
 
-export function TwitchLoginButton({ next = "/" }: { next?: string }) {
+export function TwitchLoginButton({ next = "/home" }: { next?: string }) {
   return (
     <OAuthLoginButton
       provider="twitch"

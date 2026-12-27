@@ -118,10 +118,6 @@ export function enabledTabs(enabled: TabsEnabled) {
   return CHALLENGE_TABS.filter((t) => enabled[t.slot]);
 }
 
-export function hasAnyTab(config: ChallengesConfig): boolean {
-  return config.label.trim() !== "" && enabledTabs(config.enabled).length > 0;
-}
-
 // Lee el JSON de la base sin confiar en su forma: cualquier cosa que no sea
 // exactamente true queda apagada.
 export function parseTabsEnabled(raw: unknown): TabsEnabled {

@@ -30,7 +30,7 @@ export const TOUR_STEPS = [
   {
     emoji: "🔄",
     title: "Intercambia y juega",
-    text: `Cambia cartas con otros jugadores. Y si quieres jugar con cartas de verdad, descarga la guía desde ${SECTION.help}.`,
+    text: `Cambia cartas con otros jugadores. Y si quieres jugar con cartas de verdad, descarga la guía: en Ajustes, desde ${SECTION.help}.`,
   },
 ] as const;
 

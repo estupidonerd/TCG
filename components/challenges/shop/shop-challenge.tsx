@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { PATHS } from "@/lib/nav/routes";
 import { PackOpening } from "@/components/canjear/pack-opening";
 import type { SetFrames } from "@/lib/cards/frame";
 import { CoinAmount, formatCoins } from "@/components/coins/coin-amount";
@@ -222,8 +223,8 @@ export function ShopChallenge({
           <p style={{ margin: "12px 0 0", fontSize: "14px", color: "var(--fg)" }}>
             Recibiste {cosmeticDelivery.kind === "skin" ? "la skin" : "el dorso"} <strong>{cosmeticDelivery.name}</strong>. Puedes
             elegirlo en{" "}
-            <Link href="/ajustes" style={{ color: "var(--accent)", fontWeight: 600, textDecoration: "underline" }}>
-              Ajustes · Personalizar
+            <Link href={PATHS.estilos} style={{ color: "var(--accent)", fontWeight: 600, textDecoration: "underline" }}>
+              Taller · Estilos
             </Link>
             .
           </p>

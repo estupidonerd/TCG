@@ -11,7 +11,7 @@ function DiscordLogo() {
   );
 }
 
-export function DiscordLoginButton({ next = "/" }: { next?: string }) {
+export function DiscordLoginButton({ next = "/home" }: { next?: string }) {
   return (
     <OAuthLoginButton
       provider="discord"

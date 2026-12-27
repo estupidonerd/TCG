@@ -123,7 +123,7 @@ export function RegalosView({
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-8 sm:px-6">
-      <h1 className="text-3xl sm:text-4xl">Regalos</h1>
+      <h1 className="text-3xl sm:text-4xl">Buzón</h1>
 
       {error && (
         <p

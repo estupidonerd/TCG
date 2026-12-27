@@ -3,18 +3,18 @@ import { test } from "node:test";
 import { SETTINGS_SECTIONS, visibleSections } from "./sections.ts";
 import { removeBlocked, restoreBlocked } from "./blocked.ts";
 
-test("hoy se ven «Tu cuenta», «Usuarios bloqueados», «Apariencia» y «Personalizar», en ese orden (la cuenta primero)", () => {
-  assert.deepEqual(visibleSections(), ["cuenta", "bloqueados", "apariencia", "personalizar"]);
+test("se ven «Tu cuenta», «Usuarios bloqueados» y el botón de Ayuda, en ese orden (la cuenta primero)", () => {
+  assert.deepEqual(visibleSections(), ["cuenta", "bloqueados", "ayuda"]);
 });
 
-test("las cuatro están encendidas (Personalizar la oculta la página si no hay cosméticos)", () => {
-  assert.deepEqual(SETTINGS_SECTIONS.map((s) => s.id), ["cuenta", "bloqueados", "apariencia", "personalizar"]);
+test("las tres están encendidas (el tema y los estilos ya no viven en Ajustes)", () => {
+  assert.deepEqual(SETTINGS_SECTIONS.map((s) => s.id), ["cuenta", "bloqueados", "ayuda"]);
   assert.deepEqual(SETTINGS_SECTIONS.filter((s) => !s.enabled), []);
 });
 
 test("una sección apagada no sale", () => {
-  const apagada = SETTINGS_SECTIONS.map((s) => (s.id === "apariencia" ? { ...s, enabled: false } : s));
-  assert.deepEqual(visibleSections(apagada), ["cuenta", "bloqueados", "personalizar"]);
+  const apagada = SETTINGS_SECTIONS.map((s) => (s.id === "ayuda" ? { ...s, enabled: false } : s));
+  assert.deepEqual(visibleSections(apagada), ["cuenta", "bloqueados"]);
 });
 
 test("quitar un bloqueado deja a los demás tal cual", () => {

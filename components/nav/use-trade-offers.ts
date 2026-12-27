@@ -6,16 +6,15 @@ import { useUser } from "@/components/providers/user-provider";
 
 const POLL_MS = 30000;
 
-// Notificación visual de ofertas pendientes en el nav. Sin Realtime
-// habilitado en el proyecto, se resuelve con un fetch al montar + poll
-// cada 30s -- razonable para este volumen de uso, sin necesitar
-// infraestructura extra.
-export function TradeBadge() {
+// Cuántas ofertas de intercambio pendientes tiene el jugador. Sin Realtime habilitado en el proyecto, se resuelve con
+// una consulta al montar y cada 30 s.
+export function useTradeOffers(enabled: boolean): number {
   const { user } = useUser();
+  const userId = user?.id ?? null;
   const [count, setCount] = useState(0);
 
   useEffect(() => {
-    if (!user) {
+    if (!enabled || !userId) {
       setCount(0);
       return;
     }
@@ -27,7 +26,7 @@ export function TradeBadge() {
       const { count: pendingCount } = await supabase
         .from("trades")
         .select("id", { count: "exact", head: true })
-        .eq("receiver_id", user!.id)
+        .eq("receiver_id", userId!)
         .eq("status", "pendiente")
         .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`);
 
@@ -40,16 +39,7 @@ export function TradeBadge() {
       cancelled = true;
       clearInterval(interval);
     };
-  }, [user]);
+  }, [enabled, userId]);
 
-  if (count === 0) return null;
-
-  return (
-    <span
-      className="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[10px] font-bold text-on-primary"
-      aria-label={`${count} ${count === 1 ? "oferta pendiente" : "ofertas pendientes"}`}
-    >
-      {count}
-    </span>
-  );
+  return count;
 }

@@ -3,7 +3,7 @@
 // podría traer manipulado.
 export function safeRedirectPath(
   path: string | null | undefined,
-  fallback = "/",
+  fallback = "/home",
 ) {
   if (
     !path ||

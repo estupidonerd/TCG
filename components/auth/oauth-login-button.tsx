@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 export function OAuthLoginButton({
   provider,
   label,
-  next = "/",
+  next = "/home",
   icon,
 }: {
   provider: Provider;

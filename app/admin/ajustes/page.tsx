@@ -11,6 +11,8 @@ import { DeckLimitForm } from "./deck-limit-form";
 import { PackDrawWeightsForm } from "./pack-draw-weights-form";
 import { MedalsSinceForm } from "./medals-since-form";
 import { HelpSettingsForm } from "./help-settings-form";
+import { HomeBrandForm } from "./home-brand-form";
+import { getHomeBrand } from "@/lib/home/get-brand";
 import { isoToColombiaLocal } from "@/lib/shop/admin";
 import { isTestEnv } from "@/lib/config/app-env";
 import { indexSetFrames } from "@/lib/cards/frame";
@@ -82,6 +84,8 @@ export default async function AdminAjustesPage() {
   const { data: helpRow } = await supabase.from("game_settings").select("contact_email, guide_pdf_url").eq("id", true).maybeSingle();
   const help = helpRow as { contact_email: string | null; guide_pdf_url: string | null } | null;
 
+  const brand = await getHomeBrand();
+
   const admin = createAdminClient();
   const [printSigned, postalBackSigned] = await Promise.all([
     typedSettings?.card_back_print_url
@@ -118,6 +122,8 @@ export default async function AdminAjustesPage() {
       <MedalsSinceForm initialValue={isoToColombiaLocal(typedSettings?.medals_count_since ?? null)} />
 
       <HelpSettingsForm initialEmail={help?.contact_email ?? ""} pdfUrl={help?.guide_pdf_url ?? null} />
+
+      <HomeBrandForm initial={brand} />
 
       <GenresForm genres={typedGenres} marcoUrl={typedSettings?.card_template?.marco_url ?? null} />
       <TraitsForm traits={typedTraits} />

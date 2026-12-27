@@ -36,8 +36,8 @@ test("el popup solo sale en Abierto, desde el 7 de enero de 2027 y sin haberlo v
 });
 
 test("las líneas condicionales", () => {
-  assert.equal(packsLine(premio(31, 5, 1)), "Tus 31 cartas de la beta se convirtieron en 5 sobres BetaRewards, uno por cada 6. Los abres en Regalos.");
-  assert.equal(packsLine(premio(6, 1, 0)), "Tus 6 cartas de la beta se convirtieron en 1 sobre BetaRewards, uno por cada 6. Lo abres en Regalos.");
+  assert.equal(packsLine(premio(31, 5, 1)), "Tus 31 cartas de la beta se convirtieron en 5 sobres BetaRewards, uno por cada 6. Los abres en tu Buzón.");
+  assert.equal(packsLine(premio(6, 1, 0)), "Tus 6 cartas de la beta se convirtieron en 1 sobre BetaRewards, uno por cada 6. Lo abres en tu Buzón.");
   assert.equal(packsLine(premio(5, 0, 5)), null);
   assert.equal(leftoverLine(premio(31, 5, 1)), "La carta que no alcanzó para otro sobre te la pagamos en monedas.");
   assert.equal(leftoverLine(premio(5, 0, 5)), "Las 5 cartas que no alcanzaron para otro sobre te las pagamos en monedas.");

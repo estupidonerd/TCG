@@ -51,6 +51,7 @@ export function GiftNotice() {
   return (
     <div
       role="status"
+      data-gift-notice=""
       className="flex items-center justify-center gap-3 bg-accent/10 px-4 py-2 text-sm text-fg print:hidden"
     >
       <span>
@@ -63,7 +64,7 @@ export function GiftNotice() {
         type="button"
         onClick={hide}
         aria-label="Cerrar aviso"
-        className="touch-manipulation px-2 text-muted hover:text-fg"
+        className="relative touch-manipulation px-2 text-muted after:absolute after:-inset-3 hover:text-fg"
       >
         ✕
       </button>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { PATHS } from "@/lib/nav/routes";
 
 // Sin sesión, no hay nada útil que mostrar acá (SiteHeader tampoco se
 // renderiza sin usuario): se redirige a /login, la misma página a la que
@@ -36,22 +37,9 @@ export default async function Home({
         </main>
       );
     }
-    redirect("/login?next=/coleccion");
+    redirect(`/login?next=${PATHS.home}`);
   }
 
-  return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-6 p-6 text-center">
-      {/* Con un mat equipado, una sola caja envuelve el título y el botón (clase mat-header). */}
-      <div className="mat-header flex w-full max-w-xl flex-col items-center gap-6">
-        <h1 className="text-4xl sm:text-5xl">Estúpido Nerd TCG</h1>
-
-        <Link
-          href="/coleccion"
-          className="touch-manipulation rounded-xl bg-marca-violeta px-8 py-4 text-lg font-bold text-white transition-opacity hover:opacity-90"
-        >
-          Ir a mi colección
-        </Link>
-      </div>
-    </main>
-  );
+  // Con sesión, «/» es solo la puerta del Home. No es una redirección permanente: depende de si hay sesión.
+  redirect(PATHS.home);
 }
