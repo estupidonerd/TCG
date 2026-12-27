@@ -41,7 +41,7 @@ export const PATREON_TEXTS = {
     level: (tier: keyof typeof TIER_LABELS) => `Tu nivel: ${TIER_LABELS[tier]}.`,
     next: (date: string) => `Tu próximo sobre Patreon llega el ${date}.`,
     stored: (n: number) => (n === 1 ? "Tienes 1 sobre Patreon sin abrir." : `Tienes ${n} sobres Patreon sin abrir.`),
-    open: "Abrirlos en Canjear",
+    open: "Abrirlos en Mis sobres",
   },
   write: {
     button: "Copiar mensaje y escribirnos",

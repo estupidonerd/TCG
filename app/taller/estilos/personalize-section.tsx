@@ -68,7 +68,7 @@ function Picker({
   );
 }
 
-// «Personalizar»: la skin (cover y mat) y el dorso de las cartas. Solo sale con algo que elegir. Guardar llama a
+// «Estilos», en el Taller: la skin (cover y mat) y el dorso de las cartas. Solo sale con algo que elegir. Guardar llama a
 // equip_cosmetics, que fija las dos ranuras de una vez; lo equipado se usa solo en las pantallas del propio jugador
 // (nunca en intercambios, otros jugadores ni impresión).
 export function PersonalizeSection({ initial, previewCard }: { initial: MyCosmetics; previewCard: PreviewCard | null }) {
@@ -112,9 +112,9 @@ export function PersonalizeSection({ initial, previewCard }: { initial: MyCosmet
   return (
     <section aria-labelledby="personalizar" className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-4">
       <div className="flex flex-col gap-1">
-        <h2 id="personalizar" className="text-lg font-bold text-fg">
-          Personalizar
-        </h2>
+        <h1 id="personalizar" className="text-2xl sm:text-3xl">
+          Estilos
+        </h1>
         <p className="text-sm text-muted">
           Elige cómo ves tus cartas. Solo lo ves tú: en los intercambios, para los demás jugadores y al imprimir, las cartas
           siguen con su dorso y su marco oficiales.

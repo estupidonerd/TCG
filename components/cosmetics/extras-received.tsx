@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PATHS } from "@/lib/nav/routes";
 import type { CosmeticBrief } from "@/lib/cosmetics/types";
 
 const KIND_LABEL = { skin: "Skin", back: "Dorso" } as const;
@@ -31,8 +32,8 @@ export function ExtrasReceived({ extras }: { extras: CosmeticBrief[] }) {
       </ul>
       <p className="text-center text-xs text-marca-claro/70">
         Puedes elegirlos en{" "}
-        <Link href="/ajustes" className="font-semibold text-marca-claro underline">
-          Ajustes · Personalizar
+        <Link href={PATHS.estilos} className="font-semibold text-marca-claro underline">
+          Taller · Estilos
         </Link>
         .
       </p>

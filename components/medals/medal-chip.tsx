@@ -21,7 +21,7 @@ export function MedalChip() {
       href="/medallas"
       aria-label={header ? `Ver tus medallas (${header.name})` : "Ver tus medallas"}
       aria-current={onPage ? "page" : undefined}
-      className={`inline-flex h-9 min-w-9 touch-manipulation items-center justify-center rounded-full px-2 text-sm text-fg transition-colors hover:text-accent ${
+      className={`relative after:absolute after:-inset-1.5 inline-flex h-9 min-w-9 touch-manipulation items-center justify-center rounded-full px-2 text-sm text-fg transition-colors hover:text-accent ${
         frame
           ? `border-2 ${onPage ? "ring-2 ring-accent ring-offset-2 ring-offset-page" : ""}`
           : `border hover:border-accent ${header?.icon_url ? "bg-medal-tile" : "bg-surface"} ${onPage ? "border-accent" : "border-line-strong"}`

@@ -47,6 +47,9 @@
   --dialog-line: transparent; /* borde de las ventanas: solo hace falta en oscuro */
   /* Huecos de imagen que aún no carga o no existe, y los estados «apagados» (cancelado, vencido). */
   --placeholder: #e5e7eb;
+  /* Sombra del banner del Home, del azul casi negro de la marca (en oscuro casi no se nota: sirve sobre portadas claras). */
+  --banner-shadow-near: rgba(0, 0, 33, 0.45);
+  --banner-shadow-far: rgba(0, 0, 33, 0.3);
   /* El círculo de las medallas ganadas es claro en los dos temas: sus íconos y tintes son para fondo claro. */
   --medal-tile: #ffffff;
   --neutral-bg: #f3f4f6;
@@ -323,4 +326,194 @@ html[data-mat] :where(h1, h2, h3):not([data-no-mat] *, .mat-header *, .bg-surfac
   border: 1px solid var(--line);
   border-radius: 4px;
   padding: 0.1em 0.45em;
+}
+
+/* HOME (/home): el hub cabe completo en la pantalla, sin JavaScript. El documento pasa a ser una columna del alto de la
+   ventana (encabezado, avisos, Home y pie), el Home toma lo que sobra y la cuadrícula se mide contra ese hueco
+   (unidades cqw y cqh). Si la ventana es muy baja, las tarjetas dejan de encogerse y se hace scroll. */
+body:has(main[data-home]) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+body:has(main[data-home]) > * {
+  flex-shrink: 0;
+}
+
+/* Cada página va dentro del contenedor de la transición (app/template.tsx): él y el Home reparten el alto. */
+body:has(main[data-home]) > div:has(> main[data-home]) {
+  display: flex;
+  flex: 1 0 0;
+  flex-direction: column;
+}
+
+main[data-home] {
+  display: flex;
+  flex: 1 0 0;
+  flex-direction: column;
+  gap: clamp(0.5rem, 2dvh, 1.5rem);
+  width: 100%;
+  max-width: 1400px;
+  margin-inline: auto;
+  padding: 0.5rem 1rem 1rem;
+}
+
+/* Sombra suave hacia abajo del logo y del texto, para que se lean sobre cualquier fondo. Va en el contenedor: así sigue
+   la forma del logo, pintado o no. */
+.home-banner-shadow {
+  filter: drop-shadow(0 2px 2px var(--banner-shadow-near)) drop-shadow(0 5px 10px var(--banner-shadow-far));
+}
+
+/* El texto, con el color elegido en el admin; sin elegir, el rojo de la marca. */
+.home-banner-text {
+  color: var(--banner-color, var(--primary));
+  font-size: clamp(1.5rem, min(7vw, 6dvh), 3.5rem);
+  line-height: 1.05;
+}
+
+/* El logo llena el alto del banner (contain): vertical en celular y horizontal desde 768 px. */
+.home-logo {
+  height: clamp(110px, 19dvh, 220px);
+  width: 100%;
+}
+
+.home-logo picture,
+.home-logo img {
+  display: block;
+  height: 100%;
+  width: 100%;
+}
+
+.home-logo img {
+  object-fit: contain;
+}
+
+/* «Pintar en oscuro»: un bloque del color del texto, recortado con la forma de la imagen. */
+.home-logo-mask,
+.home-icon-mask {
+  display: none;
+  position: absolute;
+  inset: 0;
+  background-color: var(--fg);
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+.home-logo-mask {
+  -webkit-mask-image: var(--logo-tall);
+  mask-image: var(--logo-tall);
+}
+
+.home-icon-mask {
+  -webkit-mask-image: var(--home-icon);
+  mask-image: var(--home-icon);
+}
+
+@media (min-width: 768px) {
+  .home-logo-mask {
+    -webkit-mask-image: var(--logo-wide);
+    mask-image: var(--logo-wide);
+  }
+}
+
+/* Con el tema oscuro del sitio (el botón, o Automático): el mismo data-theme de siempre. */
+@media screen {
+  :root[data-theme="dark"] .home-banner-text {
+    color: var(--banner-color-dark, var(--banner-color, var(--primary)));
+  }
+
+  :root[data-theme="dark"] .home-icon[data-paint] .home-icon-mask {
+    display: block;
+  }
+
+  :root[data-theme="dark"] .home-icon[data-paint] img {
+    visibility: hidden;
+  }
+}
+
+@media screen and (max-width: 767.98px) {
+  :root[data-theme="dark"] .home-logo[data-paint-tall] .home-logo-mask {
+    display: block;
+  }
+
+  :root[data-theme="dark"] .home-logo[data-paint-tall] img {
+    visibility: hidden;
+  }
+}
+
+@media screen and (min-width: 768px) {
+  :root[data-theme="dark"] .home-logo[data-paint-wide] .home-logo-mask {
+    display: block;
+  }
+
+  :root[data-theme="dark"] .home-logo[data-paint-wide] img {
+    visibility: hidden;
+  }
+}
+
+/* El hueco de las tarjetas. Su alto mínimo es lo último que se encoge antes de que aparezca el scroll. */
+.home-area {
+  container-type: size;
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-height: 16rem;
+}
+
+/* Celular y tableta en vertical: 2 x 2. El ancho y el alto se limitan uno al otro para que la zona de la imagen no
+   quede ni muy alargada ni aplastada. */
+.home-grid {
+  --gap: clamp(0.625rem, 2cqw, 1rem);
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  width: min(100cqw, calc((100cqh - var(--gap)) * 0.78 + var(--gap)));
+  height: min(100cqh, calc((100cqw - var(--gap)) * 1.8 + var(--gap)));
+}
+
+/* Pantalla apaisada: una fila de 4 tarjetas verticales. */
+@media (orientation: landscape) and (min-width: 600px) {
+  .home-area {
+    min-height: 13rem;
+  }
+
+  .home-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
+    width: min(100cqw, calc(100cqh * 4 + var(--gap) * 3));
+    height: min(100cqh, calc((100cqw - var(--gap) * 3) / 4 * 2));
+  }
+}
+
+/* Con portada de fondo, lo que va suelto sobre ella (el pie, el aviso de regalos) se lee sobre azul casi negro. */
+body:has(main[data-home-bg]) > footer {
+  color: rgb(255 255 255 / 0.8);
+}
+
+body:has(main[data-home-bg]) [data-gift-notice] {
+  background-color: var(--surface);
+}
+
+/* Subpestañas que no caben: se deslizan, y el borde donde queda algo por ver se desvanece (sirve en claro y en oscuro,
+   porque es transparencia y no un color encima). */
+.sub-nav-fade[data-fade="right"] {
+  -webkit-mask-image: linear-gradient(to right, black calc(100% - 2.5rem), transparent);
+  mask-image: linear-gradient(to right, black calc(100% - 2.5rem), transparent);
+}
+
+.sub-nav-fade[data-fade="left"] {
+  -webkit-mask-image: linear-gradient(to right, transparent, black 2.5rem);
+  mask-image: linear-gradient(to right, transparent, black 2.5rem);
+}
+
+.sub-nav-fade[data-fade="both"] {
+  -webkit-mask-image: linear-gradient(to right, transparent, black 2.5rem, black calc(100% - 2.5rem), transparent);
+  mask-image: linear-gradient(to right, transparent, black 2.5rem, black calc(100% - 2.5rem), transparent);
 }

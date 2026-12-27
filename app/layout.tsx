@@ -27,6 +27,8 @@ import { TOUR_KEY } from "@/lib/tour/texts";
 import { VotePrompt } from "@/components/votes/vote-prompt";
 import { isVoteOpen } from "@/lib/config/vote";
 import { SiteHeader } from "@/components/nav/site-header";
+import { NavProvider } from "@/components/nav/nav-provider";
+import { getHomeBrand } from "@/lib/home/get-brand";
 import { PlayerNoticeBar } from "@/components/access/player-notice-bar";
 import { FeedbackButton } from "@/components/feedback/feedback-button";
 import type { GameSettings } from "@/lib/supabase/types";
@@ -90,6 +92,7 @@ export default async function RootLayout({
     accessState,
     requestHeaders,
     challenges,
+    brand,
   ] = await Promise.all([
     supabase.auth.getUser(),
     // La fuente de las cartas y la imagen base del sobre (para toda apertura sin imagen propia).
@@ -99,6 +102,8 @@ export default async function RootLayout({
     // Consulta aparte: si la migración de retos no está, solo el menú de retos
     // queda apagado (no la fuente de las cartas).
     getChallengesConfig(supabase),
+    // El ícono de Home de la barra (y, en /home, el resto de lo que sube el admin).
+    getHomeBrand(),
   ]);
 
   // Modo Cerrado: el middleware reescribe las rutas del juego a /aviso y marca
@@ -200,6 +205,7 @@ export default async function RootLayout({
                 <ChallengesProvider value={challenges}>
                 <EquippedCosmeticsProvider initial={myCosmetics}>
                 <TourProvider auto={tourPending} reward={betaReward}>
+                <NavProvider enabled={showChrome}>
                 <PlayerMat />
                 {showChrome && user && accessState.access_mode === "notice" && (
                   <PlayerNoticeBar
@@ -208,7 +214,7 @@ export default async function RootLayout({
                     returnText={accessState.notice_return_text}
                   />
                 )}
-                {showChrome && <SiteHeader />}
+                {showChrome && <SiteHeader homeIcon={{ url: brand.home_icon_url, paintDark: brand.home_icon_paint_dark }} />}
                 {showChrome && <GiftNotice />}
                 {showChrome && <MedalDelivery />}
                 {showChrome && <PatreonNotice />}
@@ -216,6 +222,7 @@ export default async function RootLayout({
                 <SiteFooter blocked={accessBlocked} closed={accessState.access_mode === "closed"} />
                 {showChrome && <FeedbackButton />}
                 {showChrome && <VotePrompt />}
+                </NavProvider>
                 </TourProvider>
                 </EquippedCosmeticsProvider>
                 </ChallengesProvider>

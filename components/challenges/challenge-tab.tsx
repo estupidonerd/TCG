@@ -2,9 +2,8 @@ import type { ReactNode } from "react";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getChallengesConfig } from "@/lib/challenges/get-config";
-import { arcadePath } from "@/lib/challenges/routes";
+import { fallbackFor } from "@/lib/nav/sections";
 import {
-  enabledTabs,
   tabBySlot,
   visibleBannerImage,
   visibleContentBelow,
@@ -17,7 +16,7 @@ import { ComingSoon } from "./coming-soon";
 
 // Página de una subpestaña de Arcade: su banner arriba y debajo su espacio de
 // contenido (lo que le pasen como children; si no hay nada, «Muy pronto»). Si la subpestaña está apagada, lleva a la
-// primera activa; si no hay ninguna, es un 404.
+// primera activa de su sección; si no hay ninguna, es un 404. La usan Arcade, la Tienda (Mercado) y la Forja (Taller).
 export async function ChallengeTab({
   slot,
   children,
@@ -39,8 +38,8 @@ export async function ChallengeTab({
   const config = await getChallengesConfig(supabase);
 
   if (config.label === "" || !config.enabled[slot]) {
-    const first = config.label === "" ? undefined : enabledTabs(config.enabled)[0];
-    if (first) redirect(arcadePath(first.path));
+    const fallback = fallbackFor(slot, config);
+    if (fallback) redirect(fallback);
     notFound();
   }
 

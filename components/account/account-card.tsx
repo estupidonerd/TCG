@@ -64,7 +64,7 @@ export function AccountCard({ user }: { user: User }) {
 
       <Link
         href="/cuenta/eliminar"
-        className="self-start text-xs font-semibold text-muted hover:text-primary hover:underline"
+        className="inline-flex min-h-11 items-center self-start text-xs font-semibold text-muted hover:text-primary hover:underline"
       >
         Eliminar mi cuenta
       </Link>
