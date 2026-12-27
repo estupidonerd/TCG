@@ -1,4 +1,4 @@
-// La carta de ejemplo de la plantilla de carta (/admin/ajustes): su forma y cómo se arma desde una fila de cards. La
+// La carta de ejemplo de la plantilla de carta (/admin/coleccion/diseno): su forma y cómo se arma desde una fila de cards. La
 // usan la página (la carta inicial) y la acción que carga la que se busca. Sin dependencias del servidor, para poder
 // importarla desde el formulario (solo el tipo) y desde la acción.
 
@@ -18,6 +18,9 @@ export type TemplateSampleCard = {
   chapter_info: string | null;
   artist: string | null;
   cardSet: SetFrame | null;
+  // Cuáles son su Género y su Rasgo: con esto la vista previa toma lo que se está editando de cada uno.
+  genreId: string | null;
+  traitId: string | null;
   genre: Pick<Genre, "color_hex" | "icon_url" | "frame_recolor" | "frame_color_hex"> | null;
   trait: Pick<Trait, "color_hex" | "icon_url"> | null;
   apply_art_template: boolean;
@@ -48,6 +51,8 @@ export function toSampleCard(
     display_line_3: card.display_line_3 as string | null,
     chapter_info: card.chapter_info as string | null,
     artist: card.artist as string | null,
+    genreId: (card.genre_id as string | null) ?? null,
+    traitId: (card.trait_id as string | null) ?? null,
     genre: card.genre_id ? (genresById.get(card.genre_id as string) ?? null) : null,
     trait: card.trait_id ? (traitsById.get(card.trait_id as string) ?? null) : null,
     apply_art_template: card.apply_art_template as boolean,

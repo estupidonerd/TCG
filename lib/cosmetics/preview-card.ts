@@ -64,7 +64,7 @@ export async function loadPlayerPreviewCard(supabase: SupabaseClient, userId: st
 }
 
 // Para el admin: la carta de ejemplo de siempre (la primera con imagen, las activas primero; la misma con la que
-// arranca la vista previa de la plantilla en /admin/ajustes).
+// arranca la vista previa de la plantilla en /admin/sitio/ajustes).
 export async function loadAdminPreviewCard(supabase: SupabaseClient): Promise<PreviewCard | null> {
   const shared = await loadShared(supabase);
   const { data } = await supabase

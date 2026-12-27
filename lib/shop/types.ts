@@ -65,7 +65,7 @@ export type LegendaryCycleRow = {
   card: { card_id: string; name: string; rarity: string; image_front_url: string | null; visible: boolean } | null;
   price: number;
   banner_url: string | null;
-  // El sobre con que se abre la compra (2.26): imagen propia del ciclo (nula = la base de /admin/ajustes o el degradado) y
+  // El sobre con que se abre la compra (2.26): imagen propia del ciclo (nula = la base de /admin/sitio/ajustes o el degradado) y
   // piel. Solo lo ve el admin: los jugadores no ven nada del sobre antes de comprar.
   pack_image_url: string | null;
   pack_skin: PackSkin;
@@ -81,7 +81,7 @@ export type ShopDelivery =
   | { pack_type_name: string; pack_image_url: string | null; skin: PackSkin; trade_default: TradeDefault; cards: RedeemedCard[] }
   // Una compra de carta (misteriosa o legendaria). En la legendaria puede traer extras (skin y dorso sorpresa).
   // La legendaria trae además el sobre en que se abre (2.26): la imagen YA resuelta (la del ciclo, si no la base de
-  // /admin/ajustes, si no nula = el degradado) y la piel del ciclo.
+  // /admin/sitio/ajustes, si no nula = el degradado) y la piel del ciclo.
   | { card: RedeemedCard; extras?: CosmeticBrief[]; pack_image_url?: string | null; skin?: PackSkin }
   | { cosmetic: CosmeticBrief }
   // Escudo u objeto de forja (este último trae su nombre e imagen).

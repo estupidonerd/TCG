@@ -1,4 +1,4 @@
-// Filas de la subida en masa de cartas (/admin/cards/subida-masa): el modelo de una fila, su validación (con
+// Filas de la subida en masa de cartas (/admin/coleccion/cartas/subida-masa): el modelo de una fila, su validación (con
 // las mismas reglas de card-fields.ts), los slugs repetidos y las ayudas para llenar rápido. Puro: sin React ni
 // Next, para poder probarlo con Node.
 

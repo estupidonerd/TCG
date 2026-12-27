@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { adminRedirects } from "./lib/admin/routes";
 import { legacyRedirects } from "./lib/nav/routes";
 
 // Se lee del mismo env var que usan los clientes de Supabase, en vez de
@@ -15,9 +16,9 @@ const nextConfig: NextConfig = {
     "/terminos": ["./docs/paginas-legales.md"],
   },
   // Rutas que cambiaron de sitio: redirección permanente (308) de cada ruta vieja y de sus subrutas a la nueva
-  // (ver lib/nav/routes.ts).
+  // (ver lib/nav/routes.ts las del jugador y lib/admin/routes.ts las del admin).
   async redirects() {
-    return legacyRedirects();
+    return [...legacyRedirects(), ...adminRedirects()];
   },
   experimental: {
     serverActions: {

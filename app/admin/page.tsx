@@ -1,49 +1,7 @@
 import Link from "next/link";
 import { requireAdminOrRedirect } from "@/lib/admin/require-admin";
+import { ADMIN_MENUS } from "@/lib/admin/routes";
 import { getAdminStats } from "./actions";
-
-const SECTIONS = [
-  {
-    href: "/admin/sets",
-    title: "Expansiones",
-    description: "Crear y editar sets de cartas.",
-  },
-  {
-    href: "/admin/cards",
-    title: "Cartas",
-    description: "Catálogo de cartas: imágenes, Género, Rasgo y Poder.",
-  },
-  {
-    href: "/admin/packs",
-    title: "Sobres",
-    description: "Tipos de sobre: cantidad de cartas y pesos por rareza.",
-  },
-  {
-    href: "/admin/codes",
-    title: "Códigos",
-    description: "Crear lotes, ver canjes por lote y editar códigos.",
-  },
-  {
-    href: "/admin/usuarios",
-    title: "Usuarios",
-    description: "Buscar jugadores y banearlos temporalmente.",
-  },
-  {
-    href: "/admin/feedback",
-    title: "Feedback",
-    description: "Fallas y sugerencias que enviaron los jugadores.",
-  },
-  {
-    href: "/admin/votos",
-    title: "Votos",
-    description: "Resultados de la votación de próximas actualizaciones.",
-  },
-  {
-    href: "/admin/ajustes",
-    title: "Ajustes",
-    description: "Dorso único de las cartas (pantalla e impresión).",
-  },
-];
 
 export default async function AdminHomePage() {
   // Repite el guard del layout: esta página llama directo a una acción
@@ -95,18 +53,28 @@ export default async function AdminHomePage() {
         ))}
       </div>
 
+      {/* Una tarjeta por menú, de la misma lista que el menú de arriba. */}
       <div className="grid gap-4 sm:grid-cols-2">
-        {SECTIONS.map((section) => (
-          <Link
-            key={section.href}
-            href={section.href}
-            className="rounded-lg border border-marca-noche/10 bg-white p-4 transition-colors hover:border-marca-violeta"
-          >
-            <h2 className="text-lg">{section.title}</h2>
-            <p className="mt-1 text-sm font-light text-marca-noche/70">
-              {section.description}
-            </p>
-          </Link>
+        {ADMIN_MENUS.map((menu) => (
+          <section key={menu.key} className="rounded-lg border border-marca-noche/10 bg-white p-4">
+            <h2 className="text-lg">
+              <Link href={menu.root} className="hover:text-marca-violeta">
+                {menu.label}
+              </Link>
+            </h2>
+            <ul className="mt-2 flex flex-wrap gap-2">
+              {menu.items.map((item) => (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    className="flex min-h-11 items-center rounded-lg border border-marca-noche/10 px-3 text-sm font-semibold text-marca-noche transition-colors hover:border-marca-violeta hover:text-marca-violeta"
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
         ))}
       </div>
     </div>

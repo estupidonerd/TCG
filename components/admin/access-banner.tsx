@@ -1,3 +1,4 @@
+import { ADMIN } from "@/lib/admin/routes";
 import Link from "next/link";
 import { getAccessState } from "@/lib/access/get-access-state";
 
@@ -21,7 +22,7 @@ export async function AccessBanner() {
       className={`flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 py-2 text-center text-sm font-bold ${mode.className}`}
     >
       <span>{`El juego está en modo ${mode.label}`}</span>
-      <Link href="/admin/portada/acceso" className="font-semibold underline underline-offset-2">
+      <Link href={ADMIN.acceso} className="font-semibold underline underline-offset-2">
         Cambiar
       </Link>
     </div>

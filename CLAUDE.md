@@ -148,10 +148,15 @@ modo oscuro están en el mismo archivo, apagados hasta que se active.
   propios (`--marca-*` o los que ya tienen); /admin también, por ahora.
 
 ## Menú del admin
-El menú de `/admin` está agrupado (`components/admin/admin-nav.tsx`: Inicio,
-Cartas, Códigos y regalos, Arcade, Comunidad, Sitio). Toda pantalla nueva del
-admin se agrega a un grupo del menú agrupado; si no encaja en ninguno,
-pregunta.
+El menú de `/admin` está agrupado: Inicio, Colección, Arcade, Mercado,
+Entregas, Comunidad y Sitio. Las rutas, el menú, las pestañas, las tarjetas de
+Inicio y las redirecciones salen de una sola lista, `lib/admin/routes.ts`:
+ninguna ruta del admin se escribe a mano en otro sitio. Toda pantalla nueva del
+admin se agrega a esa lista, en un grupo; si no encaja en ninguno, pregunta.
+Pestañas: `AdminTabs`. Secciones plegables: `CollapsibleSection`. Grupos de
+campos: `FieldGroup`. Botones: `SubmitButton` y `SecondaryButton`; lo que
+guarda dice «Guardar» y «Aplicar» es solo para acciones en masa. Toda pantalla
+que lea con la service_role comprueba el rol ella misma.
 
 ## Medidas de impresión
 Carta final 63 x 88 mm. Bloque imprimible 63 x 176 mm: frente abajo en
@@ -165,7 +170,7 @@ Al terminar cualquier tarea, actualiza ESTADO.md con lo que cambió.
 - Toda función nueva de Postgres que dependa de la hora usa `game_now()`,
   nunca `now()`. `game_now()` devuelve `now()` exacto en producción y solo se
   desplaza en el proyecto de Pruebas (ver el reloj de pruebas en
-  /admin/ajustes, visible únicamente con `NEXT_PUBLIC_APP_ENV=test`).
+  /admin/sitio/ajustes, visible únicamente con `NEXT_PUBLIC_APP_ENV=test`).
 - Nunca se corrige nada a mano en el SQL Editor de Pruebas: una corrección es
   una migración nueva, igual que en producción. Los datos de ejemplo salen de
   `supabase/seed-pruebas.sql`, que solo se corre en Pruebas.

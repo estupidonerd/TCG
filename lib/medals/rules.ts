@@ -1,4 +1,4 @@
-// Reglas de las medallas automáticas (1.3). Un registro por tipo: el formulario de /admin/medallas se arma solo a partir
+// Reglas de las medallas automáticas (1.3). Un registro por tipo: el formulario de /admin/comunidad/medallas se arma solo a partir
 // de aquí (cada tipo declara sus campos) y la validación sale del mismo lugar. La base tiene su espejo en
 // medal_rule_trigger, medal_rule_valid y medal_rule_met (migración 20261108000000_medals): sumar un tipo nuevo es una
 // entrada aquí y una rama allá. Las de historial (1.3.B) sacan su cifra de medal_metric.

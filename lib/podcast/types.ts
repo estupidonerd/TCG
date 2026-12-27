@@ -1,4 +1,4 @@
-// Tipos compartidos entre las Server Actions de /admin/podcast y sus pantallas.
+// Tipos compartidos entre las Server Actions de /admin/arcade/podcast y sus pantallas.
 import type { RowError } from "./import-parse";
 
 export type ImportSummaryItem = {

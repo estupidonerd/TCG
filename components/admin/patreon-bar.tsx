@@ -1,5 +1,6 @@
+import { ADMIN } from "@/lib/admin/routes";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { requireAdminOrRedirect } from "@/lib/admin/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const STALE_DAYS = 31;
@@ -7,11 +8,7 @@ const STALE_DAYS = 31;
 // El aviso de Patreon arriba de TODAS las pantallas del admin: cuánto hay por resolver y si el CSV está viejo. Solo
 // avisa. Si no se puede leer (por ejemplo, la migración todavía no está), no muestra nada.
 export async function PatreonBar() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return null;
+  const { user } = await requireAdminOrRedirect();
   const { data, error } = await createAdminClient().rpc("admin_patron_bar", { p_admin_id: user.id });
   if (error || !data) return null;
   const bar = data as { pending: number; conflicts: number; csv_days: number | null };
@@ -33,7 +30,7 @@ export async function PatreonBar() {
       }`}
     >
       <span>{parts.join(" ")}</span>
-      <Link href="/admin/patreon" className="font-semibold underline underline-offset-2">
+      <Link href={ADMIN.patreon} className="font-semibold underline underline-offset-2">
         Ir a Patreon
       </Link>
     </div>
