@@ -1,4 +1,4 @@
-// Nombres de los campos de los formularios de Géneros y Rasgos de /admin/ajustes. Los usan los componentes y las
+// Nombres de los campos de los formularios de Géneros y Rasgos de /admin/coleccion/diseno. Los usan los componentes y las
 // pruebas; updateGenres, updateTraits y parseGenreFrame leen estos mismos nombres.
 //
 //   Géneros: icon_<id> (archivo), color_<id> (#rrggbb o vacío), frame_recolor_<id> (casilla: "on" solo si está

@@ -5,7 +5,7 @@ import { usePackBaseImage } from "@/components/providers/pack-base-image-provide
 import { nextPackImage } from "@/lib/packs/image-rules";
 
 // La imagen de la cara de un sobre cerrado, en un solo lugar para todas las pantallas: la propia, si no la base de
-// /admin/ajustes, si no nula (quien la usa dibuja el degradado con el emoji). Si una no carga, pasa a la siguiente.
+// /admin/sitio/ajustes, si no nula (quien la usa dibuja el degradado con el emoji). Si una no carga, pasa a la siguiente.
 // `imgProps` va en el <img>, con key={url} para que cada intento sea un elemento nuevo.
 export function usePackImage(own: string | null | undefined) {
   const base = usePackBaseImage();

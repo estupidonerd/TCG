@@ -17,6 +17,8 @@ test("la carta de ejemplo trae su género, rasgo y el marco de su expansión", (
   const c = toSampleCard(row, new Map([["g1", genre]]), new Map([["t1", trait]]), frames);
   assert.equal(c.id, "c1");
   assert.equal(c.name, "Luz");
+  assert.equal(c.genreId, "g1");
+  assert.equal(c.traitId, "t1");
   assert.equal(c.genre, genre);
   assert.equal(c.trait, trait);
   assert.equal(c.cardSet?.frame_mode, "none");
@@ -28,6 +30,7 @@ test("sin género, rasgo ni marco de expansión quedan en null", () => {
   const c = toSampleCard({ ...row, genre_id: null, trait_id: "no-existe", set_id: "otra" }, new Map(), new Map(), {});
   assert.equal(c.genre, null);
   assert.equal(c.trait, null);
+  assert.equal(c.genreId, null);
   assert.equal(c.cardSet, null);
 });
 

@@ -51,13 +51,14 @@ export function ImageUploadField({
             </span>
           )}
         </div>
-        <div className="flex flex-col gap-1">
+        {/* min-w-0 y w-full: el selector de archivo no empuja la página en pantallas angostas. */}
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
           <input
             type="file"
             name={name}
             accept={accept}
             onChange={handleChange}
-            className="text-sm text-marca-noche file:mr-2 file:rounded file:border-0 file:bg-marca-violeta file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-white"
+            className="w-full min-w-0 text-sm text-marca-noche file:mr-2 file:rounded file:border-0 file:bg-marca-violeta file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-white"
           />
           {hint && <span className="text-xs text-marca-noche/60">{hint}</span>}
         </div>

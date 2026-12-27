@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 
 // Columna de la vista previa de una carta en el admin. En pantalla ancha (lg) queda fija mientras se baja por los
 // controles; por debajo de lg va como último elemento, sin fijar.
-export function StickyPreview({ children }: { children: ReactNode }) {
-  return <div className="flex flex-col gap-2 lg:sticky lg:top-6 lg:self-start">{children}</div>;
+export function StickyPreview({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <div className={`flex flex-col gap-2 lg:sticky lg:top-6 lg:self-start ${className}`}>{children}</div>;
 }
 
 // Espacio que la columna fija gasta además de la carta: margen superior (1,5 rem), pestañas o selector con su texto,

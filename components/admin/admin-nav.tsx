@@ -4,80 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { ADMIN_HOME, ADMIN_MENUS, adminMenuOf, isAdminActive } from "@/lib/admin/routes";
+import { useScrollFade } from "./use-scroll-fade";
 
-type NavItem = { href: string; label: string };
-type NavGroup = { key: string; label: string; items: NavItem[] };
-
-// Menú agrupado del admin. Las rutas son las de siempre; esto solo las ordena.
-// Toda pantalla nueva del admin se agrega a un grupo de aquí; si no encaja en
-// ninguno, se pregunta. Un grupo sin elementos no se muestra, así que lo que
-// todavía no existe (Arcade 2.0) simplemente no está en la lista: se suma
-// cuando se construya.
-const HOME: NavItem = { href: "/admin", label: "Inicio" };
-
-const GROUPS: NavGroup[] = [
-  {
-    key: "cartas",
-    label: "Cartas",
-    items: [
-      { href: "/admin/cards", label: "Cartas" },
-      { href: "/admin/sets", label: "Expansiones" },
-      { href: "/admin/packs", label: "Tipos de sobre" },
-    ],
-  },
-  {
-    key: "codigos",
-    label: "Códigos y regalos",
-    items: [
-      { href: "/admin/codes", label: "Códigos" },
-      { href: "/admin/regalos", label: "Regalos" },
-      { href: "/admin/sobres-automaticos", label: "Sobres automáticos" },
-    ],
-  },
-  {
-    key: "arcade",
-    label: "Arcade",
-    items: [
-      { href: "/admin/monedas", label: "Monedas" },
-      { href: "/admin/podcast", label: "Podcast" },
-      { href: "/admin/retos", label: "Banners y pestañas" },
-    ],
-  },
-  {
-    key: "comunidad",
-    label: "Comunidad",
-    items: [
-      { href: "/admin/usuarios", label: "Usuarios" },
-      { href: "/admin/patreon", label: "Patreon" },
-      { href: "/admin/medallas", label: "Medallas" },
-      { href: "/admin/titulos", label: "Títulos de medallas" },
-      { href: "/admin/feedback", label: "Feedback" },
-      { href: "/admin/votos", label: "Votos" },
-    ],
-  },
-  {
-    key: "sitio",
-    label: "Sitio",
-    items: [
-      { href: "/admin/portada", label: "Portada" },
-      { href: "/admin/ajustes", label: "Ajustes" },
-      { href: "/admin/premio-beta", label: "Premio de la beta" },
-    ],
-  },
-];
-
-const VISIBLE_GROUPS = GROUPS.filter((g) => g.items.length > 0);
-
-function isActive(pathname: string, href: string) {
-  if (href === "/admin") return pathname === "/admin";
-  return pathname === href || pathname.startsWith(`${href}/`);
-}
-
-function activeGroupKey(pathname: string) {
-  return (
-    VISIBLE_GROUPS.find((g) => g.items.some((i) => isActive(pathname, i.href)))?.key ?? null
-  );
-}
+// El menú sale de lib/admin/routes.ts: toda pantalla nueva se agrega allí, a un grupo; si no encaja, se pregunta.
+const MENU_WIDTH = 200;
 
 function Chevron({ open }: { open: boolean }) {
   return (
@@ -95,21 +26,37 @@ function Chevron({ open }: { open: boolean }) {
 // arriba, la barra de escritorio.
 export function AdminNav() {
   const pathname = usePathname();
-  const activeKey = activeGroupKey(pathname);
+  const activeKey = adminMenuOf(pathname)?.key ?? null;
 
   const [signingOut, setSigningOut] = useState(false);
   const [openGroup, setOpenGroup] = useState<string | null>(null); // escritorio
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileGroup, setMobileGroup] = useState<string | null>(activeKey); // celular (acordeón)
 
+  // Escritorio: dónde cae el desplegable y si el renglón de menús tiene algo sin ver.
+  const [menuLeft, setMenuLeft] = useState(0);
   const navRef = useRef<HTMLElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const rowRef = useRef<HTMLDivElement>(null);
+  const fade = useScrollFade(rowRef);
   const lastTrigger = useRef<HTMLElement | null>(null);
 
   // Al cambiar de pantalla se cierra todo y el celular abre el grupo activo.
   useEffect(() => {
     setOpenGroup(null);
     setMobileOpen(false);
-    setMobileGroup(activeGroupKey(pathname));
+    setMobileGroup(adminMenuOf(pathname)?.key ?? null);
+  }, [pathname]);
+
+  // El grupo en el que se está, a la vista aunque el renglón se deslice.
+  useEffect(() => {
+    const row = rowRef.current;
+    const active = row?.querySelector<HTMLElement>('[data-active="true"]');
+    if (!row || !active) return;
+    const box = row.getBoundingClientRect();
+    const item = active.getBoundingClientRect();
+    if (item.right > box.right - 40) row.scrollLeft += item.right - box.right + 40;
+    else if (item.left < box.left) row.scrollLeft -= box.left - item.left + 40;
   }, [pathname]);
 
   // Clic o toque fuera, y Escape.
@@ -159,80 +106,101 @@ export function AdminNav() {
   return (
     <nav ref={navRef} aria-label="Menú del admin" className="relative border-b border-marca-noche/10 bg-white">
       {/* ---------- Escritorio (745 px o más) ---------- */}
-      <div className="mx-auto hidden max-w-5xl items-center gap-x-1 px-4 py-2 min-[745px]:flex">
+      <div ref={barRef} className="relative mx-auto hidden max-w-5xl items-center gap-x-1 px-4 py-1.5 min-[745px]:flex">
         <span className="mr-2 hidden text-sm font-bold uppercase tracking-wide text-marca-noche/60 min-[900px]:inline">
           Admin
         </span>
 
-        <Link
-          href={HOME.href}
-          onClick={closeAll}
-          aria-current={isActive(pathname, HOME.href) ? "page" : undefined}
-          className={`${linkBase} flex min-h-10 items-center ${linkState(isActive(pathname, HOME.href))}`}
-        >
-          {HOME.label}
-        </Link>
-
-        {VISIBLE_GROUPS.map((group, index) => {
-          const open = openGroup === group.key;
-          // El último grupo abre hacia la izquierda para no salirse de la pantalla.
-          const alignRight = index === VISIBLE_GROUPS.length - 1;
-          const groupActive = activeKey === group.key;
-          return (
-            <div
-              key={group.key}
-              className="relative"
-              onBlur={(e) => {
-                // Al salir con el teclado del grupo, se cierra.
-                if (open && !e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                  setOpenGroup(null);
-                }
-              }}
+        {/* Los menús van en un renglón que se desliza si no caben. El desplegable cuelga de la barra, no del renglón,
+            para que no quede recortado; los degradados comparten celda con el renglón. */}
+        <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)]">
+          <div
+            ref={rowRef}
+            onScroll={() => setOpenGroup(null)}
+            className="flex min-w-0 gap-x-0.5 overflow-x-auto py-1 [grid-area:1/1] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            <Link
+              href={ADMIN_HOME.href}
+              onClick={closeAll}
+              aria-current={isAdminActive(ADMIN_HOME.href, pathname) ? "page" : undefined}
+              className={`${linkBase} flex min-h-10 shrink-0 items-center max-[899px]:px-2 ${linkState(isAdminActive(ADMIN_HOME.href, pathname))}`}
             >
-              <button
-                type="button"
-                aria-expanded={open}
-                aria-controls={`admin-menu-${group.key}`}
-                onClick={(e) => {
-                  lastTrigger.current = e.currentTarget;
-                  setOpenGroup(open ? null : group.key);
-                }}
-                className={`${linkBase} flex min-h-10 items-center gap-1.5 ${linkState(groupActive)} ${open ? "bg-marca-noche/5" : ""}`}
-              >
-                {group.label}
-                <Chevron open={open} />
-              </button>
-              {open && (
-                <ul
-                  id={`admin-menu-${group.key}`}
-                  className={`absolute top-full z-30 mt-1 min-w-48 rounded-lg border border-marca-noche/10 bg-white p-1 shadow-lg ${alignRight ? "right-0" : "left-0"}`}
+              {ADMIN_HOME.label}
+            </Link>
+
+            {ADMIN_MENUS.map((group) => {
+              const open = openGroup === group.key;
+              const groupActive = activeKey === group.key;
+              return (
+                <div
+                  key={group.key}
+                  className="shrink-0"
+                  onBlur={(e) => {
+                    // Al salir con el teclado del grupo, se cierra.
+                    if (open && !e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                      setOpenGroup(null);
+                    }
+                  }}
                 >
-                  {group.items.map((item) => {
-                    const active = isActive(pathname, item.href);
-                    return (
-                      <li key={item.href}>
-                        <Link
-                          href={item.href}
-                          onClick={closeAll}
-                          aria-current={active ? "page" : undefined}
-                          className={`${linkBase} flex min-h-10 items-center whitespace-nowrap ${linkState(active)}`}
-                        >
-                          {item.label}
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
-          );
-        })}
+                  <button
+                    type="button"
+                    data-active={groupActive}
+                    aria-expanded={open}
+                    aria-controls={`admin-menu-${group.key}`}
+                    onClick={(e) => {
+                      lastTrigger.current = e.currentTarget;
+                      const bar = barRef.current;
+                      if (bar) {
+                        const left = e.currentTarget.getBoundingClientRect().left - bar.getBoundingClientRect().left;
+                        setMenuLeft(Math.max(8, Math.min(left, bar.clientWidth - MENU_WIDTH)));
+                      }
+                      setOpenGroup(open ? null : group.key);
+                    }}
+                    className={`${linkBase} flex min-h-10 items-center gap-1 max-[899px]:px-2 ${linkState(groupActive)} ${open ? "bg-marca-noche/5" : ""}`}
+                  >
+                    {group.label}
+                    <Chevron open={open} />
+                  </button>
+                  {open && (
+                    <ul
+                      id={`admin-menu-${group.key}`}
+                      style={{ left: menuLeft }}
+                      className="absolute z-30 mt-1 min-w-48 rounded-lg border border-marca-noche/10 bg-white p-1 shadow-lg"
+                    >
+                      {group.items.map((item) => {
+                        const active = isAdminActive(item.href, pathname);
+                        return (
+                          <li key={item.href}>
+                            <Link
+                              href={item.href}
+                              onClick={closeAll}
+                              aria-current={active ? "page" : undefined}
+                              className={`${linkBase} flex min-h-10 items-center ${linkState(active)}`}
+                            >
+                              {item.label}
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          {(fade === "left" || fade === "both") && (
+            <span aria-hidden="true" className="pointer-events-none z-10 w-10 justify-self-start bg-gradient-to-r from-white to-transparent [grid-area:1/1]" />
+          )}
+          {(fade === "right" || fade === "both") && (
+            <span aria-hidden="true" className="pointer-events-none z-10 w-10 justify-self-end bg-gradient-to-l from-white to-transparent [grid-area:1/1]" />
+          )}
+        </div>
 
         <button
           type="button"
           onClick={handleLogout}
           disabled={signingOut}
-          className="ml-auto min-h-10 touch-manipulation whitespace-nowrap rounded-md px-3 text-sm font-medium text-marca-rojo hover:underline disabled:opacity-60"
+          className="min-h-10 shrink-0 touch-manipulation whitespace-nowrap rounded-md px-3 text-sm font-medium text-marca-rojo hover:underline disabled:opacity-60 max-[899px]:px-2"
         >
           {logoutLabel}
         </button>
@@ -275,15 +243,15 @@ export function AdminNav() {
         {mobileOpen && (
           <div id="admin-menu-movil" className="border-t border-marca-noche/10 px-3 pb-3 pt-2">
             <Link
-              href={HOME.href}
+              href={ADMIN_HOME.href}
               onClick={closeAll}
-              aria-current={isActive(pathname, HOME.href) ? "page" : undefined}
-              className={`${linkBase} flex min-h-11 items-center ${linkState(isActive(pathname, HOME.href))}`}
+              aria-current={isAdminActive(ADMIN_HOME.href, pathname) ? "page" : undefined}
+              className={`${linkBase} flex min-h-11 items-center ${linkState(isAdminActive(ADMIN_HOME.href, pathname))}`}
             >
-              {HOME.label}
+              {ADMIN_HOME.label}
             </Link>
 
-            {VISIBLE_GROUPS.map((group) => {
+            {ADMIN_MENUS.map((group) => {
               const open = mobileGroup === group.key;
               const groupActive = activeKey === group.key;
               return (
@@ -306,7 +274,7 @@ export function AdminNav() {
                       className="mb-1 ml-3 border-l border-marca-noche/10 pl-2"
                     >
                       {group.items.map((item) => {
-                        const active = isActive(pathname, item.href);
+                        const active = isAdminActive(item.href, pathname);
                         return (
                           <li key={item.href}>
                             <Link

@@ -154,5 +154,5 @@ export function extraOptionLabel(c: { name: string; active: boolean; item: { pri
 
 export function extraChoiceWarning(c: { name: string; active: boolean } | null | undefined): string | null {
   if (!c || c.active) return null;
-  return `«${c.name}» está apagado: no se entregará al comprar mientras siga apagado. Enciéndelo en «Skins y dorsos».`;
+  return `«${c.name}» está apagado: no se entregará al comprar mientras siga apagado. Enciéndelo en Mercado > Estilos.`;
 }

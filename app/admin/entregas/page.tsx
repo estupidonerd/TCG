@@ -1,0 +1,7 @@
+import { redirect } from "next/navigation";
+import { ADMIN_MENUS } from "@/lib/admin/routes";
+
+// La raíz del menú solo es la puerta a su primer elemento.
+export default function EntregasPage() {
+  redirect(ADMIN_MENUS.find((menu) => menu.key === "entregas")!.items[0].href);
+}

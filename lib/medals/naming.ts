@@ -1,4 +1,4 @@
-// La vista previa de los nombres de una familia en /admin/medallas. Es el espejo de medal_family_recompute (migración
+// La vista previa de los nombres de una familia en /admin/comunidad/medallas. Es el espejo de medal_family_recompute (migración
 // 20261115000000): quien manda es la base, que los recalcula al guardar. «[título] [familia] [número]»; dentro de cada
 // grupo (desde un nivel que empieza un título hasta el siguiente que empieza otro) el primero va sin número.
 import { levelNumber } from "./tint.ts";

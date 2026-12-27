@@ -20,6 +20,7 @@ export function IconTileField({
   initialUrl,
   color,
   size = "md",
+  onChange,
 }: {
   name: string;
   // Nombre del género o rasgo, para el lector de pantalla.
@@ -27,6 +28,8 @@ export function IconTileField({
   initialUrl: string | null;
   color?: string | null;
   size?: "md" | "lg";
+  // Opcional: avisa con una dirección local del archivo recién elegido (o null si se quitó), para vistas en vivo.
+  onChange?: (url: string | null) => void;
 }) {
   const [chosenUrl, setChosenUrl] = useState<string | null>(null);
   const chosenRef = useRef<string | null>(null);
@@ -42,6 +45,7 @@ export function IconTileField({
     if (chosenRef.current) URL.revokeObjectURL(chosenRef.current);
     chosenRef.current = file ? URL.createObjectURL(file) : null;
     setChosenUrl(chosenRef.current);
+    onChange?.(chosenRef.current);
   };
 
   const url = chosenUrl ?? initialUrl;

@@ -121,7 +121,7 @@ export default async function RootLayout({
   // reglas de legibilidad de globals.css. Sale de la MISMA lectura de arriba: no añade ninguna consulta.
   const hasMat = equippedFrom(myCosmetics).matUrl !== null;
 
-  // La fuente del nombre la sube el admin desde /admin/ajustes (no un
+  // La fuente del nombre la sube el admin desde /admin/sitio/ajustes (no un
   // asset del proyecto): se inyecta acá como @font-face apuntando a esa
   // URL pública, así un cambio de fuente se aplica a todo el juego al
   // instante, sin tocar código ni redesplegar. Sin fuente propia todavía,

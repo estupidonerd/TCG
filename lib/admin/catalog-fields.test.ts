@@ -59,7 +59,7 @@ test("con o sin ícono nuevo el campo icon_<id> viaja: vacío (tamaño 0) sin í
 
 // updateGenres y updateTraits leen los campos con estos nombres: se comprueba en el propio código del servidor.
 test("updateGenres y updateTraits leen los mismos nombres de campo", () => {
-  const src = readFileSync(new URL("../../app/admin/ajustes/actions.ts", import.meta.url), "utf8");
+  const src = readFileSync(new URL("../../app/admin/sitio/ajustes/actions.ts", import.meta.url), "utf8");
   const genres = src.slice(src.indexOf("export async function updateGenres"), src.indexOf("export async function updateTraits"));
   const traits = src.slice(src.indexOf("export async function updateTraits"), src.indexOf("function parsePercent"));
   assert.ok(genres.includes("formData.get(`color_${id}`)"), "updateGenres lee color_<id>");

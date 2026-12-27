@@ -12,7 +12,7 @@ viste en pantalla y avísale a Claude con eso.
   no la de un jugador real) y la cuenta **admin**. Conviene usar dos
   navegadores o una ventana privada para no mezclar sesiones.
 - Un **código de canje de prueba** sin usar. Si no tienes uno, créalo con la
-  cuenta admin en `/admin/codes` (un lote de 1 código, de un sobre cualquiera)
+  cuenta admin en `/admin/entregas/codigos` (un lote de 1 código, de un sobre cualquiera)
   y cópialo. Úsalo solo con la cuenta de prueba: la carta que salga queda en
   esa colección.
 - Abre las herramientas del navegador solo si algo falla; si no, no hace falta.
@@ -30,8 +30,8 @@ viste en pantalla y avísale a Claude con eso.
 | 5 | Ve a `/coleccion`. | Las cartas que acabas de abrir aparecen en la colección con la cantidad correcta. Abre una carta: el detalle se ve completo sobre fondo oscuro y el brillo pasa una vez al tocarla. |
 | 6 | Ve a `/intercambios`. | La bandeja carga (vacía o con ofertas) sin error. |
 | 7 | Desde `/intercambios`, entra a crear una oferta nueva (`/intercambios/nuevo`). | Carga el formulario con la lista de tus cartas y la forma de elegir al otro jugador (un contacto o su código de jugador). **No hace falta enviar la oferta**; si quieres probarla de punta a punta, hazlo con una segunda cuenta de prueba y verifica que la oferta llegue a su bandeja. |
-| 8 | Cierra sesión y entra con la cuenta **admin**. Abre `/admin`. | Carga el panel con los totales (usuarios registrados, códigos canjeados, cartas en circulación, mazos, intercambios completados) y el menú de admin con todas sus secciones. |
-| 9 | Con la cuenta admin abre `/admin/ajustes`. | Se ve el dorso, la plantilla, géneros y rasgos. **La sección «Reloj de pruebas» NO debe aparecer en producción.** Si aparece, detente: `NEXT_PUBLIC_APP_ENV` está mal puesta en producción. |
+| 8 | Cierra sesión y entra con la cuenta **admin**. Abre `/admin`. | Carga el panel con los totales (usuarios registrados, códigos canjeados, cartas en circulación, mazos, intercambios completados) y los seis menús del admin (Colección, Arcade, Mercado, Entregas, Comunidad, Sitio). |
+| 9 | Con la cuenta admin abre `/admin/sitio/ajustes` y `/admin/coleccion/diseno`. | En Ajustes, las reglas, las imágenes base (con los dorsos) y Ayuda; en Diseño, géneros, rasgos y la plantilla con su vista previa. **La sección «Reloj de pruebas» NO debe aparecer en producción.** Si aparece, detente: `NEXT_PUBLIC_APP_ENV` está mal puesta en producción. |
 | 10 | Con la cuenta **normal**, intenta abrir `/admin`. | Te manda al inicio; no ves el panel. |
 
 ## Cierre

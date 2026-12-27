@@ -24,7 +24,7 @@ export function packImageFileError(file: { type: string; size: number }): string
 }
 
 // El orden del sobre cuando no tiene imagen propia (el mismo de /canjear): a) la imagen propia (la del tipo de sobre o la del
-// ciclo de la legendaria), b) la imagen base de /admin/ajustes (game_settings.pack_image_url), c) el degradado violeta y rojo
+// ciclo de la legendaria), b) la imagen base de /admin/sitio/ajustes (game_settings.pack_image_url), c) el degradado violeta y rojo
 // con emoji. La base de datos entrega ya resuelto a) o b); esto sirve para dibujar la vista previa del admin.
 export type PackImageSource = "own" | "base" | "gradient";
 

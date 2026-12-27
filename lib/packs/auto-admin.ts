@@ -1,4 +1,4 @@
-// Lo que comparten las pantallas y las acciones de /admin/sobres-automaticos: correos pegados, validación del
+// Lo que comparten las pantallas y las acciones de /admin/entregas/automaticos: correos pegados, validación del
 // formulario, textos y filtros. Puro (sin React ni red) para poder probarlo.
 
 import { TIER_LABELS, isTier, type PatronTier } from "../patreon/shared.ts";

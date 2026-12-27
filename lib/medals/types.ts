@@ -80,7 +80,7 @@ export type MedalStatus = { header: HeaderMedal | null; unseen: UnseenMedal[] };
 // La medalla destacada de otro jugador (get_featured_medals).
 export type FeaturedMedal = { user_id: string; medal_id: string; name: string; icon_url: string | null } & MedalColor;
 
-// Una medalla de un jugador vista desde el admin (/admin/usuarios).
+// Una medalla de un jugador vista desde el admin (/admin/comunidad/usuarios).
 export type AdminUserMedal = {
   medal_id: string;
   name: string;
@@ -91,7 +91,7 @@ export type AdminUserMedal = {
   note: string | null;
 };
 
-// Una medalla manual y activa que se puede otorgar desde /admin/usuarios.
+// Una medalla manual y activa que se puede otorgar desde /admin/comunidad/usuarios.
 export type GivableMedal = { id: string; name: string; has_reward_card: boolean };
 
 // En /medallas, para quien no la ha ganado: visible (con su progreso), secreta (solo el ícono) u oculta (no sale).
