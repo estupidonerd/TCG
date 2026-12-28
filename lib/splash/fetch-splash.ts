@@ -14,8 +14,8 @@ export async function fetchActiveSplash(): Promise<PublicSplash | null> {
     const response = await fetch(`${url}/rest/v1/rpc/get_active_splash`, {
       method: "POST",
       headers: {
+        // La clave va solo en apikey: las nuevas (sb_publishable_) no son JWT y no van en Authorization.
         apikey: key,
-        Authorization: `Bearer ${key}`,
         "Content-Type": "application/json",
       },
       body: "{}",

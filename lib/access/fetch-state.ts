@@ -14,8 +14,8 @@ export async function fetchAccessState(): Promise<AccessState | null> {
     const response = await fetch(`${url}/rest/v1/rpc/get_public_access_state`, {
       method: "POST",
       headers: {
+        // La clave va solo en apikey: las nuevas (sb_publishable_) no son JWT y no van en Authorization.
         apikey: key,
-        Authorization: `Bearer ${key}`,
         "Content-Type": "application/json",
       },
       body: "{}",
