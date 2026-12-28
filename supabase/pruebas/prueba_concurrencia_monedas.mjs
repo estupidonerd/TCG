@@ -23,14 +23,21 @@
 // OJO: úsalo SOLO con el proyecto de PRUEBAS, nunca con producción.
 // ============================================================================
 
+const REF_PRUEBAS = "dguimetwwshozrecntru";
+const REF_PRODUCCION = "fleebvxuaiqvdxlgcigm";
 const URL_BASE = (process.env.PRUEBAS_URL ?? "").replace(/\/$/, "");
 const KEY = process.env.PRUEBAS_SERVICE_KEY ?? "";
 if (!URL_BASE || !KEY) {
   console.error("Faltan PRUEBAS_URL y PRUEBAS_SERVICE_KEY (variables de entorno). Mira el comienzo de este archivo.");
   process.exit(1);
 }
+if (URL_BASE.includes(REF_PRODUCCION) || !URL_BASE.includes(REF_PRUEBAS)) {
+  console.error("La dirección no es la del proyecto de PRUEBAS. No se hizo nada.");
+  process.exit(1);
+}
 
-const headers = { apikey: KEY, Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" };
+// La clave vieja (un JWT, empieza por eyJ) va también en Authorization; la nueva (sb_secret_) solo en apikey.
+const headers = { apikey: KEY, ...(KEY.startsWith("eyJ") ? { Authorization: `Bearer ${KEY}` } : {}), "Content-Type": "application/json" };
 const rest = async (method, path, body, extra = {}) => {
   const res = await fetch(`${URL_BASE}/rest/v1/${path}`, { method, headers: { ...headers, ...extra }, body: body === undefined ? undefined : JSON.stringify(body) });
   const text = await res.text();
@@ -54,15 +61,25 @@ if (!users?.length) users = (await rest("GET", "profiles?select=id&order=created
 if (!users?.length) { console.error("No hay ninguna cuenta en Pruebas."); process.exit(1); }
 const user = users[0].id;
 
-const walletBefore = (await rest("GET", `user_wallets?select=balance&user_id=eq.${user}`)).json?.[0] ?? null;
-const itemsBefore = (await rest("GET", `user_items?select=item_key,quantity&user_id=eq.${user}`)).json ?? [];
+const leer = async (path) => {
+  const r = await rest("GET", path);
+  if (!r.ok) { console.error(`No se pudo leer la cuenta antes de empezar. No se cambió nada. ${r.text}`); process.exit(1); }
+  return r.json;
+};
+const walletBefore = (await leer(`user_wallets?select=balance&user_id=eq.${user}`))[0] ?? null;
+const itemsBefore = await leer(`user_items?select=item_key,quantity&user_id=eq.${user}`);
 const balance = async () => (await rest("GET", `user_wallets?select=balance&user_id=eq.${user}`)).json?.[0]?.balance ?? 0;
-const base = await balance();
+let base = 0;
+console.log(`Saldo de la cuenta antes de la prueba: ${walletBefore?.balance ?? "sin saldo"}`);
 
 const spend = (amount, key) => rpc("spend_coins", { p_user_id: user, p_amount: amount, p_reason: "shop_purchase", p_ref_type: TAG, p_ref_id: run, p_idem_key: key });
 const grant = (amount, key) => rpc("grant_coins", { p_user_id: user, p_amount: amount, p_reason: "admin_gift", p_ref_type: TAG, p_ref_id: run, p_idem_key: key });
 
 try {
+  // La prueba necesita partir de saldo 0: se pone en esta cuenta (sin movimiento en el libro) y se devuelve en el finally.
+  if (walletBefore && !(await rest("PATCH", `user_wallets?user_id=eq.${user}`, { balance: 0 })).ok) throw new Error("No se pudo poner el saldo en 0.");
+  base = await balance();
+
   // 1. Dos gastos de 60 con saldo 100.
   await grant(100, `${TAG}-${run}-a`);
   const b1 = await balance();
@@ -99,6 +116,15 @@ try {
   check("Tres entregas de 1 con máximo 2 a la vez: el objeto queda en", 2, cantidad);
   check("…una falla con limite_alcanzado", 1, tres.filter((r) => !r.ok && /limite_alcanzado/.test(r.text)).length);
 } finally {
+  // Primero el saldo original, pase lo que pase. Si no se puede, se dice cuál era.
+  try {
+    const r = walletBefore
+      ? await rest("PATCH", `user_wallets?user_id=eq.${user}`, { balance: walletBefore.balance })
+      : await rest("DELETE", `user_wallets?user_id=eq.${user}`);
+    if (!r.ok) throw new Error(r.text);
+  } catch (error) {
+    console.error(`OJO: no se pudo devolver el saldo. Era ${walletBefore?.balance ?? "sin saldo"}. ${error.message}`);
+  }
   // Limpieza: se borra todo lo de esta prueba y se restaura lo que había.
   await rest("DELETE", `coin_ledger?user_id=eq.${user}&ref_type=eq.${TAG}`);
   await rest("DELETE", `item_ledger?user_id=eq.${user}&reason=eq.${TAG}`);
@@ -106,8 +132,6 @@ try {
   for (const it of itemsBefore.filter((i) => i.item_key === "shield")) {
     await rest("POST", "user_items", { user_id: user, item_key: it.item_key, quantity: it.quantity });
   }
-  if (walletBefore) await rest("PATCH", `user_wallets?user_id=eq.${user}`, { balance: walletBefore.balance });
-  else await rest("DELETE", `user_wallets?user_id=eq.${user}`);
 }
 
 // Que no haya quedado nada.

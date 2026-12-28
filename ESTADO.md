@@ -440,6 +440,7 @@ Revisado contra el código real el 2026-10-15 (commit `2a6934c`); punto 11 y úl
    - **Componentes:** `AdminTabs`, `CollapsibleSection`, `FieldGroup`, `SubmitButton`/`SecondaryButton` y el aviso «Guardado» de los interruptores. El resto de pantallas se ajusta después de abrir.
    - **Seguridad:** toda pantalla y barra del admin que lee con la `service_role` comprueba el rol ella misma, sin depender solo del layout (`lib/admin/guard.ts` y su prueba).
    - **Prueba de humo en producción:** pantallas movidas; redirecciones 308 de tres rutas viejas, con sus parámetros; una cuenta que no es admin queda fuera de `/admin/coleccion/cartas/[id]`; subida en Home y en Ajustes; admin en el teléfono. Todo correcto.
+95. Claves de API nuevas de Supabase, 2.32 (rama `feat/claves-supabase`, **probado en Pruebas el 28 de diciembre de 2026** (servidor local con las claves nuevas: Cerrado y Abierto, sesión, sobre y los cinco scripts de concurrencia); sin migración): las dos llamadas directas (`lib/access/fetch-state.ts` y `lib/splash/fetch-splash.ts`) mandan la clave solo en `apikey`; los scripts `prueba_concurrencia_*.mjs` agregan `Authorization` solo si la clave empieza por `eyJ`; `lib/access/middleware-state.ts` conserva «Cerrado» si una lectura del modo no responde. El resto sigue igual y sirve con las claves antiguas y con las nuevas. Además, `prueba_concurrencia_monedas.mjs` parte de saldo 0, lo devuelve en un `finally` y solo corre contra Pruebas.
 
 ## Migraciones (`supabase/migrations/`)
 
