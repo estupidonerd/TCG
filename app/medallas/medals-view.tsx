@@ -96,8 +96,8 @@ export function MedalsView({
       >
         {/* Tocar la ficha abre lo mismo que el botón de abajo (que es el camino con teclado y lector de pantalla). */}
         <div onClick={toggle} className={`flex flex-col items-center gap-2 ${toggle ? "cursor-pointer" : ""}`}>
-          {/* El ícono se muestra entero, sin recorte, sobre un círculo (del color del título, o blanco sin título). */}
-          <MedalTile src={top.icon_url ?? generic} tint={top} label={top.name} className="h-28 w-28" />
+          {/* El ícono se muestra entero, sin recorte, sobre un círculo (del color del título; sin título, el del tema). */}
+          <MedalTile src={top.icon_url} fallbackSrc={generic} tint={top} label={top.name} className="h-28 w-28" />
           <MedalBadge markUrl={top.mark_url} group={top.group_number} tint={top} />
           <p className="text-sm font-black uppercase leading-tight text-fg">{medalNameText(top.name)}</p>
         </div>
@@ -122,7 +122,7 @@ export function MedalsView({
           <ul className="flex w-full flex-col gap-2 border-t border-line pt-3 text-left">
             {earlier.map((medal) => (
               <li key={medal.id} className="flex items-center gap-3">
-                <MedalTile src={medal.icon_url ?? generic} tint={medal} label={medal.name} className="h-12 w-12" />
+                <MedalTile src={medal.icon_url} fallbackSrc={generic} tint={medal} label={medal.name} className="h-12 w-12" />
                 <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
                   <p className="text-xs font-black uppercase leading-tight text-fg">{medalNameText(medal.name)}</p>
                   <MedalBadge markUrl={medal.mark_url} group={medal.group_number} tint={medal} />

@@ -9,12 +9,31 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { TitlePreview } from "@/components/admin/medal-preview";
 import { MEDAL_ICON_RECOMMENDED } from "@/lib/medals/icon-rules";
 import { namesAfterDelete, previewNames } from "@/lib/medals/naming";
+import { NO_TRANSPARENCY_WARNING, hasTransparency } from "@/lib/medals/transparency";
 import { VISIBILITY_OPTIONS, defaultVisibility } from "@/lib/medals/progress";
 import { RULE_DEFS, describeRule, fieldValuesFromRule, fixedFields, ruleDef, type RuleField } from "@/lib/medals/rules";
 import type { AdminFamily, AdminLevel, AdminTitle, MedalVisibility } from "@/lib/medals/types";
 import { deleteMedalLevel, reevaluateFamily, saveFamily } from "./actions";
 
 export type CardOption = { id: string; name: string };
+
+// Si el archivo elegido no tiene ningún punto transparente. Ante cualquier fallo no avisa: el aviso nunca estorba.
+async function lacksTransparency(file: File): Promise<boolean> {
+  try {
+    const image = await createImageBitmap(file);
+    const scale = Math.min(1, 512 / Math.max(image.width, image.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(image.width * scale));
+    canvas.height = Math.max(1, Math.round(image.height * scale));
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) return false;
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    image.close();
+    return !hasTransparency(context.getImageData(0, 0, canvas.width, canvas.height).data);
+  } catch {
+    return false;
+  }
+}
 
 export function FamiliesAdmin({ families, titles, cards }: { families: AdminFamily[]; titles: AdminTitle[]; cards: CardOption[] }) {
   // "new" = formulario de una familia nueva; un id = editando esa; null = solo el listado.
@@ -211,6 +230,7 @@ function FamilyForm({
   const [levels, setLevels] = useState<Draft[]>(() => (family ? family.levels.map(draftOf) : [emptyDraft()]));
   const [iconPreview, setIconPreview] = useState<string | null>(family?.icon_url ?? null);
   const [removeIcon, setRemoveIcon] = useState(false);
+  const [noTransparency, setNoTransparency] = useState(false);
   // Sin elegir nada (familia nueva) sigue al tipo de regla.
   const [chosenVisibility, setChosenVisibility] = useState<MedalVisibility | null>(family?.visibility ?? null);
   const visibility = chosenVisibility ?? defaultVisibility(ruleType || null);
@@ -316,10 +336,16 @@ function FamilyForm({
             aria-label="Archivo del ícono base"
             accept="image/png,image/jpeg,image/webp"
             onChange={(e) => {
-              const file = e.target.files?.[0];
+              const input = e.target;
+              const file = input.files?.[0];
+              setNoTransparency(false);
               if (file) {
                 setIconPreview(URL.createObjectURL(file));
                 setRemoveIcon(false);
+                void lacksTransparency(file).then((lacks) => {
+                  // Si mientras tanto se eligió otro archivo, este resultado ya no sirve.
+                  if (input.files?.[0] === file) setNoTransparency(lacks);
+                });
               }
             }}
             className="text-sm text-marca-noche file:mr-2 file:rounded file:border-0 file:bg-marca-violeta file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-white"
@@ -328,6 +354,11 @@ function FamilyForm({
             Un solo archivo para toda la familia. PNG, JPG o WebP de hasta 3 MB. Recomendado: {MEDAL_ICON_RECOMMENDED}.
           </span>
         </div>
+        {noTransparency && !removeIcon && (
+          <p role="status" className="rounded border border-marca-rojo/40 bg-marca-rojo/10 px-3 py-2 text-sm text-marca-rojo">
+            {NO_TRANSPARENCY_WARNING}
+          </p>
+        )}
         {family?.icon_url && <CheckboxField label="Quitar el ícono" name="remove_icon" checked={removeIcon} onChange={setRemoveIcon} />}
         <TitlePreview icon={icon} titles={titles} />
       </div>

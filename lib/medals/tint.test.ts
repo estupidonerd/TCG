@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { contrast, levelNumber, markColor, markShare, medalNameText, mixOklab, PALETTE, tintIntensity, titleColor, titleFrame } from "./tint.ts";
+import { contrast, isSilhouette, levelNumber, markColor, markShare, medalNameText, mixOklab, PALETTE, tintIntensity, titleColor, titleFrame } from "./tint.ts";
 import { groupByFamily } from "./families.ts";
 import type { PlayerMedal } from "./types.ts";
 
@@ -18,6 +18,13 @@ describe("tint", () => {
     for (const tint of [{ color_token: "sin_tinte" }, { color_token: "auto" }, null, {}]) {
       assert.equal(titleColor(tint), null);
       assert.equal(titleFrame(tint), null);
+    }
+  });
+
+  it("la silueta es solo para «Sin tinte»", () => {
+    assert.equal(isSilhouette({ color_token: "sin_tinte" }), true);
+    for (const tint of [{ color_token: "auto" }, { color_token: "noche" }, { color_token: "amarillo" }, null, {}]) {
+      assert.equal(isSilhouette(tint), false);
     }
   });
 
