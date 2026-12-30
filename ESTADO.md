@@ -445,7 +445,7 @@ Revisado contra el código real el 2026-10-15 (commit `2a6934c`); punto 11 y úl
    - **Pruebas:** claves nuevas y viejas apagadas; Preview de Vercel con las claves nuevas de Pruebas; rama `vista-previa` para tener una vista previa actual.
    - **Respaldo:** `~/backups-tcg/respaldo.mjs` (fuera del repositorio) ajustado para `sb_secret_` y para no escribir encima de un respaldo existente.
 
-96. Medallas «Sin título» como silueta (rama `feat/silueta-sin-titulo`, **validado por Juan en local contra Pruebas el 30 de diciembre de 2026**). Solo interfaz, sin migración.
+96. Medallas «Sin título» como silueta (rama `feat/silueta-sin-titulo`, **EN PRODUCCIÓN desde el 30 de diciembre de 2026, con el juego en «Cerrado»; merge `860faff` en `main`**; validado por Juan en local contra Pruebas y en producción). Solo interfaz, sin migración.
    - Con el color «Sin tinte» (solo lo puede tener «Sin título»), el ícono propio de la medalla se dibuja como silueta plana del color del texto del tema (`bg-fg` con la transparencia del archivo como máscara) en `/medallas`, la animación de entrega, el encabezado, junto al nombre (Amigos e Intercambios) y la vista previa del admin. Su círculo sigue el tema (`bg-surface`): en claro no cambia, en oscuro queda oscuro.
    - No cambian: los títulos con color, «Por conseguir», las secretas, el ícono genérico (el de la app y el subido) ni las miniaturas del admin. Una medalla de un solo nivel con «Empieza título» conserva su color.
    - Al elegir el ícono de una familia sin transparencia sale un aviso que no bloquea (`lib/medals/transparency.ts`).
