@@ -1,23 +1,37 @@
 import type { CSSProperties } from "react";
-import { levelNumber, markColor, tintIntensity, titleColor, titleFrame, type MedalTint } from "@/lib/medals/tint";
+import { isSilhouette, levelNumber, markColor, tintIntensity, titleColor, titleFrame, type MedalTint } from "@/lib/medals/tint";
 
 // El ícono de una medalla se muestra TAL CUAL es: cuadrado o con el aspect ratio propio del PNG que se suba, con
 // object-contain. Sin recorte circular y sin bordes redondeados que lo deformen (regla de las medallas, 1.3).
 //
 // TINTE (1.3.C): el ícono pasa a grises y encima va el color del título en modo «multiplicar», todo recortado con la
-// transparencia del propio ícono. Así sirve con un solo archivo por familia y se ve igual en todas partes. Sin tinte es la
-// imagen sin tocar. label es el nombre accesible (el nombre mostrado); sin label, el ícono es decorativo.
+// transparencia del propio ícono. Así sirve con un solo archivo por familia y se ve igual en todas partes.
+// SILUETA («Sin título», isSilhouette): un solo color, el del texto del tema, con la transparencia como molde; sigue solo
+// el claro, el oscuro y el automático. Sin tinte ni silueta es la imagen sin tocar. label es el nombre accesible (el nombre mostrado); sin label, el ícono es decorativo.
 export function MedalIcon({
   src,
   className = "h-6 w-6",
   tint,
+  silhouette = false,
   label,
 }: {
   src: string;
   className?: string;
   tint?: MedalTint | null;
+  silhouette?: boolean;
   label?: string;
 }) {
+  if (silhouette) {
+    return (
+      <span
+        role={label ? "img" : undefined}
+        aria-label={label}
+        aria-hidden={label ? undefined : true}
+        className={`inline-block shrink-0 bg-fg ${className}`}
+        style={maskStyle(src)}
+      />
+    );
+  }
   const color = titleColor(tint);
   if (!color) {
     return (
@@ -134,33 +148,50 @@ export function MedalIconOrGeneric({
   className,
   tone,
   tint,
+  silhouette,
   label,
 }: {
   src: string | null | undefined;
   className?: string;
   tone?: string;
   tint?: MedalTint | null;
+  silhouette?: boolean;
   label?: string;
 }) {
   return src ? (
-    <MedalIcon src={src} className={className} tint={tint} label={label} />
+    <MedalIcon src={src} className={className} tint={tint} silhouette={silhouette} label={label} />
   ) : (
     <GenericMedalIcon className={className} tone={tone} label={label} />
   );
 }
 
 // El ícono en /medallas y en la animación de entrega: SIEMPRE sobre un círculo (nunca cuadrado), del mismo tamaño para
-// todos los niveles. Con título lleva el fondo pastel y el borde de su color; sin título, fondo claro y borde gris.
-// El fondo es claro también en modo oscuro: un ícono oscuro no se vería sobre el fondo del tema. El ícono no se recorta: al 70 % cabe entero aunque su dibujo llene el cuadrado. className: la medida del
-// círculo.
-export function MedalTile({ src, tint, label, className }: { src: string | null | undefined; tint?: MedalTint | null; label?: string; className: string }) {
+// todos los niveles. Con título lleva el fondo pastel y el borde de su color; sin título, borde gris y fondo claro.
+// El fondo claro es claro también en modo oscuro: un ícono oscuro no se vería sobre el fondo del tema. La silueta es la
+// excepción: toma el color del texto, así que su círculo sigue el tema. El ícono no se recorta: al 70 % cabe entero aunque
+// su dibujo llene el cuadrado. fallbackSrc: el ícono genérico subido, que nunca se vuelve silueta. className: la medida
+// del círculo.
+export function MedalTile({
+  src,
+  fallbackSrc,
+  tint,
+  label,
+  className,
+}: {
+  src: string | null | undefined;
+  fallbackSrc?: string | null;
+  tint?: MedalTint | null;
+  label?: string;
+  className: string;
+}) {
   const frame = titleFrame(tint);
+  const silhouette = Boolean(src) && isSilhouette(tint);
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-full border-2 ${frame ? "" : "border-line-strong bg-medal-tile"} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full border-2 ${frame ? "" : `border-line-strong ${silhouette ? "bg-surface" : "bg-medal-tile"}`} ${className}`}
       style={frame ?? undefined}
     >
-      <MedalIconOrGeneric src={src} tint={tint} label={label} tone="text-marca-noche/30" className="h-[70%] w-[70%]" />
+      <MedalIconOrGeneric src={src || fallbackSrc} tint={tint} silhouette={silhouette} label={label} tone="text-marca-noche/30" className="h-[70%] w-[70%]" />
     </span>
   );
 }

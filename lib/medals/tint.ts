@@ -38,6 +38,12 @@ export function titleColor(tint: MedalTint | null | undefined): string | null {
   return VARS[token] ?? null;
 }
 
+// «Sin tinte» solo lo puede tener el título base («Sin título», y por tanto las medallas de un solo nivel): su ícono se
+// dibuja como silueta plana del color del texto del tema, con la transparencia del archivo como molde.
+export function isSilhouette(tint: MedalTint | null | undefined): boolean {
+  return tint?.color_token === "sin_tinte";
+}
+
 export function tintIntensity(tint: MedalTint | null | undefined): number {
   const n = tint?.intensity;
   return typeof n === "number" && n >= 0 && n <= 100 ? n : 100;

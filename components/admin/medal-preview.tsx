@@ -1,5 +1,5 @@
 import { MedalBadge, MedalIconOrGeneric, MedalTile } from "@/components/medals/medal-icon";
-import { titleFrame } from "@/lib/medals/tint";
+import { isSilhouette, titleFrame } from "@/lib/medals/tint";
 import type { AdminTitle } from "@/lib/medals/types";
 
 // Cómo se ve un ícono con un título, con los mismos componentes que ve el jugador: en grande (/medallas y la animación,
@@ -13,7 +13,7 @@ export function TitleLook({ icon, title }: { icon: string | null; title: Pick<Ad
         className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 ${frame ? "" : "border-line-strong bg-surface"}`}
         style={frame ?? undefined}
       >
-        <MedalIconOrGeneric src={icon} className="h-4 w-4" />
+        <MedalIconOrGeneric src={icon} silhouette={isSilhouette(title)} className="h-4 w-4" />
       </span>
       <MedalBadge markUrl={title.mark_url} group={2} tint={title} />
     </span>
