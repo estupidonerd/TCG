@@ -189,6 +189,7 @@ export default async function RootLayout({
             }
             :root {
               --font-card-name-local: 'CardNameFont';
+              --card-name-print-stroke: 0.03em;
             }
           `}</style>
         )}
