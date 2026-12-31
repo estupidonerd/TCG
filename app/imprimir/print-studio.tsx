@@ -5,6 +5,7 @@ import Image from "next/image";
 import { getPrintAssets, type PrintAssets } from "./actions";
 import { PrintSheet, PAGE_SIZES } from "@/components/imprimir/print-sheet";
 import { PostalSheet } from "@/components/imprimir/postal-sheet";
+import { usePrintReady } from "@/components/imprimir/use-print-ready";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CardArtOverlay } from "@/components/cards/card-art-overlay";
 import { CardShield } from "@/components/cards/card-shield";
@@ -38,6 +39,8 @@ export function PrintStudio({
   const [assets, setAssets] = useState<PrintAssets | null>(null);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const { ready, sheetRef } = usePrintReady(assets, printMode, attempt);
 
   const toggle = (id: string) => {
     setSelected((prev) => {
@@ -226,11 +229,25 @@ export function PrintStudio({
             <button
               type="button"
               onClick={() => window.print()}
-              className="rounded-xl bg-primary px-6 py-3 text-sm font-bold text-on-primary-soft transition-opacity hover:opacity-90"
+              disabled={ready.status !== "lista"}
+              className="rounded-xl bg-primary px-6 py-3 text-sm font-bold text-on-primary-soft transition-opacity hover:opacity-90 disabled:opacity-40"
             >
-              Imprimir
+              {ready.status === "preparando" ? "Preparando la hoja…" : "Imprimir"}
             </button>
           </div>
+
+          {ready.status === "error" && (
+            <div className="flex flex-wrap items-center gap-3 print:hidden" role="alert">
+              <p className="text-sm font-semibold text-danger">{ready.message}</p>
+              <button
+                type="button"
+                onClick={() => setAttempt((n) => n + 1)}
+                className="rounded-full border border-line-strong px-4 py-1.5 text-sm font-semibold hover:bg-fg/5"
+              >
+                Reintentar
+              </button>
+            </div>
+          )}
 
           <p className="text-sm text-fg/70 print:hidden">
             Imprime al 100% de tamaño (sin &quot;ajustar a página&quot;). Recorta cada bloque por
@@ -240,9 +257,11 @@ export function PrintStudio({
 
           {/* La vista previa sale siempre en claro, sea cual sea el tema: es el papel (el PDF ya sale en claro porque
               el tema oscuro solo rige en pantalla). */}
-          <div className="theme-light">
-            {printMode === "carta" ? (
+          {/* Mientras no esté lista, la hoja tampoco sale si se imprime desde el menú del navegador. */}
+          <div ref={sheetRef} className={`theme-light${ready.status === "lista" ? "" : " print:hidden"}`}>
+            {!ready.tinted ? null : printMode === "carta" ? (
               <PrintSheet
+                tinted={ready.tinted}
                 cards={assets.cards}
                 backUrl={assets.backUrl}
                 cardTemplate={assets.cardTemplate}

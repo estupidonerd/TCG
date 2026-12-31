@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { CardArtOverlay } from "@/components/cards/card-art-overlay";
 import type { CardTemplate } from "@/lib/supabase/types";
 import type { PrintCardAsset } from "@/app/imprimir/actions";
+import type { Tinted } from "@/lib/print/tint-jobs";
 
 // 63x88mm, tamaño estándar tipo Magic. Cada bloque impreso es una columna
 // vertical de 63x176mm: el frente abajo en orientación normal, el dorso
@@ -110,11 +111,13 @@ export function PrintBlock({
   backUrl,
   cardTemplate,
   label,
+  tinted,
 }: {
   card: PrintCardAsset;
   backUrl: string | null;
   cardTemplate: CardTemplate | null;
   label: string;
+  tinted: Tinted;
 }) {
   return (
     <div className="flex flex-col items-center">
@@ -145,6 +148,7 @@ export function PrintBlock({
             overlay={
               <CardArtOverlay
                 variant="impresion"
+                tinted={tinted}
                 template={cardTemplate}
                 cardSet={card.cardSet}
                 applyArtTemplate={card.applyArtTemplate}

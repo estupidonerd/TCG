@@ -3,6 +3,7 @@
 import { PrintBlock } from "./print-block";
 import type { PrintCardAsset } from "@/app/imprimir/actions";
 import type { CardTemplate } from "@/lib/supabase/types";
+import type { Tinted } from "@/lib/print/tint-jobs";
 
 const CARD_W_MM = 63;
 const CARD_H_MM = 88;
@@ -20,11 +21,13 @@ export function PrintSheet({
   backUrl,
   cardTemplate,
   pageSize,
+  tinted,
 }: {
   cards: PrintCardAsset[];
   backUrl: string | null;
   cardTemplate: CardTemplate | null;
   pageSize: PageSize;
+  tinted: Tinted;
 }) {
   const cols = Math.max(Math.floor(pageSize.widthMm / (CARD_W_MM + BLOCK_GAP_MM)), 1);
   const rows = Math.max(Math.floor(pageSize.heightMm / (CARD_H_MM * 2)), 1);
@@ -50,6 +53,9 @@ export function PrintSheet({
           print-color-adjust: exact;
         }
         @media print {
+          .print-sheet-page .card-name-zone {
+            text-shadow: var(--print-shadow, none) !important;
+          }
           .print-sheet-page {
             box-shadow: none !important;
             margin: 0 !important;
@@ -81,6 +87,7 @@ export function PrintSheet({
                   backUrl={backUrl}
                   cardTemplate={cardTemplate}
                   label={card.name}
+                  tinted={tinted}
                 />
               ))}
             </div>
