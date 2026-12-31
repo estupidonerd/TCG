@@ -450,6 +450,11 @@ Revisado contra el código real el 2026-10-15 (commit `2a6934c`); punto 11 y úl
    - No cambian: los títulos con color, «Por conseguir», las secretas, el ícono genérico (el de la app y el subido) ni las miniaturas del admin. Una medalla de un solo nivel con «Empieza título» conserva su color.
    - Al elegir el ícono de una familia sin transparencia sale un aviso que no bloquea (`lib/medals/transparency.ts`).
 
+97. Escudos de racha: semanas cerradas y entrega (rama `fix/escudos-cierre-semana`, **aplicado y probado en Pruebas el 31 de diciembre de 2026; sin correr en producción**). Migración `20261201000000_shields_at_week_close` (solo funciones: `apply_auto_shields` y `buy_shop_item`; sin tablas ni columnas), reversa `supabase/rollback/escudos_cierre_semana_rollback.sql`.
+   - El escudo se gasta en el primer día cerrado sin completar, aunque la semana ya esté perdida; se revisa desde el día de registro y nunca antes de `game_settings.legendary_cycle_start`; no hace falta haber completado un reto antes.
+   - Una semana cerrada la cubren los escudos que se tenían al cierre (`item_ledger`); en la semana en curso cubren días anteriores a hoy. Cada semana que queda completa se entrega en ese momento. La compra de un escudo aplica antes los pendientes.
+   - Pruebas: `supabase/pruebas/prueba_escudos_cierre.sql` 32 de 32; `prueba_racha_semana.sql` actualizada (144 de 144). Huella en Pruebas: antes TOTAL 2703 `dc7c1f91ec6aa3453d75827aa24035f9`, después `28af6597eead9e60fb017beac5a5a416`, como se predijo. En Pruebas, el script de 32 filas en OK y un recorrido por pantalla con una cuenta nueva (escudo, semana completa y entrega).
+
 ## Migraciones (`supabase/migrations/`)
 
 El repositorio no dice en qué proyecto de Supabase se corrió cada una; esa información solo la tienes tú. Lo que sí se ve en el repo:
@@ -587,3 +592,4 @@ Listado completo, en orden:
   - Repetir una `idem_key` con otro monto o motivo devuelve el saldo sin avisar (es lo pedido); puede esconder un error de quien llame.
   - La política de lectura de `user_wallets` y `user_items` usa `auth.uid()` sin `(select auth.uid())`; es solo una mejora de rendimiento que no importa a esta escala.
   - Las llaves a `coin_reasons` e `item_catalog` quedan en NO ACTION (implícito): no se pueden borrar motivos u objetos que tengan historial, que parece lo deseado. Las llaves a usuarios son todas CASCADE explícito.
+| 20261201000000_shields_at_week_close | Escudos de racha: semanas cerradas y entrega (solo funciones). Corrida en Pruebas (31 de diciembre de 2026, huella `28af6597eead9e60fb017beac5a5a416`). **Sin correr en producción.** |

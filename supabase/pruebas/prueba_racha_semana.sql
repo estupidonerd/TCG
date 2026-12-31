@@ -15,9 +15,10 @@
 --   4. El escudo se usa SOLO: al abrir la semana o al completar el reto de hoy cubre los días
 --      perdidos (del más viejo al más nuevo, mientras haya escudos); si con eso se completa la
 --      semana, la entrega ocurre sola y una sola vez.
---   5. El escudo no se gasta en hoy, en el futuro, en días anteriores al primer reto del jugador ni
---      sin días perdidos; sí cubre el último día de la semana pasada si el jugador vuelve al día
---      siguiente. use_shield ya no existe.
+--   5. El escudo no se gasta en hoy, en el futuro ni sin días perdidos; se gasta aunque el jugador no
+--      haya completado nunca un reto; sí cubre el último día de la semana pasada si el jugador lo tenía
+--      cuando esa semana cerró. use_shield ya no existe. Los casos de semanas cerradas están en
+--      prueba_escudos_cierre.sql.
 --   6. Con el bono en 0 se entrega solo la carta.
 --   7. El admin: cambiar la carta de una semana ya entregada falla; no se cambia una semana
 --      pasada; no admite variantes, ocultas ni inexistentes; «Elegir al azar»; el resumen.
@@ -384,19 +385,19 @@ begin
     r := r || ('…y sin entrega (todavía le faltan dos días)|0|' || (select count(*) from public.weekly_claims where user_id = v_f));
     r := r || ('…y se gastó el único escudo|0|' || (select quantity from public.user_items where user_id = v_f and item_key = 'shield'));
 
-    -- K: nunca completó un reto: los escudos no se gastan sobre días anteriores a su primer reto.
+    -- K: nunca completó un reto: igual gasta sus escudos en los primeros días sin jugar.
     perform public.grant_item(v_k, 'shield', 2, 'admin_adjust');
     perform pg_temp.como(v_k, 'public.get_my_week()');
-    r := r || ('Un jugador que nunca completó un reto no gasta escudos|2 · 0|' ||
+    r := r || ('Un jugador que nunca completó un reto también gasta sus escudos|0 · 2|' ||
       (select quantity from public.user_items where user_id = v_k and item_key = 'shield') || ' · ' || (select count(*) from public.shield_uses where user_id = v_k));
 
-    -- L: empezó el día 4 (índice 3) y se perdió el día 5 (índice 4): los días anteriores a su primer
-    -- reto NO se cubren; el perdido después sí; hoy no se toca.
+    -- L: jugó los días 4 y 6 (índices 3 y 5) con 1 escudo: se gasta en el primer día sin jugar de la
+    -- semana en curso, aunque sea anterior a su primer reto; hoy no se toca.
     perform pg_temp.completar(v_l, v_thu + 3);
     perform pg_temp.completar(v_l, v_thu + 5);
     perform public.grant_item(v_l, 'shield', 1, 'admin_adjust');
     v_j1 := pg_temp.como(v_l, 'public.get_my_week()');
-    r := r || ('L empezó el día 4: los días anteriores no se cubren, el perdido después sí y hoy no se toca|missed,missed,missed,completed,covered,completed,today|' || pg_temp.estados(v_j1));
+    r := r || ('L con 1 escudo: cubre el primer día sin jugar, aunque sea anterior a su primer reto, y hoy no se toca|covered,missed,missed,completed,missed,completed,today|' || pg_temp.estados(v_j1));
     r := r || ('…y se gastó su único escudo, solo uno|0 · 1|' ||
       (select quantity from public.user_items where user_id = v_l and item_key = 'shield') || ' · ' || (select count(*) from public.shield_uses where user_id = v_l));
 
@@ -415,7 +416,8 @@ begin
     update public.game_settings set weekly_streak_bonus_credits = 150;
 
     -- N: se perdió el ÚLTIMO día de la semana pasada (W0, miércoles) y vuelve el jueves siguiente: el
-    -- escudo cubre ese día (la semana anterior también cuenta) y se entrega la semana pasada.
+    -- escudo, que ya tenía cuando la semana cerró, cubre ese día y se entrega la semana pasada.
+    perform pg_temp.reloj(v_thu + 6);   -- miércoles de W0, antes del cierre
     perform pg_temp.completar_rango(v_n, v_thu, v_thu + 5);
     perform public.grant_item(v_n, 'shield', 1, 'admin_adjust');
     perform pg_temp.reloj(v_thu + 7);   -- jueves de W1
