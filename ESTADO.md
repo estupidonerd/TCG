@@ -457,7 +457,7 @@ Revisado contra el código real el 2026-10-15 (commit `2a6934c`); punto 11 y úl
 
 98. Hoja de impresión: marco, íconos y nombre (rama `fix/impresion`, **en la vista previa; sin probar en papel todavía, sin main ni producción**). Solo interfaz, sin migración.
    - En la hoja de `/imprimir`, el marco y los íconos ya no usan máscaras CSS: se tiñen una vez por combinación de imagen y color (`lib/print/`) y se ponen como imágenes. La colección, la selección y el admin siguen igual.
-   - El botón «Imprimir» espera a que todo esté cargado; si algo falla, hay un mensaje y no se dibuja la hoja. Al imprimir, la sombra del nombre va sin difuminar. Con fuente propia de nombres, al imprimir no se usa la negrita inventada por el navegador (Safari la imprimía montada): se engrosa con un trazo.
+   - El botón «Imprimir» espera a que todo esté cargado; si algo falla, hay un mensaje y no se dibuja la hoja. Al imprimir, el halo del nombre se hace con varias sombras sin difuminar (`lib/print/name-shadow.ts`). Con fuente propia de nombres, al imprimir no se usa la negrita inventada por el navegador (Safari la imprimía montada): se engrosa con un trazo.
 
 ## Migraciones (`supabase/migrations/`)
 

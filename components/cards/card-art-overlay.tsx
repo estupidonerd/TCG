@@ -5,6 +5,7 @@ import { centerPosition, normalizeCardTemplate, type CardTemplateInput } from "@
 import { resolveCardFrame, resolveIconColor, type CardFrame, type GenreFrame, type SetFrame } from "@/lib/cards/frame";
 import { useFitText } from "@/lib/hooks/use-fit-text";
 import { tintKey, type Tinted } from "@/lib/print/tint-jobs";
+import { printNameShadow } from "@/lib/print/name-shadow";
 import { formatScore } from "@/lib/utils/format-score";
 
 export type CardArtOverlayVariant = "coleccion" | "impresion" | "postal";
@@ -184,8 +185,8 @@ export function CardArtOverlay({
             lineHeight: `${nameLineHeight ?? 110}%`,
             fontSize: `${nameFontSize ?? 10}cqw`,
             textShadow: shadowAlpha > 0 ? `0 1px 3px rgba(0,0,0,${shadowAlpha})` : "none",
-            // Al imprimir, la sombra va sin difuminar: la difuminada sale como un rectángulo negro (ver print-sheet).
-            ...(tinted && { ["--print-shadow" as string]: shadowAlpha > 0 ? `0 0.4cqw 0 rgba(0,0,0,${shadowAlpha * 0.6})` : "none" }),
+            // Al imprimir, el halo se hace sin difuminar: la sombra difuminada sale como un rectángulo negro.
+            ...(tinted && { ["--print-shadow" as string]: printNameShadow(shadowAlpha) }),
           }}
         >
           {lines.map((line, index) => (
