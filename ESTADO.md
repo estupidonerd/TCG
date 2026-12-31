@@ -455,6 +455,10 @@ Revisado contra el código real el 2026-10-15 (commit `2a6934c`); punto 11 y úl
    - Una semana cerrada la cubren los escudos que se tenían al cierre (`item_ledger`); en la semana en curso cubren días anteriores a hoy. Cada semana que queda completa se entrega en ese momento. La compra de un escudo aplica antes los pendientes.
    - Pruebas: `supabase/pruebas/prueba_escudos_cierre.sql` 32 de 32; `prueba_racha_semana.sql` actualizada (144 de 144). Huella en Pruebas: antes TOTAL 2703 `dc7c1f91ec6aa3453d75827aa24035f9`, después `28af6597eead9e60fb017beac5a5a416`, como se predijo. En Pruebas, el script de 32 filas en OK y un recorrido por pantalla con una cuenta nueva (escudo, semana completa y entrega).
 
+98. Hoja de impresión: marco, íconos y nombre (rama `fix/impresion`, **EN PRODUCCIÓN desde el 31 de diciembre de 2026, con el juego en «Cerrado»**; probado antes por Juan en la vista previa (PDF desde Chrome y Safari en Mac, papel desde Chrome en Carta e iPhone)). Solo interfaz, sin migración.
+   - En la hoja de `/imprimir`, el marco y los íconos ya no usan máscaras CSS: se tiñen una vez por combinación de imagen y color (`lib/print/`) y se ponen como imágenes. La colección, la selección y el admin siguen igual.
+   - El botón «Imprimir» espera a que todo esté cargado; si algo falla, hay un mensaje y no se dibuja la hoja. Al imprimir, el halo del nombre se hace con varias sombras sin difuminar (`lib/print/name-shadow.ts`). En A4 las marcas de corte de los extremos quedan a 1,5 mm del borde y se dejan así (decidido por Juan). Con fuente propia de nombres, al imprimir no se usa la negrita inventada por el navegador (Safari la imprimía montada): se engrosa con un trazo.
+
 ## Migraciones (`supabase/migrations/`)
 
 El repositorio no dice en qué proyecto de Supabase se corrió cada una; esa información solo la tienes tú. Lo que sí se ve en el repo:

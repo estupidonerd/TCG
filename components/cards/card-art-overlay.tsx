@@ -4,6 +4,8 @@ import type { CSSProperties } from "react";
 import { centerPosition, normalizeCardTemplate, type CardTemplateInput } from "@/lib/cards/template";
 import { resolveCardFrame, resolveIconColor, type CardFrame, type GenreFrame, type SetFrame } from "@/lib/cards/frame";
 import { useFitText } from "@/lib/hooks/use-fit-text";
+import { tintKey, type Tinted } from "@/lib/print/tint-jobs";
+import { printNameShadow } from "@/lib/print/name-shadow";
 import { formatScore } from "@/lib/utils/format-score";
 
 export type CardArtOverlayVariant = "coleccion" | "impresion" | "postal";
@@ -48,6 +50,7 @@ export function CardArtOverlay({
   chapterInfo,
   artist,
   showCreditLine,
+  tinted,
 }: {
   variant: CardArtOverlayVariant;
   // La plantilla tal como esté guardada (formato nuevo o viejo): se normaliza acá, que es el único
@@ -80,6 +83,8 @@ export function CardArtOverlay({
   // forzar a mostrarla también en "coleccion" (ej. el detalle de carta),
   // sin necesidad de un variant nuevo.
   showCreditLine?: boolean;
+  // Solo la hoja de impresión: el marco y los íconos ya teñidos (ver lib/print). Sin esto, máscaras CSS como siempre.
+  tinted?: Tinted;
 }) {
   if (!rawTemplate || !applyArtTemplate) return null;
   const template = normalizeCardTemplate(rawTemplate);
@@ -103,17 +108,19 @@ export function CardArtOverlay({
       style={{ containerType: "inline-size" }}
       aria-hidden
     >
-      {showFrameAndStats && <CardFrameLayer frame={resolveCardFrame(template, genre, cardSet)} />}
+      {showFrameAndStats && <CardFrameLayer frame={resolveCardFrame(template, genre, cardSet)} tinted={tinted} />}
 
       {showFrameAndStats && (
         <>
           <MaskedIcon
+            tinted={tinted}
             url={genre?.icon_url ?? null}
             color={iconColor}
             sizePercent={template["tamaño_iconos"]}
             style={centerPosition(template.icono_genero)}
           />
           <MaskedIcon
+            tinted={tinted}
             url={trait?.icon_url ?? null}
             color={iconColor}
             sizePercent={template["tamaño_iconos"]}
@@ -168,7 +175,7 @@ export function CardArtOverlay({
 
       {showName && lines.length > 0 && (
         <div
-          className="absolute flex flex-col items-center justify-center text-center font-card-name font-black uppercase text-white"
+          className={`absolute flex flex-col items-center justify-center text-center font-card-name font-black uppercase text-white${tinted ? " card-name-zone" : ""}`}
           style={{
             left: `${template.zona_nombre.x}%`,
             top: `${template.zona_nombre.y}%`,
@@ -178,6 +185,8 @@ export function CardArtOverlay({
             lineHeight: `${nameLineHeight ?? 110}%`,
             fontSize: `${nameFontSize ?? 10}cqw`,
             textShadow: shadowAlpha > 0 ? `0 1px 3px rgba(0,0,0,${shadowAlpha})` : "none",
+            // Al imprimir, el halo se hace sin difuminar: la sombra difuminada sale como un rectángulo negro.
+            ...(tinted && { ["--print-shadow" as string]: printNameShadow(shadowAlpha) }),
           }}
         >
           {lines.map((line, index) => (
@@ -202,8 +211,20 @@ export function CardArtOverlay({
 // la misma técnica de máscara que los íconos: la transparencia del marco
 // recorta un bloque del color, estirado a toda la carta igual que el
 // object-fill de la <img>.
-export function CardFrameLayer({ frame }: { frame: CardFrame }) {
+export function CardFrameLayer({ frame, tinted }: { frame: CardFrame; tinted?: Tinted }) {
   if (frame.kind === "none") return null;
+  if (tinted && frame.kind === "generic" && frame.color) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- ya viene teñido como imagen
+      <img
+        // Si faltara, «data:,» no carga y la hoja no se deja imprimir.
+        src={tinted[tintKey(frame.url, frame.color)] ?? "data:,"}
+        alt=""
+        data-card-frame="tinted"
+        className="absolute inset-0 h-full w-full object-fill"
+      />
+    );
+  }
   if (frame.kind === "generic" && frame.color) {
     return (
       <div
@@ -236,13 +257,26 @@ function MaskedIcon({
   color,
   sizePercent,
   style,
+  tinted,
 }: {
+  tinted?: Tinted;
   url: string | null | undefined;
   color: string | null;
   sizePercent: number;
   style: CSSProperties;
 }) {
   if (!url || !color) return null;
+  if (tinted) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- ya viene teñido como imagen
+      <img
+        src={tinted[tintKey(url, color)] ?? "data:,"}
+        alt=""
+        className="absolute aspect-square object-contain"
+        style={{ width: `${sizePercent}%`, transform: "translate(-50%, -50%)", ...style }}
+      />
+    );
+  }
   return (
     <div
       className="absolute aspect-square"
