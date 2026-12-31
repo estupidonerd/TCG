@@ -57,11 +57,15 @@ export function PrintSheet({
             text-shadow: var(--print-shadow, none) !important;
           }
           /* La fuente de los nombres tiene un solo grosor y la carta la pide en negrita: el navegador la inventa
-             dibujando cada letra dos veces, y Safari la imprime montada. En papel, sin negrita inventada y engrosada
-             con un trazo (el ancho lo pone app/layout.tsx solo cuando hay fuente propia). */
+             dibujando cada letra dos veces, y Safari la imprime montada. En papel, sin negrita inventada, engrosada
+             con un trazo fino y con el nombre separado lo mismo que separa la negrita inventada en pantalla (las dos
+             medidas las pone app/layout.tsx solo cuando hay fuente propia). */
           .print-sheet-page .font-card-name {
             font-synthesis: none;
             -webkit-text-stroke: var(--card-name-print-stroke, 0px) currentColor;
+          }
+          .print-sheet-page .card-name-zone {
+            letter-spacing: var(--card-name-print-spacing, normal);
           }
           .print-sheet-page {
             box-shadow: none !important;

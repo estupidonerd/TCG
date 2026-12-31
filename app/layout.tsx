@@ -189,7 +189,8 @@ export default async function RootLayout({
             }
             :root {
               --font-card-name-local: 'CardNameFont';
-              --card-name-print-stroke: 0.03em;
+              --card-name-print-stroke: 0.015em;
+              --card-name-print-spacing: 0.03em;
             }
           `}</style>
         )}
