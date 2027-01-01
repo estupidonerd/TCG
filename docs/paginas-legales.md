@@ -41,7 +41,7 @@ Algunos de estos proveedores pueden tratar datos fuera de Colombia, por ejemplo 
 Otros jugadores pueden ver tu nombre visible (al crear la cuenta usamos el que trae tu proveedor de acceso), tu código de jugador, tu medalla destacada, las cartas que marques como públicas para intercambiar, los mensajes que escribas en un intercambio y, si ganas una temporada, tu nombre y tu puesto. No ven tu correo. Puedes bloquear a otros jugadores desde Amigos o desde Intercambios, y desbloquearlos desde Ajustes. La persona bloqueada no recibe aviso.
 
 ## 7. Cookies y almacenamiento en tu dispositivo
-Solo usamos almacenamiento técnico necesario: cookies para mantener tu sesión abierta y para poder cerrar sesiones por seguridad cuando haga falta (una de ellas dura hasta un año), y datos guardados en tu navegador para recordar avisos que ya viste, como la votación del día o un aviso de regalo. No usamos cookies de publicidad ni de analítica de terceros.
+Solo usamos almacenamiento técnico necesario: cookies para mantener tu sesión abierta y para poder cerrar sesiones por seguridad cuando haga falta (una de ellas dura hasta un año), y datos guardados en tu navegador para recordar avisos que ya viste, como la votación del día o un aviso de regalo, y la preferencia de tema claro u oscuro. No usamos cookies de publicidad ni de analítica de terceros.
 
 ## 8. Tus derechos como titular
 Como titular de tus datos tienes derecho a:

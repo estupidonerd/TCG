@@ -473,6 +473,8 @@ Revisado contra el código real el 2026-10-15 (commit `2a6934c`); punto 11 y úl
 
 105. Carta de la semana fijada en producción desde el admin (**1 de enero de 2027, con el juego en «Cerrado»**) para la primera semana, la del jueves 7 de enero (hasta el miércoles 13), y también la de la semana en curso, que con el juego cerrado nadie puede completar. Comprobado con una consulta de solo lectura. Las demás semanas quedan sin elegir.
 
+106. `/privacidad`, sección 7 (**1 de enero de 2027**; solo texto, en `docs/paginas-legales.md`): menciona que en el navegador también se guarda la preferencia de tema claro u oscuro.
+
 ## Migraciones (`supabase/migrations/`)
 
 El repositorio no dice en qué proyecto de Supabase se corrió cada una; esa información solo la tienes tú. Lo que sí se ve en el repo:
