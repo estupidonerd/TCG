@@ -459,6 +459,20 @@ Revisado contra el código real el 2026-10-15 (commit `2a6934c`); punto 11 y úl
    - En la hoja de `/imprimir`, el marco y los íconos ya no usan máscaras CSS: se tiñen una vez por combinación de imagen y color (`lib/print/`) y se ponen como imágenes. La colección, la selección y el admin siguen igual.
    - El botón «Imprimir» espera a que todo esté cargado; si algo falla, hay un mensaje y no se dibuja la hoja. Al imprimir, el halo del nombre se hace con varias sombras sin difuminar (`lib/print/name-shadow.ts`). En A4 las marcas de corte de los extremos quedan a 1,5 mm del borde y se dejan así (decidido por Juan). Con fuente propia de nombres, al imprimir no se usa la negrita inventada por el navegador (Safari la imprimía montada): se engrosa con un trazo.
 
+99. Siembra de la Tienda en producción (2.27.B, **corrida el 1 de enero de 2027, con el juego en «Cerrado»**; solo datos, sin migración ni cambio de código): copia de seguridad previa «Todo coincide», siembra y verificación posterior de solo lectura. Quedó lo de la apertura **apagado** (objetos de forja y artículos, sin imágenes), en cero las compras, los inventarios y el libro de objetos; el libro de monedas, las cartas y los tipos de sobre no cambiaron. No se ejecutó 2.15, ni los pesos de los sobres, ni la activación de la Tienda.
+
+100. Premio de cierre de la beta, 2.15 (punto 91), **EJECUTADO en producción el 1 de enero de 2027, con el juego en «Cerrado»**: copia de seguridad «Todo coincide» justo antes, condiciones comprobadas, vista previa contrastada con la copia y una sola ejecución; la verificación de solo lectura posterior coincidió en todo con la vista previa. El interruptor se apagó solo. `game_settings.medals_count_since` quedó en el momento de la ejecución (lo hace el propio premio). **No correr `premio_beta_rollback.sql`**: borraría lo que quedó guardado.
+
+101. Ajustes de producción después de 2.15 (**1 de enero de 2027, con el juego en «Cerrado»**; solo datos): tandas de códigos de la beta y de pruebas apagadas (usos y canjes sin cambios); tipo de sobre de pruebas archivado (BetaRewards sigue activo, con sus pesos); `medals_count_since` de nuevo en el 7 de enero de 2027, 00:00 de Colombia; creada la primera temporada, desde el 7 de enero a las 00:00 y **sin fecha de fin** (el ranking funciona así; para entregar el premio hay que ponerle fin, que crea la siguiente, y luego cerrarla y anunciarla); copia de seguridad posterior «Todo coincide».
+
+102. Pesos finales de los sobres en producción (2.27, **1 de enero de 2027, con el juego en «Cerrado»**; solo datos): cambiaron los pesos de Normal y Patreon; el peso de variante ya tenía su valor final. Comprobado antes y después: BetaRewards, el resto de los tipos de sobre y los demás ajustes, idénticos; cada tipo suma 100.
+
+103. Imágenes y textos de la Tienda en producción (**1 de enero de 2027, desde el admin, con el juego en «Cerrado»**; sin cambios de código): los artículos y los objetos de forja quedaron con imagen (los de forja la heredan del objeto y los sobres, de su tipo de sobre) y descripción; tres cambiaron de nombre, en la Tienda y en la Forja. Comprobado con consultas de solo lectura. Todo sigue apagado.
+
+104. Legendaria del ciclo 1 creada en producción desde el admin (**1 de enero de 2027, con el juego en «Cerrado»**): del 7 de enero a las 00:00 al 4 de febrero a las 00:00 (Colombia), con el sobre normal; carta, precio y fechas comprobados con una consulta de solo lectura. No se creó el ciclo 2.
+
+105. Carta de la semana fijada en producción desde el admin (**1 de enero de 2027, con el juego en «Cerrado»**) para la primera semana, la del jueves 7 de enero (hasta el miércoles 13), y también la de la semana en curso, que con el juego cerrado nadie puede completar. Comprobado con una consulta de solo lectura. Las demás semanas quedan sin elegir.
+
 ## Migraciones (`supabase/migrations/`)
 
 El repositorio no dice en qué proyecto de Supabase se corrió cada una; esa información solo la tienes tú. Lo que sí se ve en el repo:
